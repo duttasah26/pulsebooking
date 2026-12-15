@@ -115,7 +115,7 @@ export default function Login() {
               <p role="status" className="-mt-1 flex items-center gap-2 text-base text-muted"><WarningCircle size={20} aria-hidden="true" className="shrink-0" />Caps Lock is on</p>
             )}
             {error && <p id="login-error" key={error} role="alert" className="animate-shake rounded-lg bg-danger-soft px-4 py-3 text-base font-medium text-danger">{error}</p>}
-            <button type="submit" style={{ '--i': 5, boxShadow: '0 1px 0 rgb(255 255 255 / 0.14) inset, 0 10px 22px -10px rgb(var(--shadow-rgb) / 0.6)' }} className="btn btn-block login-rise bg-bar text-on-ink hover:opacity-90 disabled:opacity-100 !min-h-14 !rounded-xl !text-[1.0625rem]" disabled={busy}>
+            <button type="submit" style={{ '--i': 5, boxShadow: '0 1px 0 rgb(255 255 255 / 0.14) inset, 0 10px 22px -10px rgb(var(--shadow-rgb) / 0.6)' }} className="btn btn-block login-rise bg-[#c9a44c] font-semibold text-[#231a05] hover:bg-[#bd9740] disabled:opacity-100 !min-h-14 !rounded-xl !text-[1.0625rem]" disabled={busy}>
               {busy ? (
                 <span className="inline-flex items-center gap-2" role="status">
                   Signing in

@@ -412,10 +412,11 @@ body {
     transition: border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
   }
   .field:hover { border-color: var(--ink); }
+  /* Focus is a dark 2px edge, not a green ring. */
   .field:focus-visible {
     outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-soft);
+    border-color: var(--ink);
+    box-shadow: 0 0 0 1px var(--ink);
   }
   select.field {
     appearance: none;
