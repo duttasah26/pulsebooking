@@ -1,0 +1,89 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Bell, X } from '@phosphor-icons/react';
+import { NotificationBody, NotificationIcon, headline, useNotifications } from './Live';
+
+const when = (at) =>
+  new Date(at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+// The header's bell: a count of what others have done since this device last looked, and the list of it.
+export default function NotificationBell() {
+  const { items, unread, seen, markRead, dismiss, clearAll } = useNotifications();
+  const [open, setOpen] = useState(false);
+  const [since, setSince] = useState(0); // what was unread when the list was opened stays marked while it is open
+  const box = useRef(null);
+  const panel = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (e) => !box.current?.contains(e.target) && !panel.current?.contains(e.target) && setOpen(false);
+    const escape = (e) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
+  // Anything that arrives while the list is open has been seen.
+  useEffect(() => {
+    if (open && unread) markRead();
+  }, [open, unread, markRead]);
+
+  const toggle = () => {
+    if (!open) setSince(seen);
+    setOpen(!open);
+  };
+
+  return (
+    <div ref={box} className="flex">
+      <button
+        type="button"
+        className="btn btn-quiet btn-icon relative text-muted"
+        onClick={toggle}
+        aria-expanded={open}
+        aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
+        title="Notifications"
+      >
+        <Bell size={20} weight={open ? 'fill' : 'bold'} />
+        {unread > 0 && (
+          <span aria-hidden="true" className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[0.6875rem] font-semibold leading-none text-surface">
+            {unread > 9 ? '9+' : unread}
+          </span>
+        )}
+      </button>
+      {/* On the body, not in the header: the header's layer is below the calendar's side panel. */}
+      {open && createPortal(
+        <div ref={panel} className="popover-in fixed right-2 top-[calc(3.75rem+var(--app-top))] z-50 flex max-h-[min(28rem,70dvh)] w-[min(22rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-lg">
+          {items.length === 0 ? (
+            <p className="px-4 py-6 text-center text-base text-muted">No notifications</p>
+          ) : (
+            <>
+              <div className="flex shrink-0 items-center justify-between border-b border-line py-1.5 pl-4 pr-1.5">
+                <h2 className="t-title">Notifications</h2>
+                <button type="button" className="btn btn-quiet" onClick={clearAll}>Clear all</button>
+              </div>
+              {/* The list scrolls inside the box, so its scrollbar never squares off the rounded corners. */}
+              <ul className="min-h-0 space-y-1 overflow-y-auto overscroll-contain p-1.5">
+                {items.map((n) => (
+                  <li key={n.id} className={`flex items-start gap-3 rounded-lg py-2.5 pl-2.5 pr-0.5 ${n.id > since ? 'bg-tint' : ''}`}>
+                    <NotificationIcon kind={n.kind} />
+                    <NotificationBody n={n} onOpen={() => setOpen(false)}>
+                      <span className="ml-auto text-sm">{when(n.at)}</span>
+                    </NotificationBody>
+                    <button type="button" className="btn btn-quiet btn-icon shrink-0 text-muted" onClick={() => dismiss(n.id)} aria-label={`Clear: ${headline(n)}, ${n.who ?? ''} ${n.rooms.join(' ')}`}>
+                      <X size={16} weight="bold" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>,
+        // inside the app's own wrapper, which carries the typeface
+        document.querySelector('#__next > div'),
+      )}
+    </div>
+  );
+}

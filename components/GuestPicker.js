@@ -139,7 +139,7 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
           <div className="sticky bottom-[4.75rem] z-10 bg-surface pb-1 pt-1">
           <button
             type="button"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-soft px-4 py-2 font-semibold text-accent-strong transition-colors duration-150 hover:bg-accent-soft/60 active:bg-accent-soft/40"
+            className="btn btn-block btn-primary"
             onClick={() => { setAdding(true); setDraft({ name: query.trim(), phone: '', email: '', organization: '', color: null }); }}
           >
             <Plus className="ico-turn" size={18} weight="bold" aria-hidden="true" /> Add &ldquo;{query.trim()}&rdquo; as a New Guest

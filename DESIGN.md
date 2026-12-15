@@ -75,7 +75,7 @@ open typeface (Outfit) for every word and every number.
 
 Warm neutrals from the brand palette (dimgray, gainsboro, near black) on a paper canvas `#f3f2ee`, white surfaces with
 hairline edges. **One accent, ledger green `#1d6b50`** (white on it 6.4:1): the primary action, the chosen tab in the phone
-tab bar, check-in. Never decoration. Golden and peru accents were rejected and must not return.
+tab bar, check-in. Never decoration. Golden and peru accents were rejected and must not return, except the gold Sign In button (the user's choice, dark text on the logo's gold). A focused field has a dark 2px edge, not a green ring.
 
 - **Ink means "this one is on."** A tool that is on, the chosen filter, the chosen settings tab, the selection bar under the
   calendar and the mode banner are solid ink with white words. Selection inside a picker (a colour, a status, a room) is a
@@ -136,6 +136,7 @@ popovers, toasts, the unsaved change card). The header and the phone tab bar are
 ## Shapes
 
 One corner everywhere: 6px. No pills and no circles on controls, except the two round dots that stretch a booking bar (dots in the occupancy month are data), and the header search bar on an upright phone, which is round like a native app's (the user's choice).
+The notification list and pop-up are the exception at 12px, with 6px rows inset 6px inside (the user's choice).
 Status is told by shape too: on hold is dashed and hatched.
 
 ## Components

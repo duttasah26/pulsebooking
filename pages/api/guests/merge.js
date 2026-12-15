@@ -25,7 +25,7 @@ async function merge(req, res) {
     const line = `Merged "${gone.name}" into this guest on ${today} by ${who}${old ? `. Their details were: ${old}` : ''}.`;
     const notes = [keep.notes, gone.notes && `Notes from "${gone.name}": ${gone.notes}`, line].filter(Boolean).join('\n\n');
 
-    const moved = await tx`UPDATE bookings SET guest_id = ${keepId} WHERE guest_id = ${goneId} RETURNING id`;
+    const moved = await tx`UPDATE bookings SET guest_id = ${keepId}, updated_by = ${who} WHERE guest_id = ${goneId} RETURNING id`;
     const [guest] = await tx`
       UPDATE guests SET
         phone = ${keep.phone || gone.phone || null},

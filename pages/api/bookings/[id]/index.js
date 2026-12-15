@@ -61,7 +61,10 @@ async function remove(req, res) {
   const id = parseId(req.query.id);
   const [row] = await sql`
     WITH hold AS (
-      DELETE FROM bookings WHERE id = ${id} AND status = 'on_hold' RETURNING id
+      DELETE FROM bookings WHERE id = ${id} AND status = 'on_hold' RETURNING *
+    ), logged AS (
+      INSERT INTO booking_history (booking_id, changed_by, action, old_row)
+      SELECT hold.id, ${actor(req)}::text, 'delete', to_jsonb(hold) FROM hold
     ), soft AS (
       UPDATE bookings SET deleted_at = now(), deleted_by = ${actor(req)}::text
       WHERE id = ${id} AND deleted_at IS NULL AND status <> 'on_hold' RETURNING id
