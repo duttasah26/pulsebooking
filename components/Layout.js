@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import Head from 'next/head';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -8,6 +8,7 @@ import IndiaClock from './IndiaClock';
 import GlobalSearch from './GlobalSearch';
 import { OPEN_ASSISTANT } from './Assistant';
 import MenuDrawer from './MenuDrawer';
+import NotificationBell from './NotificationBell';
 import { CalendarBlank, ChatCircleDots, GearSix, List, ListBullets, SquaresFour, UserCircle, Users } from '@phosphor-icons/react';
 
 // The four places staff work in, named in words on every screen wide enough for them.
@@ -95,8 +96,10 @@ export default function Layout({ title, wide = false, children }) {
             {/* An upright phone changes the theme in Settings: the header gives this room to the search. */}
             <span className="hidden md:contents short:contents"><ThemeToggle /></span>
             {UTILITY.map(({ href, label, Icon }) => (
+              <Fragment key={href}>
+              {/* The bell sits just left of the account (profile) icon, on every screen size. */}
+              {href.includes('account') && <NotificationBell />}
               <Link
-                key={href}
                 href={href}
                 aria-label={label}
                 title={label}
@@ -105,6 +108,7 @@ export default function Layout({ title, wide = false, children }) {
               >
                 <Icon size={20} weight={here === href ? 'fill' : 'bold'} />
               </Link>
+              </Fragment>
             ))}
             {/* Below the desktop width the assistant opens from here, not from a button floating over the page. */}
             <button type="button" className="btn btn-quiet btn-icon text-muted lg:hidden" onClick={() => window.dispatchEvent(new Event(OPEN_ASSISTANT))} aria-label="Ask the assistant" title="Ask about rooms and bookings">
