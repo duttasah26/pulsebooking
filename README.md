@@ -84,12 +84,14 @@ Tables:
   - `guest_id` may be NULL only when `status = 'on_hold'`.
   - `color` is a palette key (see `lib/colors.js`), a custom `#hex`, or NULL for automatic.
   - Soft delete through `deleted_at` and `deleted_by`.
-- `booking_history`: filled by the triggers `bookings_history_ins` and `bookings_history_upd` on every change.
+- `booking_history`: filled by the triggers `bookings_history_ins` and `bookings_history_upd` on every change; removing a hold writes its own `delete` row.
 - `settings(key, value jsonb)`: app settings (key `app`), saved views (key `views`) and company colours (key `companies`).
 
 Performance notes: creating (even several rooms with a new guest) and deleting are each one SQL statement (CTEs) to limit round trips to Neon. Neon's pooled endpoint sits behind PgBouncer, so prepared statements are off (`prepare: false` in `lib/db.js`).
 
-Automatic check-out has no scheduled job. `lib/autoCheckout.js` runs when bookings are listed (at most once a minute per server) and checks out Confirmed and Checked in bookings whose leaving day and time have passed. Checking in is always manual.
+Live updates have no socket. `components/Live.js` asks `/api/changes` every 5 seconds while the tab is visible (every 30 after 10 idle minutes); when the version differs, every screen reloads its data quietly and the bell lists what others did. Cleared and read notifications are remembered per device.
+
+Automatic check-out has no scheduled job. `lib/autoCheckout.js` runs when bookings are listed or changes are polled (at most once a minute per server) and checks out Confirmed and Checked in bookings whose leaving day and time have passed. Checking in is always manual.
 
 ## API
 
@@ -97,6 +99,7 @@ All routes live in `pages/api` and use the `route()` wrapper from `lib/api.js`. 
 
 | Route | Methods | Notes |
 |---|---|---|
+| `/api/changes` | GET | `?v=` version check, plus other people's booking changes when it moved |
 | `/api/bookings` | GET, POST | List (filters, search, sort, `when=upcoming\|all`, `from`/`to`), create one or several rooms |
 | `/api/bookings/[id]` | GET, PATCH, DELETE | Soft delete; on-hold bookings are removed for good |
 | `/api/bookings/[id]/restore` | POST | Undo a delete |
