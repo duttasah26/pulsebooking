@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import CompanyPicker from '../CompanyPicker';
 import DateField from '../DateField';
-import { ArrowRight, CaretDown, Check, WarningCircle, Baby, Bed, Buildings, CalendarBlank, Palette, SignIn, SignOut, Suitcase, Tag, User, Users, Plus, X, Megaphone, Note, Receipt } from '@phosphor-icons/react';
+import { ArrowRight, CaretDown, Check, WarningCircle, Baby, Bed, Buildings, CalendarBlank, Palette, SignIn, SignOut, Suitcase, Tag, User, Users, Plus, X, Megaphone, Note, Receipt, CheckCircle, Clock } from '@phosphor-icons/react';
 import FieldLabel from '../FieldLabel';
 import GuestPicker from '../GuestPicker';
 import DateRangePicker from '../DateRangePicker';
@@ -19,7 +19,7 @@ import { clearBookingDraft, useBookingForm } from './useBookingForm';
 import { resolveColor, roomShade, statusColor } from '../../lib/colors';
 import { addDays, diffDays, fmtShort, nightsLabel } from '../../lib/dates';
 
-const STEPS = ['Guest', 'Room', 'Confirm'];
+const STEPS = ['Guest', 'Room', 'Review']; // never "Confirm": only the button that saves says that
 
 // What each step asks, as a plain question with one line of help.
 const ASKS = [
@@ -495,7 +495,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
           </button>
         ) : (
           <button key="confirm" type="submit" className="btn btn-lg btn-primary flex-1" disabled={f.busy}>
-            {f.busy ? 'Saving…' : confirmLabel}
+            {f.busy ? 'Saving…' : <>{f.isHold ? <Clock size={22} weight="fill" aria-hidden="true" /> : <CheckCircle size={22} weight="fill" aria-hidden="true" />}{confirmLabel}</>}
           </button>
         )}
       </div>
