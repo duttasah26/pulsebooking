@@ -20,12 +20,16 @@ export function SettingsProvider({ children }) {
 
   useEffect(() => {
     let live = true;
-    api('/api/settings')
-      .then((d) => live && setSettings(mergeSettings(d)))
-      .catch(() => {})
-      .finally(() => live && setReady(true));
+    const load = () =>
+      api('/api/settings')
+        .then((d) => live && setSettings(mergeSettings(d)))
+        .catch(() => {})
+        .finally(() => live && setReady(true));
+    load();
+    window.addEventListener('pulse:data-changed', load); // someone else changed something
     return () => {
       live = false;
+      window.removeEventListener('pulse:data-changed', load);
     };
   }, []);
 
