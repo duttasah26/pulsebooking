@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useLeave } from './useLeave';
 import { X } from '@phosphor-icons/react';
@@ -54,6 +54,8 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
   const leaving = leavingProp ?? ownLeaving;
   const panelRef = useRef(null);
   const zoomRow = useRef(null);
+  // Read during the render, before the effect below clears pendingRow: a sheet that opened by zoom skips its own slide and scrim fade for good, so they do not replay when the transition ends.
+  const [zoomed] = useState(() => pendingRow != null);
   useEffect(() => {
     if (pendingRow) {
       zoomRow.current = pendingRow;
@@ -102,8 +104,8 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
 
   return (
     <div ref={root} tabIndex={-1} onKeyDown={keepFocus} className={`fixed inset-0 z-40 flex items-end outline-none md:justify-end short:justify-center short:pl-[env(safe-area-inset-left)] short:pr-[env(safe-area-inset-right)] ${modeless ? 'md:pointer-events-none' : ''}`} role="dialog" aria-modal={!modeless} aria-label={title}>
-      <button type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${leaving ? 'animate-fade-out' : 'animate-fade'}`} data-sheet-scrim onClick={locked ? undefined : onClose} />
-      <div ref={panelRef} data-sheet-panel className={`${leaving ? 'animate-sheet-out' : 'animate-sheet'} relative flex max-h-[92dvh] w-full flex-col rounded-t-lg bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-lg`}>
+      <button type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${leaving ? 'animate-fade-out' : zoomed ? '' : 'animate-fade'}`} data-sheet-scrim onClick={locked ? undefined : onClose} />
+      <div ref={panelRef} data-sheet-panel className={`${leaving ? 'animate-sheet-out' : zoomed ? '' : 'animate-sheet'} relative flex max-h-[92dvh] w-full flex-col rounded-t-lg bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-lg`}>
         <div className="flex min-h-16 items-center justify-between gap-3 border-b border-line px-4 py-2">
           <h2 className="t-title min-w-0 truncate">{title}</h2>
           <div className="flex shrink-0 items-center gap-1">

@@ -23,6 +23,7 @@ import Presence from '../Presence';
 import { useSettings } from '../SettingsProvider';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { clearBookingDraft } from '../booking/useBookingForm';
+import { success } from '../../lib/haptics';
 import { useStoredState } from '../../lib/useStoredState';
 import { useCalendarParams } from './useCalendarParams';
 import TodaySummary from './TodaySummary';
@@ -38,7 +39,7 @@ import { addDays, diffDays, daysInMonth, monthStart, range, today, addMonths, fm
 
 /*
   The calendar page. How booking works here:
-    - A drag (or tap, then tap on a phone) places an on-hold booking straight away; there is no separate draft step.
+    - A drag places an on-hold booking straight away; there is no separate draft step. On a phone nothing is created on the grid: bookings and holds only through the form.
     - The panel then opens on that hold. Type an organization or name and it becomes the hold's label; add the guest
       and change the status to confirm it. Click a room number to hold another room on the same hold.
     - X on a hold removes that room. Undo puts it back.
@@ -249,7 +250,7 @@ export default function CalendarPage() {
     setQuickHold(!quickHold);
   };
   // New Booking: open the form and let the calendar fill it in. Tap or drag nights; the rooms and days go into the form and
-  // nothing is held until the form is confirmed. On a phone the form is a pop-up, so it opens after the nights are drawn.
+  // nothing is held until the form is confirmed. On a phone the form opens directly: bookings and holds only through the form, never drawn on the grid.
   const startNew = () => {
     stopSelecting(); // anything still picked would keep the selection panel in front of the new form
     setTouchSelect(false);
@@ -360,7 +361,10 @@ export default function CalendarPage() {
   const reload = (message, entry) => {
     bookings.reload();
     if (entry) history.push(entry); // a save from the form is undoable too
-    if (message) toast({ message, duration: 3000 });
+    if (entry && message) {
+      toast({ message, actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+      if (!message.startsWith('Hold')) success(); // holds from the grid get their haptic in useHoldActions; a saved booking gets one here
+    } else if (message) toast({ message, duration: 3000 });
   };
 
   // Arrivals, departures and stays beside the title. They follow what you clicked: nothing is Today; a date is that day; a room is that
@@ -491,7 +495,7 @@ export default function CalendarPage() {
   // Deleting what is picked needs a hold when any of it is a real booking; holds alone delete with a click.
   const pickedHasBookings = pickedBookings.some((b) => b.status !== 'on_hold');
   const blank = roomList.length
-    ? { mode: 'create', onPreview: setPreview, drawn, onDone: stopDrawing, resetKey: draftKey, defaults: { roomIds: [], checkIn: '', checkOut: '' } } // empty: nothing is chosen for you
+    ? { mode: 'create', onPreview: setPreview, drawn, onDone: stopDrawing, resetKey: draftKey, defaults: { roomIds: [], checkIn: phone ? today() : '', checkOut: phone ? addDays(today(), 1) : '' } } // no rooms chosen for you; a phone form starts on tonight
     : null;
   const grid = wide ? (formOpen ? WITH_TOOLS.open : WITH_TOOLS.folded) : '';
 
@@ -646,7 +650,7 @@ export default function CalendarPage() {
                   onShift={view === 'timeline' ? setShift : undefined}
                   onNeedMore={view === 'timeline' && timelineDays < 366 ? () => setWindows((w) => w + 1) : undefined}
                   bookings={bookingList}
-                  onCreate={(range, opts) => { if (phone) return; if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone goes back to Open after each hold
+                  onCreate={(range, opts) => { if (phone) return; if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone never creates on the grid: bookings and holds only through the form
                   onOpen={openEdit}
                   onDelete={removeBooking}
                   onToggleRoom={phone ? undefined : drawing ? toggleDrawRoom : isHoldOpen ? toggleRoom : undefined} // a phone never adds rooms from the grid

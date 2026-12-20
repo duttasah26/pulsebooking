@@ -101,7 +101,7 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
   const gapY = tight ? 2 : roomy ? 8 : 3;
   // The dots are sized to what is left in the cell (its height less the padding, the day number line, the gap under it and the gaps
   // between the three rows, shared by the three rows of dots), so the last row is never cut off.
-  const dot = roomy ? 12 : Math.max(4, Math.min(10, Math.floor(((cellH ?? 62) - (tight ? 8 : 12) - (tight ? 16 : 18) - 2 - 1 - 2 * gapY) / 3)));
+  const dot = roomy ? 12 : Math.max(4, Math.min(10, Math.floor(((cellH ?? 62) - (tight ? 6 : 14) - (tight ? 16 : 18) - 2 - 1 - 2 * gapY) / 3)));
 
   return (
     <div className="space-y-4">
@@ -156,13 +156,13 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
               <button
                 key={d}
                 type="button"
-                style={{ '--i': i, ...(counts[i] > 0 && total > 0 ? { backgroundColor: `color-mix(in srgb, var(--accent) ${Math.round((counts[i] / total) * 70)}%, transparent)` } : null) }} // the fuller the day, the deeper the tint, so a busy day stands out at a glance
+                style={{ '--i': i, ...(counts[i] > 0 && total > 0 ? { backgroundColor: `color-mix(in srgb, var(--ink) ${Math.round((counts[i] / total) * 12)}%, transparent)` } : null) }} // the fuller the day, the deeper the neutral tint (at most 12%, so the muted text on it stays readable), so a busy day stands out at a glance
                 onClick={() => onPickDay(d)}
                 aria-label={`${fmtDayMonth(d)}: ${counts[i]} of ${total} rooms taken, ${Math.max(0, total - counts[i])} free`}
-                className={`cell cell-in @container flex min-h-0 flex-col items-start justify-between gap-0.5 overflow-hidden text-left ${tight ? 'p-1' : 'p-2'} ${isWeekend(d) ? 'bg-surface-2/60' : ''} ${d < todayStr ? 'opacity-70' : ''} ${isToday ? 'ring-2 ring-inset ring-accent' : 'hover:ring-1 hover:ring-inset hover:ring-line'}`}
+                className={`cell cell-in @container flex min-h-0 flex-col items-start justify-between gap-0.5 overflow-hidden text-left ${tight ? 'p-1' : 'p-2'} ${isWeekend(d) ? 'bg-surface-2/60' : ''} ${isToday ? 'ring-2 ring-inset ring-accent' : 'hover:ring-1 hover:ring-inset hover:ring-line'}`}
               >
                 <span className="flex w-full items-baseline gap-2">
-                  <span className={`font-mono leading-none ${tight ? 'text-sm' : 'text-base sm:text-lg'} ${isToday ? 'font-semibold text-accent-text' : 'font-semibold'}`}>{dayOfMonth(d)}</span>
+                  <span className={`font-mono leading-none ${tight ? 'text-sm' : 'text-base sm:text-lg'} ${isToday ? 'font-semibold text-accent-text' : d < todayStr ? 'font-semibold text-muted' : 'font-semibold'}`}>{dayOfMonth(d)}</span>
                   <span className="hidden font-mono text-sm leading-none text-muted sm:inline upright:hidden">{counts[i]}/{total}</span>
                 </span>
                 {/* An upright phone has no room for readable dots: the count of rooms taken, large, instead. */}

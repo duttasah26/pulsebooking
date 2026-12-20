@@ -109,7 +109,7 @@ export function useBookingForm({
   const waitingFor = useRef(null); // the saved draft's text, until the form has taken it in (so the first, empty render does not erase it)
   useEffect(() => {
     if (restored.current) return;
-    const d = defaults?.roomIds?.length || defaults?.checkIn ? null : readDraft(); // a booking drawn on the grid starts fresh
+    const d = defaults?.roomIds?.length ? null : readDraft(); // a booking drawn on the grid starts fresh
     restored.current = true;
     if (!d) return;
     d.guestChoice = safeChoice(d.guestChoice); // a draft saved before this rule may hold contact details

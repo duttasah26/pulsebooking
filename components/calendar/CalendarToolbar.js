@@ -79,7 +79,7 @@ export default function CalendarToolbar({
   return (
     // On desktop the toolbar is a grid: the two rows on the left, and the Today tile on the right as tall as both of them together, so its top
     // lines up with the title row's and its bottom with the controls row's.
-    <div className="space-y-2 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4 md:gap-y-4 md:space-y-0 short:flex short:items-center short:gap-1 short:space-y-0">
+    <div className="space-y-3 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4 md:gap-y-4 md:space-y-0 short:flex short:items-center short:gap-1 short:space-y-0">
       {/* On a phone the top row is also a gesture: swipe it sideways to step to the next or earlier days. */}
       <div
         className="flex flex-wrap items-center gap-2 md:col-start-1 md:row-start-1 short:shrink-0 short:flex-nowrap short:gap-1"
