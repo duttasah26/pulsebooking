@@ -72,7 +72,7 @@ export default function BookingDetails({
           </button>
         )}
         {/* Where: the room tags on their own row(s), so many rooms never share a line with the name. The "more rooms" button belongs to the same row. */}
-        <div className="flex flex-wrap items-center gap-2 pr-10">
+        <div className="flex flex-wrap items-center gap-2 pr-12">
           <span className="sr-only">{targets.length > 1 ? 'Rooms' : 'Room'}</span>
           {[...new Set(targets.length > 1 ? targets.map((t) => t.room_number) : [b.room_number])].sort().map((n) => {
             const shade = roomShade({ number: n }, settings);
@@ -89,7 +89,7 @@ export default function BookingDetails({
         {/* Who, always on its own line: a confirmed booking is a green tick beside the name, as on the calendar bar; any other status keeps its
             word (dashed when on hold, so it reads without colour). */}
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="t-title flex min-w-0 items-center gap-1.5 break-words">
+          <h3 className="t-title flex min-w-0 items-center gap-1 break-words">
             {b.name}
             {b.status === 'confirmed' && <Check size={20} weight="bold" aria-label="Confirmed" className="shrink-0 text-ok-text" />}
           </h3>

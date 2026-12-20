@@ -11,7 +11,7 @@ import { useApi } from '../../lib/useApi';
 function GuestSkeleton() {
   const bar = (w, h = 'h-11') => <div className={`skeleton ${h} ${w} rounded-lg`} />;
   return (
-    <div className="space-y-5" aria-busy="true" aria-label="Loading the guest">
+    <div className="space-y-6" aria-busy="true" aria-label="Loading the guest">
       <div className="space-y-2">{bar('w-16', 'h-4')}{bar('w-full')}</div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2">{bar('w-28', 'h-4')}{bar('w-full')}</div>

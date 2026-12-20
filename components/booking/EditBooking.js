@@ -84,7 +84,7 @@ export default function EditBooking({ rooms, onCancel, onPreview, ...rest }) {
   useEffect(() => () => onPreview?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); f.submit(false); }} className="form-area flex flex-1 flex-col gap-5 pb-1">
+    <form onSubmit={(e) => { e.preventDefault(); f.submit(false); }} className="form-area flex flex-1 flex-col gap-6 pb-1">
       {f.isHoldEdit ? (
         <ConfirmSteps hasGuest={Boolean(f.guestChoice)} onCancel={onCancel} busy={f.busy} />
       ) : (

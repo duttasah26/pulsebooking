@@ -35,7 +35,7 @@ export default function FilterSortPanel({
   sort2, onSort2, direction2, onDirection2, look, activeCount = 0, onClearAll, foldId = 'list',
 }) {
   return (
-    <div className="space-y-6 pb-5">
+    <div className="space-y-6 pb-6">
       {activeCount > 0 && onClearAll && (
         <button type="button" className="btn w-full justify-between gap-2 px-4" onClick={onClearAll}>
           <span><span className="font-mono font-semibold">{activeCount}</span> {activeCount === 1 ? 'filter' : 'filters'} on</span>

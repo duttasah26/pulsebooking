@@ -89,7 +89,7 @@ export default function MergeSheet({ a, b, onClose, onDone }) {
         </div>
       }
     >
-      <div className="space-y-5 pb-4">
+      <div className="space-y-6 pb-4">
         <p className="text-base leading-relaxed">These two may be the same person. Choose the one to <strong>keep</strong>. Nothing changes until you press and hold the green button.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Card guest={ga} keep={keepGuest.id === ga.id} onKeep={() => setKeepId(ga.id)} />

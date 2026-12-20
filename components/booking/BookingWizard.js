@@ -41,7 +41,7 @@ function StayLine({ room, checkIn, checkOut, inTime, outTime, defaultOpen = fals
   // A new booking starts with no days chosen: say so instead of trying to write a date that is not there.
   if (!checkIn || !checkOut) {
     return (
-      <li className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-base">
+      <li className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-surface px-3 py-3 text-base">
         {chip}
         <span className="text-muted">No days chosen yet</span>
       </li>
@@ -352,7 +352,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
           {allIds.length > 1 && (
             <div role="group" aria-label="Choose the room these days are for" className="space-y-1">
               <p className="text-base font-medium">Days for</p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1">
                 <button type="button" aria-pressed={forAll} onClick={() => setChosenRoom('all')} className={`btn px-3 font-semibold ${forAll ? 'ring-2 ring-ink ring-offset-2' : ''}`}>
                   All rooms
                 </button>
@@ -439,7 +439,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
             <StatusBadge status={f.status} />
           </div>
 
-          <div className="flex items-center gap-5 text-base font-semibold">
+          <div className="flex items-center gap-6 text-base font-semibold">
             <Count kind="guests" n={totalGuests} size={18} weight="bold" title={`${f.adults} ${Number(f.adults) === 1 ? 'adult' : 'adults'}${Number(f.children) > 0 ? `, ${f.children} ${Number(f.children) === 1 ? 'child' : 'children'}` : ''}`} />
             <Count kind="nights" n={totalNights} size={18} weight="bold" title={allIds.length > 1 ? `${totalNights} room-nights over ${allIds.length} rooms` : undefined} />
           </div>
@@ -461,11 +461,11 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
                 );
               })}
             </ul>
-            {f.away && <p className="mt-1.5 text-base">Away from <strong className="font-semibold">{fmtShort(f.away.from)}</strong>, back on <strong className="font-semibold">{fmtShort(f.away.to)}</strong> (saved as two stays)</p>}
+            {f.away && <p className="mt-2 text-base">Away from <strong className="font-semibold">{fmtShort(f.away.from)}</strong>, back on <strong className="font-semibold">{fmtShort(f.away.to)}</strong> (saved as two stays)</p>}
           </div>
 
           {/* The rest, as one short line each, with the same small icons used elsewhere. */}
-          <ul className="space-y-1.5 border-t border-[rgb(var(--edge-rgb)/0.1)] pt-3 text-base">
+          <ul className="space-y-2 border-t border-[rgb(var(--edge-rgb)/0.1)] pt-3 text-base">
             <li className="flex items-center gap-2"><Megaphone size={18} aria-hidden="true" className="shrink-0 text-muted" />Booked via {f.channel}</li>
             <li className="flex items-center gap-2"><Receipt size={18} aria-hidden="true" className="shrink-0 text-muted" />{ratePlan}</li>
             {f.organization.trim() && <li className="flex items-center gap-2"><Buildings size={18} aria-hidden="true" className="shrink-0 text-muted" /><span className="min-w-0 break-words">{f.organization.trim()}</span></li>}

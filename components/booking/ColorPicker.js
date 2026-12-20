@@ -28,7 +28,7 @@ export default function ColorPicker({
           {autoLabel}
         </button>
         {/* The swatches stay together; on a phone they are one row under Default and Custom that shrinks to fit (44px at most), so the rows never break unevenly. */}
-        <div className="flex flex-wrap gap-2 max-sm:order-last max-sm:grid max-sm:w-full max-sm:gap-1.5" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 2.75rem))` }}>
+        <div className="flex flex-wrap gap-2 max-sm:order-last max-sm:grid max-sm:w-full max-sm:gap-1" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 2.75rem))` }}>
         {list.map((c) => (
           <button
             key={c.key}
@@ -46,7 +46,7 @@ export default function ColorPicker({
         {/* Any colour: the native colour picker sits invisibly over this swatch. */}
         <label
           title="Pick any colour"
-          className={`cell relative flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-base font-medium focus-within:outline-2 focus-within:outline-accent ${custom ? 'border-transparent ring-2 ring-ink ring-offset-2' : 'border-transparent bg-tint'}`}
+          className={`cell relative flex h-11 cursor-pointer items-center gap-1 rounded-lg border px-3 text-base font-medium focus-within:outline-2 focus-within:outline-accent ${custom ? 'border-transparent ring-2 ring-ink ring-offset-2' : 'border-transparent bg-tint'}`}
           style={custom ? { backgroundColor: `color-mix(in srgb, ${color} calc(28% + (100% - var(--tone-light, 100%)) * -0.06), var(--surface))` } : undefined}
         >
           <Eyedropper size={16} aria-hidden="true" />
