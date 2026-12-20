@@ -23,6 +23,15 @@
         "value": "ico-bounce",
         "createdAt": "2026-12-20T01:02:20.001Z",
         "reason": "user confirmed: asked for a quick bounce on icon taps (pin, theme, bell), once, 220ms"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "styles/globals.css"
+        ],
+        "createdAt": "2026-12-20T05:19:35.876Z",
+        "reason": "user asked for the shimmering Thinking text back: a travelling band of light across the assistant's loading text, not decorative heading or metric text"
       }
     ]
   }
