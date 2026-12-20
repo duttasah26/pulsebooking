@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { partyOf } from '../../lib/party';
 import Count from '../Count';
-import NoteLine from '../NoteLine';
 import { Buildings, CalendarBlank, CaretDown, CaretRight, Check, Phone, PushPin, X } from '@phosphor-icons/react';
 import { usePinned } from '../../lib/pinned';
 import StatusBadge from '../StatusBadge';
@@ -109,7 +108,6 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
               </span>
             )}
           </span>
-          {!isDeleted && <NoteLine className="mt-1">{b.notes}</NoteLine>}
         </span>
         {chevron && <span className="flex w-10 shrink-0 justify-center sm:w-14"><CaretRight size={18} aria-hidden="true" className="ico-right text-muted" /></span>}
       </button>
