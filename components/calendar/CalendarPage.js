@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Trash, X } from '@phosphor-icons/react';
+import { Clock, Plus, Trash, X } from '@phosphor-icons/react';
 import BookingSheet from '../booking/BookingSheet';
 import HoldButton from '../HoldButton';
 import { useRouter } from 'next/router';
@@ -595,6 +595,13 @@ export default function CalendarPage() {
           onNew={!rail && blank ? () => (drawing ? stopDrawing() : startNew()) : undefined}
         />
       </div>
+
+      {phone && blank && !newOpen && (
+        // A floating New Booking button at the bottom right, above the tab bar. Upright phones only: held sideways the toolbar has the button.
+        <button type="button" className="btn btn-primary fixed right-4 z-30 size-14 min-w-0 p-0 shadow-lg bottom-[calc(var(--spacing-bar)+var(--app-bottom)+1rem)] short:hidden" onClick={startNew} aria-label="New booking" title="New booking">
+          <Plus className="ico-turn" size={24} weight="bold" aria-hidden="true" />
+        </button>
+      )}
 
       {!wide && newOpen && blank && (
         <BookingSheet key={`new-${draftKey}`} {...blank} rooms={roomList} isBusy={isBusy} onSaved={reload} onClose={() => { setNewOpen(false); setPreview(null); setDrawn(null); }} />
