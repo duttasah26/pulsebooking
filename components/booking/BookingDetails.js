@@ -91,7 +91,7 @@ export default function BookingDetails({
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
           <h3 className="t-title flex min-w-0 items-center gap-1 break-words">
             {b.name}
-            {b.status === 'confirmed' && <span className="inline-grid size-6 shrink-0 place-items-center rounded-full bg-accent text-accent-ink"><Check size={14} weight="bold" aria-label="Confirmed" /></span>}
+            {b.status === 'confirmed' && <Check size={20} weight="bold" aria-label="Confirmed" className="shrink-0 text-accent" />}
           </h3>
           {b.status !== 'confirmed' && <StatusBadge status={b.status} />}
         </div>
@@ -119,10 +119,9 @@ export default function BookingDetails({
         })()}
         {/* The note, in full, as the card's last block: it is what the desk most needs to read. Nothing here without a note. */}
         {b.notes?.trim() && (
-          <div className="mt-3 flex items-start gap-2 border-t border-ink/10 pt-3">
-            <Note size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
-            <p className="min-w-0 whitespace-pre-wrap text-base [overflow-wrap:anywhere]"><span className="sr-only">Note: </span>{b.notes.trim()}</p>
-          </div>
+          <ul className="mt-2 text-base">
+            <Line icon={Note}><span className="sr-only">Note: </span><span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{b.notes.trim()}</span></Line>
+          </ul>
         )}
       </ShineCard>
 
