@@ -8,7 +8,7 @@ export function FoldGroup({ children }) {
   return <div className="divide-y divide-line rounded-lg border border-line bg-surface">{children}</div>;
 }
 
-export default function FoldSection({ id, title, summary, problem, open, onToggle, children }) {
+export default function FoldSection({ id, icon: Icon, title, summary, problem, open, onToggle, children }) {
   return (
     <section>
       <h3>
@@ -20,8 +20,9 @@ export default function FoldSection({ id, title, summary, problem, open, onToggl
           onClick={onToggle}
           className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left hover:bg-surface-2"
         >
+          {Icon && <Icon size={20} aria-hidden="true" className="shrink-0 text-muted dark:text-ink/70" />}
           <span className="shrink-0 text-[1.0625rem] font-semibold leading-6 text-ink">{title}</span>
-          <span className={`min-w-0 flex-1 truncate text-right text-base ${problem ? 'font-medium text-danger' : 'text-muted'}`}>
+          <span className={`flex min-w-0 flex-1 items-center justify-end gap-2 truncate text-right text-base ${problem ? 'font-medium text-danger' : 'text-muted'}`}>
             {problem || (open ? '' : summary)}
           </span>
           <CaretDown size={20} aria-hidden="true" className={`shrink-0 text-muted ${open ? 'rotate-180' : ''}`} />

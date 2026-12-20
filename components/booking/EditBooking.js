@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import CompanyPicker from '../CompanyPicker';
-import { Check, Baby, Buildings, SignIn, SignOut, Tag, User, Users } from '@phosphor-icons/react';
+import { Check, Baby, Bed, Buildings, Megaphone, Note, SignIn, SignOut, Tag, User, Users } from '@phosphor-icons/react';
+import RoomNumber from '../RoomNumber';
+import StatusBadge from '../StatusBadge';
 import FieldLabel from '../FieldLabel';
 import GuestPicker from '../GuestPicker';
 import DateRangePicker from '../DateRangePicker';
@@ -106,7 +108,7 @@ export default function EditBooking({ rooms, onCancel, onPreview, ...rest }) {
       )}
 
       <FoldGroup>
-        <FoldSection id="eb-guest" title="Guest" summary={[guestName, f.organization.trim()].filter(Boolean).join(', ') || 'Add a guest'} problem={problemText('guest')} open={Boolean(open.guest)} onToggle={() => toggle('guest')}>
+        <FoldSection id="eb-guest" icon={User} title="Guest" summary={[guestName, f.organization.trim()].filter(Boolean).join(', ') || 'Add a guest'} problem={problemText('guest')} open={Boolean(open.guest)} onToggle={() => toggle('guest')}>
           <div>
             <FieldLabel icon={User} htmlFor="guest-search">Guest</FieldLabel>
             <GuestPicker
@@ -135,8 +137,15 @@ export default function EditBooking({ rooms, onCancel, onPreview, ...rest }) {
 
         <FoldSection
           id="eb-stay"
+          icon={Bed}
           title="Room and dates"
-          summary={`${roomNumbers.filter(Boolean).join(', ')}${f.checkIn && f.checkOut ? `, ${fmtShort(f.checkIn)} to ${fmtShort(f.checkOut)}` : ''}`}
+          summary={(
+            <>
+              {roomNumbers.filter(Boolean).slice(0, 3).map((n) => <RoomNumber key={n} number={n} />)}
+              {roomNumbers.filter(Boolean).length > 3 && <span>+{roomNumbers.filter(Boolean).length - 3}</span>}
+              {f.checkIn && f.checkOut && <span className="truncate">{fmtShort(f.checkIn)} to {fmtShort(f.checkOut)}</span>}
+            </>
+          )}
           problem={problemText('stay')}
           open={Boolean(open.stay)}
           onToggle={() => toggle('stay')}
@@ -155,8 +164,14 @@ export default function EditBooking({ rooms, onCancel, onPreview, ...rest }) {
 
         <FoldSection
           id="eb-status"
+          icon={Tag}
           title={f.isHoldEdit ? 'Colour' : 'Status and colour'}
-          summary={[!f.isHoldEdit && STATUS_LABEL[f.status], f.color ? 'own colour' : 'automatic colour'].filter(Boolean).join(', ')}
+          summary={(
+            <>
+              {!f.isHoldEdit && <StatusBadge status={f.status} />}
+              <span aria-label={f.color ? 'Own colour' : 'Automatic colour'} className="size-5 shrink-0 rounded-md" style={{ backgroundColor: tone.bg, boxShadow: `inset 0 0 0 1.5px ${tone.border}` }} />
+            </>
+          )}
           open={Boolean(open.status)}
           onToggle={() => toggle('status')}
         >
@@ -164,11 +179,11 @@ export default function EditBooking({ rooms, onCancel, onPreview, ...rest }) {
           <ColorPicker id="b-color-label" label="Colour" color={f.color} onChange={f.setColor} />
         </FoldSection>
 
-        <FoldSection id="eb-details" title="Details" summary={[f.channel, f.ratePlan].filter(Boolean).join(', ')} open={Boolean(open.details)} onToggle={() => toggle('details')}>
+        <FoldSection id="eb-details" icon={Megaphone} title="Details" summary={[f.channel, f.ratePlan].filter(Boolean).join(', ')} open={Boolean(open.details)} onToggle={() => toggle('details')}>
           <MoreOptions f={f} bare hideStatus hideParty hideColor hideNotes />
         </FoldSection>
 
-        <FoldSection id="eb-notes" title="Notes" summary={noteWords || 'Add a note'} open={Boolean(open.notes)} onToggle={() => toggle('notes')}>
+        <FoldSection id="eb-notes" icon={Note} title="Notes" summary={noteWords || 'Add a note'} open={Boolean(open.notes)} onToggle={() => toggle('notes')}>
           <textarea id="b-notes" name="notes" rows={3} aria-label="Notes" className="field" value={f.notes} onChange={(e) => f.setNotes(e.target.value)} />
         </FoldSection>
       </FoldGroup>
