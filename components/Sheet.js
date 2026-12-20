@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useLeave } from './useLeave';
-import { CaretDown, CaretUp, X } from '@phosphor-icons/react';
+import { CaretDown, Plus, X } from '@phosphor-icons/react';
 
 // Bottom sheet on phones (also a phone held sideways, which is wide but short), right-hand panel on tablets and desktop.
 // locked: a form being filled in. A tap outside it or Escape does not close it (the X and Cancel still do), so typing is never lost by accident.
@@ -10,16 +10,9 @@ import { CaretDown, CaretUp, X } from '@phosphor-icons/react';
 // modeless: on a tablet or desktop the panel is not modal: no dimming scrim, the page behind it stays usable (a booking in a list can be
 // pressed to swap the panel), the page scrolls, and focus is not trapped. On a phone it is still a modal bottom sheet. Supplementary details
 // (a booking) are modeless; a form being filled in stays modal.
-// dockable: on a phone (or a phone held sideways) a button in the header folds the sheet down to a bar at the bottom edge so the page behind can be
-// looked at; the sheet stays mounted (only hidden by CSS, see styles/interactions.css), so what was typed is kept. The bar says dockInfo, which a form
-// inside can set with useDockInfo. Wide screens show neither the button nor the bar.
-const DockCtx = createContext(null);
-export function useDockInfo(text) {
-  const set = useContext(DockCtx);
-  useEffect(() => {
-    set?.(text);
-  }, [set, text]);
-}
+// dockable: on a phone (or a phone held sideways) the sheet opens out of the round New Booking button at the bottom right, and a button in the header
+// shrinks it back into that button, which then shows a small 1 (one unfinished booking); tapping it grows the sheet out again. The sheet stays
+// mounted (only hidden by CSS, see styles/interactions.css), so what was typed is kept. Wide screens show neither.
 const phoneish = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px)').matches;
 const sideBySide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
 
@@ -60,11 +53,14 @@ function zoomBack(row, panel, update) {
   return true;
 }
 
-export default function Sheet({ title, onClose: closeNow, children, footer, actions, locked = false, wide = false, modeless = false, dockable = false, dockTitle = 'New booking', leaving: leavingProp }) {
+export default function Sheet({ title, onClose: closeNow, children, footer, actions, locked = false, wide = false, modeless = false, dockable = false, leaving: leavingProp }) {
   const [ownLeaving, ownClose] = useLeave(closeNow);
   const leaving = leavingProp ?? ownLeaving;
   const [docked, setDocked] = useState(false);
-  const [dockInfo, setDockInfo] = useState('');
+  const [docking, setDocking] = useState(false); // shrinking toward the round button
+  const [restoring, setRestoring] = useState(false); // growing back out of it
+  const [moved, setMoved] = useState(false); // has been docked once: its opening slide must not replay
+  const dockTimer = useRef(null);
   const dockBtn = useRef(null);
   const panelRef = useRef(null);
   const zoomRow = useRef(null);
@@ -116,15 +112,33 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
     };
   }, [onClose, locked, modeless, docked]);
 
+  useEffect(() => () => clearTimeout(dockTimer.current), []);
   const dock = (on) => {
-    setDocked(on);
-    requestAnimationFrame(() => (on ? dockBtn.current : root.current)?.focus({ preventScroll: true }));
+    clearTimeout(dockTimer.current);
+    setMoved(true);
+    if (on) {
+      setDocking(true);
+      dockTimer.current = setTimeout(() => {
+        setDocking(false);
+        setDocked(true);
+        requestAnimationFrame(() => dockBtn.current?.focus({ preventScroll: true }));
+      }, 220);
+    } else {
+      setDocked(false);
+      setRestoring(true);
+      dockTimer.current = setTimeout(() => setRestoring(false), 260);
+      requestAnimationFrame(() => root.current?.focus({ preventScroll: true }));
+    }
   };
+  // The panel's animation: out of the round button (a new booking on a phone, opening or restoring), into it, or the usual slide up.
+  const fromFab = dockable && phoneish();
+  const panelAnim = leaving ? 'animate-sheet-out' : docking ? 'animate-to-fab' : restoring ? 'animate-from-fab' : zoomed || moved ? '' : fromFab ? 'animate-from-fab' : 'animate-sheet';
+  const scrimAnim = leaving || docking ? 'animate-fade-out' : zoomed || moved ? '' : 'animate-fade';
 
   const node = (
     <div ref={root} tabIndex={-1} onKeyDown={keepFocus} data-sheet-root data-docked={docked ? '' : undefined} className={`fixed inset-0 z-40 flex items-end outline-none md:justify-end short:justify-center short:pl-[env(safe-area-inset-left)] short:pr-[env(safe-area-inset-right)] ${modeless ? 'md:pointer-events-none' : ''}`} role="dialog" aria-modal={!modeless && !docked} aria-label={title}>
-      <button type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${leaving ? 'animate-fade-out' : zoomed ? '' : 'animate-fade'}`} data-sheet-scrim onClick={locked ? undefined : onClose} />
-      <div ref={panelRef} data-sheet-panel className={`${leaving ? 'animate-sheet-out' : zoomed ? '' : 'animate-sheet'} relative flex max-h-[92dvh] w-full flex-col rounded-t-lg bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-lg`}>
+      <button type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${scrimAnim}`} data-sheet-scrim onClick={locked ? undefined : onClose} />
+      <div ref={panelRef} data-sheet-panel className={`${panelAnim} relative flex max-h-[92dvh] w-full flex-col rounded-t-lg bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-lg`}>
         <div className="flex min-h-16 items-center justify-between gap-3 border-b border-line px-4 py-2">
           <h2 className="t-title min-w-0 truncate">{title}</h2>
           <div className="flex shrink-0 items-center gap-1">
@@ -145,19 +159,22 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
         )}
       </div>
       {dockable && (
-        <div data-sheet-dock className="fixed inset-x-0 bottom-[calc(var(--spacing-bar)+var(--app-bottom))] border-t border-line bg-surface shadow-lg short:bottom-0 short:pb-[var(--app-bottom)]">
-          <button ref={dockBtn} type="button" onClick={() => dock(false)} aria-label={`Show ${dockTitle.toLowerCase()} form`} className="flex h-14 w-full items-center justify-between gap-3 px-4 text-left">
-            <span className="min-w-0">
-              <span className="block truncate text-base font-semibold">{dockTitle}</span>
-              {dockInfo && <span className="block truncate text-base text-muted">{dockInfo}</span>}
-            </span>
-            <span className="grid size-11 shrink-0 place-items-center" aria-hidden="true"><CaretUp size={20} weight="bold" /></span>
-          </button>
-        </div>
+        <button
+          ref={dockBtn}
+          type="button"
+          data-sheet-dock
+          onClick={() => dock(false)}
+          aria-label="Show the unfinished new booking"
+          title="Show the unfinished new booking"
+          className="btn btn-primary animate-pop fixed right-4 z-40 size-14 min-w-0 p-0 shadow-lg bottom-[calc(var(--spacing-bar)+var(--app-bottom)+1rem)] short:bottom-[calc(var(--app-bottom)+1rem)]"
+        >
+          <Plus size={24} weight="bold" aria-hidden="true" />
+          <span aria-hidden="true" className="absolute -right-1 -top-1 grid size-6 place-items-center rounded-full bg-ink text-xs font-semibold leading-none text-canvas ring-2 ring-canvas">1</span>
+        </button>
       )}
     </div>
   );
-  const tree = <DockCtx.Provider value={setDockInfo}>{node}</DockCtx.Provider>;
+  const tree = node;
   // On the body, outside the page's own stacking: the sheet (and its scrim) then covers the bottom tab bar too.
   return typeof document === 'undefined' ? tree : createPortal(tree, document.body);
 }

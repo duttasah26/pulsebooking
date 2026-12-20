@@ -21,12 +21,31 @@ html[data-zoom]::view-transition-old(root), html[data-zoom]::view-transition-new
   ::view-transition-group(zoom), ::view-transition-old(zoom), ::view-transition-new(zoom) { animation: none; }
 }
 
-/* Docked booking form (see dockable in components/Sheet.js): on a phone, held upright or sideways, the sheet folds down to a bar at the bottom edge.
-   The form stays mounted, only hidden, so nothing typed is lost; the page behind is usable. On wide screens none of this applies. */
+/* New booking on a phone (see dockable in components/Sheet.js): the sheet opens out of the round New Booking button at the bottom right, and the
+   hide button shrinks it back into that button, which then shows a 1. The form stays mounted, only hidden, so nothing typed is lost; the page
+   behind is usable. On wide screens none of this applies. The origin is the centre of the round button. */
+@keyframes sheet-to-fab {
+  to { transform: scale(0.1); opacity: 0; }
+}
+@keyframes sheet-from-fab {
+  from { transform: scale(0.1); opacity: 0; }
+}
+.animate-to-fab, .animate-from-fab {
+  transform-origin: calc(100% - 2.75rem) calc(100% - 6.25rem - var(--app-bottom));
+}
+.animate-to-fab { animation: sheet-to-fab 220ms var(--ease-in) forwards; }
+.animate-from-fab { animation: sheet-from-fab 260ms var(--ease-out); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .animate-to-fab, .animate-from-fab { transform-origin: calc(100% - 2.75rem) calc(100% - 2.75rem - var(--app-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-to-fab { animation: fade-out 120ms linear forwards; }
+  .animate-from-fab { animation: fade-in 120ms linear; }
+}
 button[data-sheet-dock-btn], [data-sheet-dock] { display: none; }
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
   button[data-sheet-dock-btn] { display: inline-flex; }
   [data-sheet-root][data-docked] { pointer-events: none; }
   [data-sheet-root][data-docked] [data-sheet-panel], [data-sheet-root][data-docked] [data-sheet-scrim] { display: none; }
-  [data-sheet-root][data-docked] [data-sheet-dock] { display: block; pointer-events: auto; }
+  [data-sheet-root][data-docked] [data-sheet-dock] { display: inline-flex; pointer-events: auto; }
 }
