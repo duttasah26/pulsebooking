@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowCounterClockwise, ArrowUUpLeft, ArrowUUpRight, CalendarBlank, CalendarCheck, CaretLeft, CaretRight, CaretUpDown, CheckSquare, Clock, Cursor, Hand, Plus } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ArrowUUpLeft, ArrowUUpRight, CalendarBlank, CaretLeft, CaretRight, CaretUpDown, CheckSquare, Clock, Cursor, Hand, Plus } from '@phosphor-icons/react';
 import ToolButton from './ToolButton';
 import ViewTabs from './ViewTabs';
 import { useMotionBits } from '../../lib/useMotionBits';
@@ -122,10 +122,18 @@ export default function CalendarToolbar({
               <h1 className="min-w-0 truncate text-[1.375rem] font-bold leading-tight tracking-[-0.015em]">{bits ? <bits.TitleSwap text={title} dir={stepDir.current} /> : title}</h1>
               <CaretUpDown size={18} weight="bold" aria-hidden="true" className="shrink-0 text-muted" />
             </button>
-            {rangeOpen && <RangePopover date={date} span={span} onShow={show} onClose={() => setRangeOpen(false)} />}
+            {rangeOpen && <RangePopover date={date} span={span} onShow={show} onClose={() => setRangeOpen(false)} onToday={() => { setRangeOpen(false); onResetView(); set({ date: today() }); onHome(); }} />}
           </div>
-          <button type="button" className="btn btn-quiet btn-icon shrink-0" onClick={() => { set({ date: today() }); onHome(); }} aria-label="Today" title="Today">
-            <CalendarCheck size={22} aria-hidden="true" />
+          <button
+            type="button"
+            className={`btn btn-icon shrink-0 ${rangeOpen ? 'btn-on' : 'btn-quiet'}`}
+            aria-expanded={rangeOpen}
+            onPointerDown={(e) => e.stopPropagation()} // so the panel's click-outside close does not fight this button
+            onClick={() => setRangeOpen((o) => !o)}
+            aria-label="Go to a date"
+            title="Go to a date, or choose a range of days"
+          >
+            <CalendarBlank size={22} aria-hidden="true" />
           </button>
           <ViewMenu
             compact

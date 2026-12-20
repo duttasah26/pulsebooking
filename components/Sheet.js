@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useLeave } from './useLeave';
 import { CaretDown, Plus, X } from '@phosphor-icons/react';
@@ -13,9 +13,36 @@ import { CaretDown, Plus, X } from '@phosphor-icons/react';
 // dockable: on a phone (or a phone held sideways) the sheet opens out of the round New Booking button at the bottom right, and a button in the header
 // shrinks it back into that button, which then shows a small 1 (one unfinished booking); tapping it grows the sheet out again. The sheet stays
 // mounted (only hidden by CSS, see styles/interactions.css), so what was typed is kept. Wide screens show neither.
-// The genie: the sheet pours into the round button and comes back out of it (styles/interactions.css has the same numbers).
-const GENIE_MS = 400;
-const GENIE_DELAY = 60;
+// The genie: the sheet pours into the round New Booking button and comes back out of it. GSAP drives it (loaded only when needed): one timeline
+// of transform and opacity (all on the compositor), started after the form has mounted so a heavy first render cannot stutter it.
+export const preloadGenie = () => import('gsap');
+let gsapReady = null;
+const getGsap = () => (gsapReady ??= import('gsap').then((m) => m.gsap || m.default));
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// dir 'out': the sheet pours into the button. dir 'in': it comes back out after a short delay. The origin is the button's centre.
+async function playGenie(panel, lamp, dir, done) {
+  if (!panel) return done?.();
+  if (reducedMotion() || !lamp) {
+    panel.style.opacity = '';
+    return done?.();
+  }
+  const gsap = await getGsap();
+  const p = panel.getBoundingClientRect();
+  const l = lamp.getBoundingClientRect();
+  gsap.killTweensOf(panel);
+  gsap.set(panel, { transformOrigin: `${l.left + l.width / 2 - p.left}px ${l.top + l.height / 2 - p.top}px`, force3D: true });
+  const tl = gsap.timeline({ onComplete: () => { gsap.set(panel, { clearProps: 'transform,opacity,transformOrigin,willChange' }); done?.(); } });
+  if (dir === 'out') {
+    tl.to(panel, { scaleX: 0.62, scaleY: 0.82, skewX: -4, duration: 0.17, ease: 'power1.in' })
+      .to(panel, { scaleX: 0.12, scaleY: 0.32, skewX: -9, opacity: 0.9, duration: 0.15, ease: 'power2.in' })
+      .to(panel, { scaleX: 0.03, scaleY: 0.05, skewX: 0, opacity: 0, duration: 0.1, ease: 'power2.in' });
+  } else {
+    gsap.set(panel, { scaleX: 0.03, scaleY: 0.05, skewX: 0, opacity: 0 });
+    tl.to(panel, { scaleX: 0.12, scaleY: 0.32, skewX: 9, opacity: 0.9, duration: 0.1, ease: 'power2.out' }, 0.06)
+      .to(panel, { scaleX: 0.62, scaleY: 0.82, skewX: 4, opacity: 1, duration: 0.15, ease: 'power2.out' })
+      .to(panel, { scaleX: 1, scaleY: 1, skewX: 0, duration: 0.22, ease: 'power3.out' });
+  }
+}
 const phoneish = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px)').matches;
 const sideBySide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
 
@@ -64,7 +91,7 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
   const [restoring, setRestoring] = useState(false); // growing back out of it
   const [opening, setOpening] = useState(() => dockable && phoneish()); // still growing out of the round button for the first time
   const [moved, setMoved] = useState(false); // has been docked once: its opening slide must not replay
-  const dockTimer = useRef(null);
+  const [enter, setEnter] = useState(() => (dockable && phoneish() ? 1 : 0)); // counts the times the sheet has to come out of the button
   const dockBtn = useRef(null);
   const panelRef = useRef(null);
   const zoomRow = useRef(null);
@@ -116,34 +143,54 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
     };
   }, [onClose, locked, modeless, docked]);
 
-  useEffect(() => {
-    if (!opening) return undefined;
-    const t = setTimeout(() => setOpening(false), GENIE_MS + GENIE_DELAY);
-    return () => clearTimeout(t);
-  }, [opening]);
-  useEffect(() => () => clearTimeout(dockTimer.current), []);
+  // Coming out of the round button (opening, or restoring): hide the panel before the first paint, wait two frames so the form has mounted, then play.
+  useLayoutEffect(() => {
+    if (!enter) return undefined;
+    const panel = panelRef.current;
+    if (!panel) return undefined;
+    panel.style.opacity = '0';
+    let dead = false;
+    let f2 = 0;
+    const f1 = requestAnimationFrame(() => {
+      f2 = requestAnimationFrame(() => {
+        if (dead) return;
+        playGenie(panel, dockBtn.current, 'in', () => {
+          setOpening(false);
+          setRestoring(false);
+        });
+      });
+    });
+    return () => {
+      dead = true;
+      cancelAnimationFrame(f1);
+      cancelAnimationFrame(f2);
+    };
+  }, [enter]);
+  useEffect(() => () => {
+    const panel = panelRef.current;
+    if (panel) getGsap().then((g) => g.killTweensOf(panel));
+  }, []);
   const dock = (on) => {
-    clearTimeout(dockTimer.current);
     setMoved(true);
     if (on) {
       setDocking(true);
-      dockTimer.current = setTimeout(() => {
+      playGenie(panelRef.current, dockBtn.current, 'out', () => {
         setDocking(false);
         setDocked(true);
         requestAnimationFrame(() => dockBtn.current?.focus({ preventScroll: true }));
-      }, GENIE_MS);
+      });
     } else {
       setDocked(false);
       setRestoring(true);
-      dockTimer.current = setTimeout(() => setRestoring(false), GENIE_MS + GENIE_DELAY);
+      setEnter((n) => n + 1);
       requestAnimationFrame(() => root.current?.focus({ preventScroll: true }));
     }
   };
-  // The panel's animation: out of the round button (a new booking on a phone, opening or restoring), into it, or the usual slide up.
+  // The panel's own animation: the usual slide up (GSAP takes over for a new booking on a phone).
   const fromFab = dockable && phoneish();
-  const panelAnim = leaving ? 'animate-sheet-out' : docking ? 'animate-to-fab' : restoring ? 'animate-from-fab' : zoomed || moved ? '' : fromFab ? 'animate-from-fab' : 'animate-sheet';
+  const panelAnim = leaving ? 'animate-sheet-out' : zoomed || moved || fromFab ? '' : 'animate-sheet';
   const lampOn = docked || docking || opening || restoring; // the round button is on view while the sheet is on its way to or from it
-  const scrimAnim = leaving || docking ? 'animate-fade-out' : zoomed || moved ? '' : 'animate-fade';
+  const scrimAnim = leaving || docking ? 'animate-fade-out' : restoring ? 'animate-fade' : zoomed || moved ? '' : 'animate-fade';
 
   const node = (
     <div ref={root} tabIndex={-1} onKeyDown={keepFocus} data-sheet-root data-docked={docked ? '' : undefined} className={`fixed inset-0 z-40 flex items-end outline-none md:justify-end short:justify-center short:pl-[env(safe-area-inset-left)] short:pr-[env(safe-area-inset-right)] ${modeless ? 'md:pointer-events-none' : ''}`} role="dialog" aria-modal={!modeless && !docked} aria-label={title}>

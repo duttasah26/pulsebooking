@@ -24,34 +24,7 @@ html[data-zoom]::view-transition-old(root), html[data-zoom]::view-transition-new
 /* New booking on a phone (see dockable in components/Sheet.js): the sheet opens out of the round New Booking button at the bottom right, and the
    hide button shrinks it back into that button, which then shows a 1. The form stays mounted, only hidden, so nothing typed is lost; the page
    behind is usable. On wide screens none of this applies. The origin is the centre of the round button. */
-/* The genie. The sheet narrows faster than it shrinks, leans toward the round button and pours into it; coming out is the same film played
-   backwards after a short delay. Only transform and opacity change, so it runs on the compositor and stays smooth (clip-path would repaint
-   every frame). 400ms plus a 60ms delay: keep these in step with GENIE_MS and GENIE_DELAY in components/Sheet.js. */
-@keyframes sheet-to-fab {
-  0%   { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.5); }
-  45%  { transform: scale(0.6, 0.8) skewX(-4deg); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
-  80%  { transform: scale(0.13, 0.3) skewX(-8deg); opacity: 0.9; animation-timing-function: ease-in; }
-  100% { transform: scale(0.04, 0.06); opacity: 0; }
-}
-@keyframes sheet-from-fab {
-  0%   { transform: scale(0.04, 0.06); opacity: 0; animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
-  20%  { transform: scale(0.13, 0.3) skewX(8deg); opacity: 0.9; animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
-  55%  { transform: scale(0.6, 0.8) skewX(4deg); opacity: 1; animation-timing-function: cubic-bezier(0.1, 0.5, 0.2, 1); }
-  100% { transform: none; opacity: 1; }
-}
-.animate-to-fab, .animate-from-fab {
-  transform-origin: calc(100% - 2.75rem) calc(100% - 6.25rem - var(--app-bottom));
-  will-change: transform, opacity;
-}
-.animate-to-fab { animation: sheet-to-fab 400ms linear forwards; }
-.animate-from-fab { animation: sheet-from-fab 400ms linear 60ms backwards; }
-@media (orientation: landscape) and (max-height: 500px) {
-  .animate-to-fab, .animate-from-fab { transform-origin: calc(100% - 2.75rem) calc(100% - 2.75rem - var(--app-bottom)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-to-fab { animation: fade-out 120ms linear forwards; }
-  .animate-from-fab { animation: fade-in 120ms linear; }
-}
+/* The genie (sheet into and out of the round button) is driven by GSAP in components/Sheet.js; nothing here animates it. */
 button[data-sheet-dock-btn], [data-sheet-dock] { display: none; }
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
   button[data-sheet-dock-btn] { display: inline-flex; }
