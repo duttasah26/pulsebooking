@@ -13,6 +13,9 @@ import { CaretDown, Plus, X } from '@phosphor-icons/react';
 // dockable: on a phone (or a phone held sideways) the sheet opens out of the round New Booking button at the bottom right, and a button in the header
 // shrinks it back into that button, which then shows a small 1 (one unfinished booking); tapping it grows the sheet out again. The sheet stays
 // mounted (only hidden by CSS, see styles/interactions.css), so what was typed is kept. Wide screens show neither.
+// The genie: the sheet pours into the round button and comes back out of it (styles/interactions.css has the same numbers).
+const GENIE_MS = 400;
+const GENIE_DELAY = 60;
 const phoneish = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px)').matches;
 const sideBySide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
 
@@ -59,6 +62,7 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
   const [docked, setDocked] = useState(false);
   const [docking, setDocking] = useState(false); // shrinking toward the round button
   const [restoring, setRestoring] = useState(false); // growing back out of it
+  const [opening, setOpening] = useState(() => dockable && phoneish()); // still growing out of the round button for the first time
   const [moved, setMoved] = useState(false); // has been docked once: its opening slide must not replay
   const dockTimer = useRef(null);
   const dockBtn = useRef(null);
@@ -112,6 +116,11 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
     };
   }, [onClose, locked, modeless, docked]);
 
+  useEffect(() => {
+    if (!opening) return undefined;
+    const t = setTimeout(() => setOpening(false), GENIE_MS + GENIE_DELAY);
+    return () => clearTimeout(t);
+  }, [opening]);
   useEffect(() => () => clearTimeout(dockTimer.current), []);
   const dock = (on) => {
     clearTimeout(dockTimer.current);
@@ -122,17 +131,18 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
         setDocking(false);
         setDocked(true);
         requestAnimationFrame(() => dockBtn.current?.focus({ preventScroll: true }));
-      }, 220);
+      }, GENIE_MS);
     } else {
       setDocked(false);
       setRestoring(true);
-      dockTimer.current = setTimeout(() => setRestoring(false), 260);
+      dockTimer.current = setTimeout(() => setRestoring(false), GENIE_MS + GENIE_DELAY);
       requestAnimationFrame(() => root.current?.focus({ preventScroll: true }));
     }
   };
   // The panel's animation: out of the round button (a new booking on a phone, opening or restoring), into it, or the usual slide up.
   const fromFab = dockable && phoneish();
   const panelAnim = leaving ? 'animate-sheet-out' : docking ? 'animate-to-fab' : restoring ? 'animate-from-fab' : zoomed || moved ? '' : fromFab ? 'animate-from-fab' : 'animate-sheet';
+  const lampOn = docked || docking || opening || restoring; // the round button is on view while the sheet is on its way to or from it
   const scrimAnim = leaving || docking ? 'animate-fade-out' : zoomed || moved ? '' : 'animate-fade';
 
   const node = (
@@ -166,10 +176,10 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
           onClick={() => dock(false)}
           aria-label="Show the unfinished new booking"
           title="Show the unfinished new booking"
-          className="btn btn-primary animate-pop fixed right-4 z-40 size-14 min-w-0 p-0 shadow-lg bottom-[calc(var(--spacing-bar)+var(--app-bottom)+1rem)] short:bottom-[calc(var(--app-bottom)+1rem)]"
+          className={`btn btn-primary ${docked ? 'animate-pop' : ''} fixed right-4 z-40 size-14 min-w-0 p-0 shadow-lg transition-opacity duration-200 bottom-[calc(var(--spacing-bar)+var(--app-bottom)+1rem)] short:bottom-[calc(var(--app-bottom)+1rem)] ${lampOn ? '' : 'pointer-events-none opacity-0'}`}
         >
           <Plus size={24} weight="bold" aria-hidden="true" />
-          <span aria-hidden="true" className="absolute -right-1 -top-1 grid size-6 place-items-center rounded-full bg-ink text-xs font-semibold leading-none text-canvas ring-2 ring-canvas">1</span>
+          <span aria-hidden="true" className={`absolute -right-1 -top-1 ${docked || docking ? 'grid' : 'hidden'} size-6 place-items-center rounded-full bg-ink text-xs font-semibold leading-none text-canvas ring-2 ring-canvas`}>1</span>
         </button>
       )}
     </div>

@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { ArrowCounterClockwise, ArrowUUpLeft, ArrowUUpRight, CalendarBlank, CaretLeft, CaretRight, CheckSquare, Clock, Cursor, Hand, Plus } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ArrowUUpLeft, ArrowUUpRight, CalendarBlank, CalendarCheck, CaretLeft, CaretRight, CaretUpDown, CheckSquare, Clock, Cursor, Hand, Plus } from '@phosphor-icons/react';
 import ToolButton from './ToolButton';
 import ViewTabs from './ViewTabs';
 import { useMotionBits } from '../../lib/useMotionBits';
+import { useMediaQuery } from '../../lib/useMediaQuery';
 import { ZoomControl } from './ZoomBar';
 import RangePopover from './RangePopover';
 import ViewMenu from './ViewMenu';
@@ -52,6 +53,8 @@ export default function CalendarToolbar({
   monthAligned, onHome, onResetView, wide, phone = false, summary = null, canTool, quickHold, drawing, touchSelect, hand, onToggleMouse, onToggleSelect, onToggleHold, onToggleHand, history, zoom, onZoom, onNew,
 }) {
   const [rangeOpen, setRangeOpen] = useState(false);
+  const sideways = useMediaQuery('(orientation: landscape) and (max-height: 500px)');
+  const titleSwipe = useRef(null);
   const swipe = useRef(null);
   const bits = useMotionBits();
   const stepDir = useRef(1); // which way the date was last stepped, so the heading can slide the same way
@@ -76,6 +79,75 @@ export default function CalendarToolbar({
     onResetView();
     set(n === 1 ? { date: d } : { date: d, span: n, view: 'timeline' }); // one day just jumps; more opens the timeline for those days
   };
+  // An upright phone gets one bar, like a native calendar app: the heading (tap it for the date panel; swipe it up for the next stretch of days,
+  // down for the one before), Today, View, and Reset view. The view tabs sit under it. Swiping the bar sideways still steps the days.
+  if (phone && !sideways) {
+    const titleDown = (e) => {
+      e.stopPropagation(); // the bar's sideways swipe must not also read this touch
+      titleSwipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false };
+    };
+    const titleUp = (e) => {
+      e.stopPropagation();
+      const sw = titleSwipe.current;
+      if (!sw) return;
+      const dy = e.changedTouches[0].clientY - sw.y;
+      const dx = e.changedTouches[0].clientX - sw.x;
+      if (Math.abs(dy) > 32 && Math.abs(dx) < 40) {
+        sw.moved = true;
+        step(dy < 0 ? 1 : -1); // up: later, down: earlier, like turning a wheel
+      }
+    };
+    return (
+      <div className="space-y-3">
+        <div
+          className="flex items-center gap-2"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+          onTouchCancel={() => { swipe.current = null; }}
+        >
+          <div className="relative min-w-0 flex-1">
+            <button
+              type="button"
+              className="flex min-h-11 w-full touch-none items-center gap-2 text-left"
+              aria-expanded={rangeOpen}
+              aria-label={`${title}. Open the date panel. Swipe up or down for later or earlier days`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onTouchStart={titleDown}
+              onTouchEnd={titleUp}
+              onClick={() => {
+                if (titleSwipe.current?.moved) { titleSwipe.current = null; return; } // a swipe, not a tap
+                setRangeOpen((o) => !o);
+              }}
+            >
+              <h1 className="min-w-0 truncate text-[1.375rem] font-bold leading-tight tracking-[-0.015em]">{bits ? <bits.TitleSwap text={title} dir={stepDir.current} /> : title}</h1>
+              <CaretUpDown size={18} weight="bold" aria-hidden="true" className="shrink-0 text-muted" />
+            </button>
+            {rangeOpen && <RangePopover date={date} span={span} onShow={show} onClose={() => setRangeOpen(false)} />}
+          </div>
+          <button type="button" className="btn btn-quiet btn-icon shrink-0" onClick={() => { set({ date: today() }); onHome(); }} aria-label="Today" title="Today">
+            <CalendarCheck size={22} aria-hidden="true" />
+          </button>
+          <ViewMenu
+            compact
+            floorKeys={floorKeys}
+            shownFloors={shownFloors}
+            onToggleFloor={onToggleFloor}
+            showDone={showDone}
+            onToggleDone={onToggleDone && (view === 'timeline' || view === 'month') ? onToggleDone : undefined}
+            days={view === 'timeline' ? <RangeSelect span={span} monthAligned={monthAligned} set={set} onCustom={() => setRangeOpen(true)} onResetView={onResetView} className="w-full" /> : null}
+          />
+          {canTool && (
+            <button type="button" className="btn btn-quiet btn-icon shrink-0" onClick={onResetView} aria-label="Reset view" title="Reset view: zoom and days back to normal">
+              <ArrowCounterClockwise size={22} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
+          <ViewTabs view={view} onChange={(v) => set({ view: v })} />
+        </div>
+      </div>
+    );
+  }
   return (
     // On desktop the toolbar is a grid: the two rows on the left, and the Today tile on the right as tall as both of them together, so its top
     // lines up with the title row's and its bottom with the controls row's.
