@@ -19,3 +19,13 @@ html[data-zoom]::view-transition-old(root), html[data-zoom]::view-transition-new
   .ico-bounce { animation: none; }
   ::view-transition-group(zoom), ::view-transition-old(zoom), ::view-transition-new(zoom) { animation: none; }
 }
+
+/* Docked booking form (see dockable in components/Sheet.js): on a phone, held upright or sideways, the sheet folds down to a bar at the bottom edge.
+   The form stays mounted, only hidden, so nothing typed is lost; the page behind is usable. On wide screens none of this applies. */
+button[data-sheet-dock-btn], [data-sheet-dock] { display: none; }
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
+  button[data-sheet-dock-btn] { display: inline-flex; }
+  [data-sheet-root][data-docked] { pointer-events: none; }
+  [data-sheet-root][data-docked] [data-sheet-panel], [data-sheet-root][data-docked] [data-sheet-scrim] { display: none; }
+  [data-sheet-root][data-docked] [data-sheet-dock] { display: block; pointer-events: auto; }
+}

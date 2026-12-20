@@ -9,6 +9,7 @@ import { formatTime } from '../TimeSelect';
 import StatusBadge from '../StatusBadge';
 import Count from '../Count';
 import { useSettings } from '../SettingsProvider';
+import { useDockInfo } from '../Sheet';
 import RoomPicker from './RoomPicker';
 import StatusPicker from './StatusPicker';
 import ColorPicker from './ColorPicker';
@@ -304,6 +305,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
     return sum + (a && b ? Math.max(0, diffDays(a, b)) : 0);
   }, 0);
   const totalGuests = (Number(f.adults) || 0) + (Number(f.children) || 0);
+  useDockInfo([guestName, `Step ${step + 1} of ${STEPS.length}`].filter(Boolean).join(' · '));
   const confirmLabel = f.isHold ? 'Place Hold' : totalRooms > 1 ? `Confirm ${totalRooms} Rooms` : 'Confirm Booking';
 
   return (
