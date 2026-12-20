@@ -117,15 +117,14 @@ export default function BookingDetails({
             </ul>
           );
         })()}
+        {/* The note, in full, as the card's last block: it is what the desk most needs to read. Nothing here without a note. */}
+        {b.notes?.trim() && (
+          <div className="mt-3 flex items-start gap-2 border-t border-ink/10 pt-3">
+            <Note size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
+            <p className="min-w-0 whitespace-pre-wrap text-base font-medium [overflow-wrap:anywhere]"><span className="sr-only">Note: </span>{b.notes.trim()}</p>
+          </div>
+        )}
       </ShineCard>
-
-      {/* The note, right under who and where, in full: it is what the desk most needs to read. Nothing here without a note. */}
-      {b.notes?.trim() && (
-        <section aria-label="Note" className="flex items-start gap-3 rounded-lg border border-line bg-surface-2 p-4">
-          <Note size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted dark:text-ink/70" />
-          <p className="min-w-0 whitespace-pre-wrap text-base [overflow-wrap:anywhere]">{b.notes.trim()}</p>
-        </section>
-      )}
 
       {/* When: the two moments that matter most, large, with the length of the stay inside the same card. */}
       <section aria-label="Dates" className="overflow-hidden rounded-lg border border-line bg-surface">
