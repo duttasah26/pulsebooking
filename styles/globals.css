@@ -427,7 +427,7 @@ body {
 
   /* Fields: white, a visible 1px edge (3.35:1), 44px on touch, 40px with a pointer. */
   .field {
-    @apply block min-h-tap w-full rounded-lg border border-field-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted lg:min-h-10 lg:py-1.5;
+    @apply block min-h-tap w-full rounded-lg border border-field-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted lg:min-h-10 lg:py-2;
     transition: border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
   }
   .field:hover { border-color: var(--ink); }

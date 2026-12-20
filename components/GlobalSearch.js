@@ -99,7 +99,7 @@ export default function GlobalSearch() {
       setQ('');
     }
   };
-  const row = (on) => `row-in flex min-h-14 w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-150 hover:bg-surface-2 ${on ? 'bg-surface-2' : ''}`;
+  const row = (on) => `row-in flex min-h-bar w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-150 hover:bg-surface-2 ${on ? 'bg-surface-2' : ''}`;
   // The results are a panel of their own, as wide as a booking line needs, over a dimmed calendar; the box in the header stays put.
   const panel = 'animate-pop fixed inset-x-4 top-[calc(3.5rem+var(--app-top))] z-40 mx-auto flex max-h-[min(34rem,calc(100dvh-4.5rem-var(--app-top)))] max-w-[44rem] flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-lg';
   const heading = (text, first) => <p aria-hidden="true" className={`t-group px-2 pb-1 ${first ? 'pt-1' : 'pt-3'}`}>{text}</p>;
@@ -119,7 +119,7 @@ export default function GlobalSearch() {
             <StatusBadge status={b.status} />
           </span>
           <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[0.9375rem] text-muted">
-            <span className="flex flex-wrap items-center gap-1.5" title={`Rooms ${rooms.join(', ')}`}>
+            <span className="flex flex-wrap items-center gap-1" title={`Rooms ${rooms.join(', ')}`}>
               {rooms.length > 1 ? (
                 <>
                   <span className="font-semibold text-ink">{rooms.length} rooms</span>
@@ -129,7 +129,7 @@ export default function GlobalSearch() {
                 <RoomNumber number={rooms[0]} />
               )}
             </span>
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1">
               <CalendarBlank size={16} weight="fill" aria-hidden="true" className="shrink-0" />
               <span><span className="font-semibold text-ink">{fmtShort(b.check_in)}</span> to <span className="font-semibold text-ink">{fmtShort(b.check_out)}</span></span>
             </span>
@@ -148,9 +148,9 @@ export default function GlobalSearch() {
 
   return (
     <div ref={box} className="relative mx-auto w-full max-w-md">
-      <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 md:left-3 -translate-y-1/2 text-muted upright:hidden" />
+      <MagnifyingGlass size={18} aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted upright:hidden" />
       {/* An upright phone: the header has no logo beside the search, so the brand mark sits inside it, in a round search bar. */}
-      <Image src="/icon.png" alt="" width={256} height={256} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 hidden size-7 -translate-y-1/2 object-contain upright:block" />
+      <Image src="/icon.png" alt="" width={256} height={256} aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 hidden size-8 -translate-y-1/2 object-contain upright:block" />
       <input
         ref={input}
         type="search"
@@ -165,18 +165,18 @@ export default function GlobalSearch() {
         placeholder={wide ? 'Search guests and bookings' : 'Search Pulse'}
         autoComplete="off"
         spellCheck={false}
-        className={`field pl-8 md:pl-9 text-base md:text-[0.9375rem] [&::-webkit-search-cancel-button]:hidden upright:min-h-12 upright:rounded-full upright:pl-12 ${q ? 'pr-10 upright:pr-12' : 'pr-3 md:pr-10 upright:pr-4'}`}
+        className={`field pl-8 text-base [&::-webkit-search-cancel-button]:hidden upright:min-h-12 upright:rounded-full upright:pl-12 ${q ? 'pr-12 upright:pr-12' : 'pr-3 md:pr-12 upright:pr-4'}`}
         value={q}
         onChange={(e) => { setQ(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
       />
       {q && (
-        <button type="button" aria-label="Clear search" className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-tint hover:text-ink upright:right-2 upright:rounded-full" onClick={() => { setQ(''); input.current?.focus(); }}>
+        <button type="button" aria-label="Clear search" className="absolute right-0 top-1/2 grid size-tap -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-tint hover:text-ink upright:right-2 upright:rounded-full" onClick={() => { setQ(''); input.current?.focus(); }}>
           <X size={16} aria-hidden="true" />
         </button>
       )}
-      {!q && <kbd aria-hidden="true" className="pointer-events-none absolute hidden md:block right-2.5 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 font-mono text-sm leading-5 text-muted">/</kbd>}
+      {!q && <kbd aria-hidden="true" className="pointer-events-none absolute hidden md:block right-3 top-1/2 -translate-y-1/2 rounded border border-line px-1 font-mono text-sm leading-5 text-muted">/</kbd>}
       <p className="sr-only" role="status" aria-live="polite">{showing && fresh && !searching ? (total ? `${total} ${total === 1 ? 'result' : 'results'}` : 'No results') : ''}</p>
       {open && typeof document !== 'undefined' && createPortal(
         <>

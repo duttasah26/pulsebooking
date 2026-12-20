@@ -58,7 +58,7 @@ export default function CompanyPicker({ id = 'b-org', value, onChange, companies
           aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
           spellCheck={false}
           autoComplete="off"
-          className="field pl-11"
+          className="field pl-12"
           placeholder={placeholder}
           value={value}
           onFocus={() => setFocused(true)}

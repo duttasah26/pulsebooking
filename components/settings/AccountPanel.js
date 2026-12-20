@@ -58,7 +58,7 @@ export default function AccountPanel() {
           </div>
         </div>
         <p className="rounded-lg bg-surface-2 p-4 text-base leading-relaxed">
-          <UserCircle size={18} aria-hidden="true" className="mr-1.5 inline align-text-bottom" />
+          <UserCircle size={18} aria-hidden="true" className="mr-2 inline align-text-bottom" />
           Your name is saved on every booking you make or change, so the history shows who did what.
         </p>
         {name && (

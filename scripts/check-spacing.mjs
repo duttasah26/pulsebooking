@@ -24,6 +24,8 @@ for (const f of files) {
   readFileSync(f, "utf8").split("\n").forEach((line, i) => {
     for (const m of line.matchAll(RE)) {
       const v = m[1];
+      if (m[0].startsWith("-")) continue; // negative offsets are handle geometry
+      if (v.startsWith("[") && /^(?:top|bottom|left|right|inset|m[rltb]?)-/.test(m[0])) continue; // layout offsets and panel widths
       if (OK.has(v) || SKIP_WORD.test(v)) continue;
       if (/^[a-z]/.test(v)) continue; // named tokens such as p-tap, top-bar
       if (v.startsWith("[")) {

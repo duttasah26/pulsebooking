@@ -42,7 +42,7 @@ const KINDS = {
 export function NotificationIcon({ kind }) {
   const [Icon, tone] = KINDS[kind] ?? KINDS['updated a booking'];
   return (
-    <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-lg ${tone}`}>
+    <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`}>
       <Icon size={20} weight="bold" />
     </span>
   );
@@ -66,7 +66,7 @@ export function NotificationBody({ n, children, onOpen }) {
   return (
     <Box {...(n.open ? { type: 'button', onClick: open } : {})} className="block min-w-0 flex-1 rounded-md text-left text-[0.9375rem]">
       <span className="block text-base font-semibold">{headline(n)}</span>
-      <span className="mt-1 flex flex-wrap items-center gap-1.5">
+      <span className="mt-1 flex flex-wrap items-center gap-1">
         {n.rooms.map((room) => <RoomNumber key={room} number={room} />)}
         {n.who && <span className="min-w-0 break-words font-semibold">{n.who}</span>}
       </span>
@@ -209,7 +209,7 @@ export function LiveProvider({ children }) {
       {/* Its own card at the top, so it never replaces an Undo message at the bottom. */}
       <div role="status" aria-live="polite" className="pointer-events-none fixed right-2 top-[calc(4rem+var(--app-top))] z-50 flex w-[min(22rem,calc(100vw-1rem))] justify-end">
         {on && popup && (
-          <div key={popup.id} className="pointer-events-auto flex w-full animate-fade items-start gap-3 rounded-xl border border-line bg-surface py-3 pl-3 pr-1.5 text-ink shadow-lg">
+          <div key={popup.id} className="pointer-events-auto flex w-full animate-fade items-start gap-3 rounded-xl border border-line bg-surface py-3 pl-3 pr-2 text-ink shadow-lg">
             <NotificationIcon kind={popup.kind} />
             <NotificationBody n={popup} onOpen={() => setPopup(null)} />
             <button type="button" className="btn btn-quiet btn-icon shrink-0 text-muted" onClick={() => setPopup(null)} aria-label="Clear notification">

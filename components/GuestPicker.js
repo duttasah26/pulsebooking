@@ -108,7 +108,7 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
           name="guest-search"
           type="search"
           spellCheck={false}
-          className="field pl-11"
+          className="field pl-12"
           placeholder="Search by name, phone or email…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

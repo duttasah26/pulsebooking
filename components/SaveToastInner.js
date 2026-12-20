@@ -16,7 +16,7 @@ export default function SaveToast({
     <motion.div
       role="group"
       aria-label="Save"
-      className={`flex h-14 w-full items-center justify-between gap-2 overflow-hidden ${className}`}
+      className={`flex h-bar w-full items-center justify-between gap-2 overflow-hidden ${className}`}
     >
       <div className="flex h-full min-w-0 items-center pl-4" role="status" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>

@@ -76,13 +76,13 @@ function Setting({ label, hint, children }) {
 // An on or off switch, large enough to hit with a thumb.
 function SwitchRow({ label, hint, checked, onChange }) {
   return (
-    <label className="flex min-h-14 cursor-pointer items-center gap-4 border-t border-line pt-6 first:border-t-0 first:pt-0">
+    <label className="flex min-h-bar cursor-pointer items-center gap-4 border-t border-line pt-6 first:border-t-0 first:pt-0">
       <span className="min-w-0 flex-1">
         <span className="t-headline block">{label}</span>
         {hint && <span className="t-footnote block">{hint}</span>}
       </span>
       <Switch icons checked={checked} onChange={onChange} />
-      <span className="w-9 shrink-0 text-base font-semibold" aria-hidden="true">{checked ? 'On' : 'Off'}</span>
+      <span className="w-8 shrink-0 text-base font-semibold" aria-hidden="true">{checked ? 'On' : 'Off'}</span>
     </label>
   );
 }
@@ -151,7 +151,7 @@ export default function Settings() {
             role="tablist"
             aria-label="Settings"
             onKeyDown={tabKeys}
-            className="sticky top-[calc(4.5rem+var(--app-top))] z-20 flex flex-col gap-1 short:top-[calc(3.5rem+var(--app-top))] lg:top-20"
+            className="sticky top-[calc(4.5rem+var(--app-top))] z-20 flex flex-col gap-1 short:top-[calc(3.5rem+var(--app-top))] lg:top-16"
           >
             {TABS.map(({ id, label, short, Icon }) => {
               const on = tab === id;
@@ -165,7 +165,7 @@ export default function Settings() {
                   tabIndex={on ? 0 : -1}
                   aria-controls="settings-panel"
                   onClick={() => { setTab(id); setSaved(''); }}
-                  className={`btn min-w-0 flex-col gap-0.5 px-1 py-1.5 text-sm leading-4 lg:shrink-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:py-0 lg:text-[0.9375rem] ${on ? 'btn-on' : 'btn-quiet'}`}
+                  className={`btn min-w-0 flex-col gap-0.5 px-1 py-2 text-sm leading-4 lg:shrink-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:py-0 lg:text-[0.9375rem] ${on ? 'btn-on' : 'btn-quiet'}`}
                 >
                   <Icon size={18} weight={on ? 'fill' : 'bold'} aria-hidden="true" className="shrink-0" />
                   {short ? <><span className="lg:hidden">{short}</span><span className="hidden lg:inline">{label}</span></> : label}
@@ -212,7 +212,7 @@ export default function Settings() {
                       <Row
                         key={f}
                         sample={
-                          <span className="inline-flex min-h-9 min-w-24 items-center justify-center rounded-lg border px-3 font-mono text-[0.9375rem] font-semibold" style={{ backgroundColor: tone.fill, borderColor: tone.edge }}>
+                          <span className="inline-flex min-h-8 min-w-24 items-center justify-center rounded-lg border px-3 font-mono text-[0.9375rem] font-semibold" style={{ backgroundColor: tone.fill, borderColor: tone.edge }}>
                             {f}01
                           </span>
                         }
@@ -232,7 +232,7 @@ export default function Settings() {
                       <Row
                         key={key}
                         sample={
-                          <span className={`inline-flex min-h-9 min-w-24 items-center justify-center rounded-lg border px-3 text-[0.9375rem] font-medium ${key === 'on_hold' ? 'border-dashed' : ''}`} style={{ backgroundColor: tone.bg, borderColor: tone.border }}>
+                          <span className={`inline-flex min-h-8 min-w-24 items-center justify-center rounded-lg border px-3 text-[0.9375rem] font-medium ${key === 'on_hold' ? 'border-dashed' : ''}`} style={{ backgroundColor: tone.bg, borderColor: tone.border }}>
                             {key === 'on_hold' ? 'On hold' : 'Confirmed'}
                           </span>
                         }
@@ -252,7 +252,7 @@ export default function Settings() {
                       <Row
                         key={key}
                         sample={
-                          <span className="inline-flex min-h-9 min-w-24 items-center justify-center rounded-lg border-2 px-3 text-[0.9375rem] font-semibold" style={{ backgroundColor: tone.bg, borderColor: tone.border }}>
+                          <span className="inline-flex min-h-8 min-w-24 items-center justify-center rounded-lg border-2 px-3 text-[0.9375rem] font-semibold" style={{ backgroundColor: tone.bg, borderColor: tone.border }}>
                             {sample}
                           </span>
                         }
