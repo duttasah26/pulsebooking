@@ -27,7 +27,7 @@ const TOUCH_HINT = {
 
 // Holding a room is two taps, drawn as two numbered steps. The second tap places the hold: there is nothing to confirm.
 function HoldSteps() {
-  const step = 'inline-flex items-center gap-1.5 whitespace-nowrap';
+  const step = 'inline-flex items-center gap-2 whitespace-nowrap';
   const num = 'grid size-6 shrink-0 place-items-center rounded-md bg-bar font-mono text-sm font-semibold text-on-ink';
   return (
     <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium" aria-label="How to reserve a room">
@@ -48,7 +48,7 @@ export function ZoomControl({ zoom, onChange }) {
   const step = 'seg-item shrink-0 disabled:pointer-events-none disabled:opacity-40';
   return (
     <div role="group" aria-label="Zoom" className="seg">
-      <button type="button" className={`${step} min-w-10 px-2`} aria-label="Zoom out, show more" title="Zoom out: show more (hold Shift for bigger steps)" disabled={zoom <= MIN} onClick={(e) => onChange(clampZoom(zoom - (e.shiftKey ? 0.5 : 0.1)))}>
+      <button type="button" className={`${step} min-w-tap px-2 lg:min-w-10`} aria-label="Zoom out, show more" title="Zoom out: show more (hold Shift for bigger steps)" disabled={zoom <= MIN} onClick={(e) => onChange(clampZoom(zoom - (e.shiftKey ? 0.5 : 0.1)))}>
         <MagnifyingGlassMinus size={18} weight="bold" aria-hidden="true" />
       </button>
       <button
@@ -61,7 +61,7 @@ export function ZoomControl({ zoom, onChange }) {
       >
         {pct}%
       </button>
-      <button type="button" className={`${step} min-w-10 px-2`} aria-label="Zoom in, make bigger" title="Zoom in: make bigger (hold Shift for bigger steps)" disabled={zoom >= MAX} onClick={(e) => onChange(clampZoom(zoom + (e.shiftKey ? 0.5 : 0.1)))}>
+      <button type="button" className={`${step} min-w-tap px-2 lg:min-w-10`} aria-label="Zoom in, make bigger" title="Zoom in: make bigger (hold Shift for bigger steps)" disabled={zoom >= MAX} onClick={(e) => onChange(clampZoom(zoom + (e.shiftKey ? 0.5 : 0.1)))}>
         <MagnifyingGlassPlus size={18} weight="bold" aria-hidden="true" />
       </button>
     </div>

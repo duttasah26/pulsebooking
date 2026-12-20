@@ -457,12 +457,12 @@ export default function RoomGrid({
           aria-hidden="true"
           onScroll={follow(topBar, scrollRef)}
           className="scroll-area mb-1 overflow-x-auto overflow-y-hidden rounded-lg border border-line bg-surface-2"
-          style={navW ? { marginRight: navW + 6 } : undefined} // stays the width of the grid, not of the room bar beside it
+          style={navW ? { marginRight: navW + 8 } : undefined} // stays the width of the grid, not of the room bar beside it
         >
           <div style={{ width: scrollW, height: 1 }} />
         </div>
       )}
-      <div className={navW ? 'flex items-start gap-1.5' : ''}>
+      <div className={navW ? 'flex items-start gap-2' : ''}>
       <div
         ref={scrollRef}
         tabIndex={rows ? 0 : undefined}
@@ -563,7 +563,7 @@ export default function RoomGrid({
       {resize.drag && resize.drag.x !== undefined && (
         <p
           aria-live="polite"
-          className="pointer-events-none fixed z-[60] rounded-lg bg-bar px-2.5 py-1 text-sm font-medium text-on-ink shadow-lg"
+          className="pointer-events-none fixed z-[60] rounded-lg bg-bar px-3 py-1 text-sm font-medium text-on-ink shadow-lg"
           style={{ left: resize.drag.x + 14, top: resize.drag.y + 16 }}
         >
           {rooms.find((r) => r.id === resize.drag.roomId)?.number ? `Room ${rooms.find((r) => r.id === resize.drag.roomId).number}: ` : ''}

@@ -22,8 +22,8 @@ function MiniCalendar() {
   const stay = colorFor({ status: 'confirmed' }, settings);
   const hold = colorFor({ status: 'on_hold' }, settings);
   return (
-    <figure className="space-y-5">
-      <div className="grid grid-cols-[3.25rem_repeat(6,minmax(0,1fr))] gap-1.5 rounded-lg border border-line bg-surface-2 p-3" aria-hidden="true">
+    <figure className="space-y-6">
+      <div className="grid grid-cols-[3.25rem_repeat(6,minmax(0,1fr))] gap-2 rounded-lg border border-line bg-surface-2 p-3" aria-hidden="true">
         <span style={{ gridRow: 1, gridColumn: 1 }} />
         {days.map((d, i) => (
           <span key={d} style={{ gridRow: 1, gridColumn: i + 2 }} className="rounded-md bg-surface py-1 text-center font-mono text-sm font-semibold ring-2 ring-ink/25">{d}</span>
@@ -143,7 +143,7 @@ function Section({ title, children }) {
 export default function HelpGuide({ onClose }) {
   return (
     <Sheet title="How to use the calendar" onClose={onClose} wide>
-      <div className="space-y-12 pb-10">
+      <div className="space-y-12 pb-12">
         <Section title="What you are looking at">
           <MiniCalendar />
         </Section>

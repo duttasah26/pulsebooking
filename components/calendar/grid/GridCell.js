@@ -34,7 +34,7 @@ export default function GridCell({ room, d, r, i, free, selected, draw, chip, st
       onClick={onClick}
     >
       {chip && (
-        <span className="pointer-events-none rounded-lg bg-bar px-1.5 py-0.5 font-mono text-sm font-semibold text-on-ink">
+        <span className="pointer-events-none rounded-lg bg-bar px-2 py-0.5 font-mono text-sm font-semibold text-on-ink">
           {chip}
         </span>
       )}

@@ -11,12 +11,12 @@ function End({ label, tone, was, now }) {
   const changed = was !== now;
   const t = tone === 'in' ? { box: 'border-ok bg-ok-soft', ink: 'text-ok-text' } : { box: 'border-danger bg-danger-soft', ink: 'text-danger' };
   return (
-    <div className={`min-w-0 rounded-lg px-2.5 py-2 ${changed ? `border-2 ${t.box}` : 'border border-line bg-surface'}`}>
+    <div className={`min-w-0 rounded-lg px-3 py-2 ${changed ? `border-2 ${t.box}` : 'border border-line bg-surface'}`}>
       <p className={`text-sm font-semibold ${changed ? t.ink : 'text-muted'}`}>{label}</p>
       {changed ? (
         <>
-          <p className="flex items-center gap-1.5 t-footnote line-through decoration-1">{fmtDayMonth(was)}</p>
-          <p className="flex items-center gap-1.5">
+          <p className="flex items-center gap-2 t-footnote line-through decoration-1">{fmtDayMonth(was)}</p>
+          <p className="flex items-center gap-2">
             <ArrowRight size={16} weight="bold" aria-hidden="true" className={`ico-right shrink-0 ${t.ink}`} />
             <span className={`font-mono text-base font-semibold ${t.ink}`}>{fmtDayMonth(now)}</span>
           </p>
@@ -45,12 +45,12 @@ function Change({ item: i, rooms, showName }) {
         {showName && <span className="min-w-0 break-words font-semibold">{was.name}</span>}
         {roomChanged ? (
           <span className="flex items-center gap-1">
-            <span className="rounded bg-surface-2 px-1.5 text-muted line-through">Room <span className="font-mono">{was.room_number}</span></span>
+            <span className="rounded bg-surface-2 px-2 text-muted line-through">Room <span className="font-mono">{was.room_number}</span></span>
             <ArrowRight className="ico-right" size={14} weight="bold" aria-hidden="true" />
-            <span className="rounded bg-bar px-1.5 font-semibold text-on-ink">Room <span className="font-mono">{nowRoom}</span></span>
+            <span className="rounded bg-bar px-2 font-semibold text-on-ink">Room <span className="font-mono">{nowRoom}</span></span>
           </span>
         ) : (
-          <span className="rounded bg-surface-2 px-1.5 font-semibold">Room <span className="font-mono">{nowRoom}</span></span>
+          <span className="rounded bg-surface-2 px-2 font-semibold">Room <span className="font-mono">{nowRoom}</span></span>
         )}
       </p>
       <div className="grid grid-cols-2 gap-2">
@@ -63,7 +63,7 @@ function Change({ item: i, rooms, showName }) {
         {delta !== 0 && <ArrowRight className="ico-right" size={14} weight="bold" aria-hidden="true" />}
         <span className="font-semibold">{nightsLabel(nowNights)}</span>
         {delta !== 0 && (
-          <span className={`rounded px-1.5 font-mono font-semibold ${delta > 0 ? 'bg-accent-soft text-accent-text' : 'bg-danger-soft text-danger'}`}>{delta > 0 ? '+' : ''}{delta}</span>
+          <span className={`rounded px-2 font-mono font-semibold ${delta > 0 ? 'bg-accent-soft text-accent-text' : 'bg-danger-soft text-danger'}`}>{delta > 0 ? '+' : ''}{delta}</span>
         )}
       </p>
     </li>

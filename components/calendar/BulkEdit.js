@@ -43,7 +43,7 @@ function Stepper({ label, icon, text, on, minus, plus, minusLabel, plusLabel }) 
       <FieldLabel icon={icon} as="span">{label}</FieldLabel>
       <div className="flex items-center gap-2">
         <button type="button" className={btn} aria-label={minusLabel} onClick={minus}><Minus size={20} aria-hidden="true" /></button>
-        <span className={`min-w-0 flex-1 rounded-lg border-2 px-3 py-2.5 text-center text-lg font-semibold transition-colors duration-150 ${on ? "border-ink bg-surface text-ink" : "border-line text-muted"}`} aria-live="polite">{text}</span>
+        <span className={`min-w-0 flex-1 rounded-lg border-2 px-3 py-3 text-center text-lg font-semibold transition-colors duration-150 ${on ? "border-ink bg-surface text-ink" : "border-line text-muted"}`} aria-live="polite">{text}</span>
         <button type="button" className={btn} aria-label={plusLabel} onClick={plus}><Plus className="ico-turn" size={20} aria-hidden="true" /></button>
       </div>
     </div>
@@ -145,7 +145,7 @@ export default function BulkEdit({ bookings, onApply, onCancel, only, onPreview 
               const shade = roomShade({ number: b.room_number }, settings);
               return (
                 <li key={b.id} className="flex items-center gap-2 px-1">
-                  <span className="w-14 shrink-0 rounded-lg px-1.5 py-2 text-center font-mono text-base font-semibold" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>
+                  <span className="w-14 shrink-0 rounded-lg px-2 py-2 text-center font-mono text-base font-semibold" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>
                     {b.room_number}
                   </span>
                   <input
@@ -220,7 +220,7 @@ export default function BulkEdit({ bookings, onApply, onCancel, only, onPreview 
           {/* The result, always in view: each booking before and after, and a ghost for each on the calendar. */}
           <div aria-label="Before and after" className="space-y-2 rounded-lg bg-surface-2 p-3">
             <p className="text-base font-semibold">{datesChange ? 'Before and after' : 'Where they are now'}</p>
-            <ul className="space-y-2.5 text-base">
+            <ul className="space-y-3 text-base">
               {preview.map(({ b, d }) => (
                 <li key={b.id} className={d.valid ? '' : 'text-danger'}>
                   <span className="font-mono font-semibold">{b.room_number}</span> <span className="break-words">{b.name}</span>

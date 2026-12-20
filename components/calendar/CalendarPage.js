@@ -499,39 +499,39 @@ export default function CalendarPage() {
       {/* A stretched or moved booking waits here, always in view, for a plain choice: keep it or drop it. */}
       {pending ? (
         <>
-          <button type="button" className="btn btn-inverse shrink-0 max-sm:px-2.5" onClick={() => setPending(null)} title="Put the booking back as it was (or press Esc)">
+          <button type="button" className="btn btn-inverse shrink-0 max-sm:px-2" onClick={() => setPending(null)} title="Put the booking back as it was (or press Esc)">
             Cancel Change
           </button>
-          <button type="button" className="btn btn-primary shrink-0 max-sm:px-2.5" onClick={savePending}>
+          <button type="button" className="btn btn-primary shrink-0 max-sm:px-2" onClick={savePending}>
             Save Change
           </button>
         </>
       ) : (
         <>
         {!wide && pickedBookings.length > 0 && (
-          <button type="button" className="btn btn-inverse shrink-0 max-sm:px-2.5" onClick={() => (pickedBookings.length === 1 ? openEdit(pickedBookings[0]) : setViewPicked(true))}>
+          <button type="button" className="btn btn-inverse shrink-0 max-sm:px-2" onClick={() => (pickedBookings.length === 1 ? openEdit(pickedBookings[0]) : setViewPicked(true))}>
             View{pickedBookings.length > 1 ? <span className="max-sm:hidden"> {pickedBookings.length}</span> : null}
           </button>
         )}
         {/* With the panel open beside the calendar, Put on Hold and Delete live at the foot of the panel; repeating them
             here gave two of each. The bar then just counts and lets go. */}
         {!(wide && formOpen) && holdable.length > 0 && (
-          <button type="button" className="btn btn-hold shrink-0 max-sm:px-2.5" onClick={() => holdPicked()} title="Put the confirmed bookings picked back on hold">
+          <button type="button" className="btn btn-hold shrink-0 max-sm:px-2" onClick={() => holdPicked()} title="Put the confirmed bookings picked back on hold">
             <Clock size={16} /> <span>Put on Hold<span className="max-sm:hidden"> {holdable.length}</span></span>
           </button>
         )}
         {wide && formOpen ? null : pickedHasBookings ? (
-          <HoldButton className="btn btn-danger shrink-0 max-sm:px-2.5" onConfirm={deletePicked}>
+          <HoldButton className="btn btn-danger shrink-0 max-sm:px-2" onConfirm={deletePicked}>
             <Trash size={16} /> <span>Hold to Delete<span className="max-sm:hidden"> {pickedBookings.length}</span></span>
           </HoldButton>
         ) : (
-          <button type="button" className="btn btn-danger shrink-0 max-sm:px-2.5" disabled={pickedBookings.length === 0} onClick={deletePicked}>
+          <button type="button" className="btn btn-danger shrink-0 max-sm:px-2" disabled={pickedBookings.length === 0} onClick={deletePicked}>
             <Trash size={16} /> <span>Delete{pickedBookings.length > 0 ? <span className="max-sm:hidden"> {pickedBookings.length}</span> : null}</span>
           </button>
         )}
         <button
           type="button"
-          className="btn shrink-0 bg-surface font-semibold text-ink hover:bg-surface-2 active:bg-surface-2 max-sm:px-2.5"
+          className="btn shrink-0 bg-surface font-semibold text-ink hover:bg-surface-2 active:bg-surface-2 max-sm:px-2"
           onClick={() => (pickedBookings.length === 0 ? toggleMouseTool() : stopSelecting())}
           title={pickedBookings.length === 0 ? 'Leave Select' : 'Let go of everything picked (or press Esc)'}
         >
