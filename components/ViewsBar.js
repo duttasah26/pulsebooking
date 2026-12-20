@@ -40,7 +40,7 @@ export default function ViewsBar({ views, current, onApply, onReset, onSave, onD
   }, [menu]);
   const onQuick = quick.filter((f) => f.on).map((f) => f.label);
   const showing = !changed ? 'Standard' : active ? active.name : onQuick.length ? onQuick.join(', ') : 'Filtered';
-  const row = 'flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium hover:bg-tint';
+  const row = 'flex min-h-tap w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium hover:bg-tint';
 
   const submit = async (e) => {
     e.preventDefault();
@@ -61,7 +61,7 @@ export default function ViewsBar({ views, current, onApply, onReset, onSave, onD
               <CaretDown size={16} aria-hidden="true" />
             </button>
             {menu && (
-              <div ref={list} role="group" aria-label="Views" className="animate-pop absolute inset-x-0 top-full z-30 mt-1 max-h-[min(24rem,60dvh)] space-y-0.5 overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface p-1.5 shadow-lg">
+              <div ref={list} role="group" aria-label="Views" className="animate-pop absolute inset-x-0 top-full z-30 mt-1 max-h-[min(24rem,60dvh)] space-y-1 overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface p-2 shadow-lg">
                 <button type="button" aria-pressed={!changed} className={row} onClick={() => { onReset(); setMenu(false); }}>
                   <Check size={16} weight="bold" aria-hidden="true" className={changed ? 'invisible' : ''} /> Standard
                 </button>
@@ -88,7 +88,7 @@ export default function ViewsBar({ views, current, onApply, onReset, onSave, onD
           </div>
         ) : (
         /* The chips wrap onto more lines, so none (No phone or email) is ever cut off at the edge or hidden off to the side. */
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-0.5 sm:justify-center">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-1 sm:justify-center">
           <button type="button" aria-pressed={!changed} onClick={onReset} className={`${chip(!changed)}`}>
             {!changed && <Check size={14} weight="bold" aria-hidden="true" />}
             Standard
@@ -107,7 +107,7 @@ export default function ViewsBar({ views, current, onApply, onReset, onSave, onD
             </button>
           ))}
           {(views.length > 0 || loading) && <span aria-hidden="true" className="h-6 w-px shrink-0 bg-line" />}
-          {loading && <span className="skeleton h-11 w-24 shrink-0 rounded-lg lg:h-9" aria-hidden="true" />}
+          {loading && <span className="skeleton h-tap w-24 shrink-0 rounded-lg lg:h-9" aria-hidden="true" />}
           {views.map((v) => (
             <span key={v.id} className="inline-flex shrink-0 items-stretch">
               <button

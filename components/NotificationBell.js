@@ -48,7 +48,7 @@ export default function NotificationBell() {
       >
         <Bell size={20} weight={open ? 'fill' : 'bold'} />
         {unread > 0 && (
-          <span aria-hidden="true" className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[0.6875rem] font-semibold leading-none text-surface">
+          <span aria-hidden="true" className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[0.6875rem] font-semibold leading-none text-surface">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -60,14 +60,14 @@ export default function NotificationBell() {
             <p className="px-4 py-6 text-center text-base text-muted">No notifications</p>
           ) : (
             <>
-              <div className="flex shrink-0 items-center justify-between border-b border-line py-1.5 pl-4 pr-1.5">
+              <div className="flex shrink-0 items-center justify-between border-b border-line py-2 pl-4 pr-2">
                 <h2 className="t-title">Notifications</h2>
                 <button type="button" className="btn btn-quiet" onClick={clearAll}>Clear all</button>
               </div>
               {/* The list scrolls inside the box, so its scrollbar never squares off the rounded corners. */}
-              <ul className="min-h-0 space-y-1 overflow-y-auto overscroll-contain p-1.5">
+              <ul className="min-h-0 space-y-1 overflow-y-auto overscroll-contain p-2">
                 {items.map((n) => (
-                  <li key={n.id} className={`flex items-start gap-3 rounded-lg py-2.5 pl-2.5 pr-0.5 ${n.id > since ? 'bg-tint' : ''}`}>
+                  <li key={n.id} className={`flex items-start gap-3 rounded-lg py-3 pl-3 pr-1 ${n.id > since ? 'bg-tint' : ''}`}>
                     <NotificationIcon kind={n.kind} />
                     <NotificationBody n={n} onOpen={() => setOpen(false)}>
                       <span className="ml-auto text-sm">{when(n.at)}</span>
