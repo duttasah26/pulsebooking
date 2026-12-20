@@ -121,7 +121,7 @@ export default function BookingDetails({
         {b.notes?.trim() && (
           <div className="mt-3 flex items-start gap-2 border-t border-ink/10 pt-3">
             <Note size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
-            <p className="min-w-0 whitespace-pre-wrap text-base font-medium [overflow-wrap:anywhere]"><span className="sr-only">Note: </span>{b.notes.trim()}</p>
+            <p className="min-w-0 whitespace-pre-wrap text-base [overflow-wrap:anywhere]"><span className="sr-only">Note: </span>{b.notes.trim()}</p>
           </div>
         )}
       </ShineCard>
