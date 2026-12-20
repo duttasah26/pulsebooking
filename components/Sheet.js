@@ -33,14 +33,14 @@ async function playGenie(panel, lamp, dir, done) {
   gsap.set(panel, { transformOrigin: `${l.left + l.width / 2 - p.left}px ${l.top + l.height / 2 - p.top}px`, force3D: true });
   const tl = gsap.timeline({ onComplete: () => { gsap.set(panel, { clearProps: 'transform,opacity,transformOrigin,willChange' }); done?.(); } });
   if (dir === 'out') {
-    tl.to(panel, { scaleX: 0.62, scaleY: 0.82, skewX: -4, duration: 0.17, ease: 'power1.in' })
-      .to(panel, { scaleX: 0.12, scaleY: 0.32, skewX: -9, opacity: 0.9, duration: 0.15, ease: 'power2.in' })
-      .to(panel, { scaleX: 0.03, scaleY: 0.05, skewX: 0, opacity: 0, duration: 0.1, ease: 'power2.in' });
+    tl.to(panel, { scaleX: 0.62, scaleY: 0.82, skewX: -4, duration: 0.09, ease: 'power1.in' })
+      .to(panel, { scaleX: 0.12, scaleY: 0.32, skewX: -9, opacity: 0.9, duration: 0.08, ease: 'power2.in' })
+      .to(panel, { scaleX: 0.03, scaleY: 0.05, skewX: 0, opacity: 0, duration: 0.05, ease: 'power2.in' });
   } else {
     gsap.set(panel, { scaleX: 0.03, scaleY: 0.05, skewX: 0, opacity: 0 });
-    tl.to(panel, { scaleX: 0.12, scaleY: 0.32, skewX: 9, opacity: 0.9, duration: 0.1, ease: 'power2.out' }, 0.06)
-      .to(panel, { scaleX: 0.62, scaleY: 0.82, skewX: 4, opacity: 1, duration: 0.15, ease: 'power2.out' })
-      .to(panel, { scaleX: 1, scaleY: 1, skewX: 0, duration: 0.22, ease: 'power3.out' });
+    tl.to(panel, { scaleX: 0.12, scaleY: 0.32, skewX: 9, opacity: 0.9, duration: 0.05, ease: 'power2.out' }, 0.02)
+      .to(panel, { scaleX: 0.62, scaleY: 0.82, skewX: 4, opacity: 1, duration: 0.08, ease: 'power2.out' })
+      .to(panel, { scaleX: 1, scaleY: 1, skewX: 0, duration: 0.12, ease: 'power3.out' });
   }
 }
 const phoneish = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px)').matches;
