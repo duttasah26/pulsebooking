@@ -238,7 +238,26 @@
   }
 }
 
+/* Spacing scale: 4, 8, 12, 16, 24, 32, 48, 64 only. Size tokens are for controls and bars, not gaps. 1px and 2px hairlines are exempt. */
+:root {
+  --space-xs: 0.25rem;   /* 4 */
+  --space-sm: 0.5rem;    /* 8 */
+  --space-md: 0.75rem;   /* 12 */
+  --space-base: 1rem;    /* 16 */
+  --space-lg: 1.5rem;    /* 24 */
+  --space-xl: 2rem;      /* 32 */
+  --space-2xl: 3rem;     /* 48 */
+  --space-3xl: 4rem;     /* 64 */
+  --edge: var(--space-base);       /* page side margin on a phone */
+  --size-tap: 2.75rem;             /* 44: smallest tappable control */
+}
+@media (width >= 48rem) {
+  :root { --edge: var(--space-lg); }
+}
+
 @theme inline {
+  --spacing-tap: 2.75rem;  /* h-tap, min-h-tap, size-tap, min-w-tap: 44px */
+  --spacing-bar: 3.5rem;   /* h-bar: 56px header and tab bar height */
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
