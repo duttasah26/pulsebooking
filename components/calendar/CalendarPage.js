@@ -256,6 +256,12 @@ export default function CalendarPage() {
     setHand(false);
     setQuickHold(false);
     setDrawn(null);
+    if (phone) {
+      // A phone books only through the form: no drawing mode, the form opens empty and its own pickers choose dates and rooms.
+      setDrawing(false);
+      setNewOpen(true);
+      return;
+    }
     setDrawing(true);
     if (wide) {
       closePanel();
@@ -424,6 +430,7 @@ export default function CalendarPage() {
   // A phone is for looking: it has no tools, so a tool left on from a wider screen is switched off, and taps simply open bookings.
   useEffect(() => {
     if (!phone) return;
+    setDrawing(false);
     setQuickHold(false);
     setTouchSelect(false);
     setHand(false);
@@ -639,12 +646,12 @@ export default function CalendarPage() {
                   onShift={view === 'timeline' ? setShift : undefined}
                   onNeedMore={view === 'timeline' && timelineDays < 366 ? () => setWindows((w) => w + 1) : undefined}
                   bookings={bookingList}
-                  onCreate={(range, opts) => { if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone goes back to Open after each hold
+                  onCreate={(range, opts) => { if (phone) return; if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone goes back to Open after each hold
                   onOpen={openEdit}
                   onDelete={removeBooking}
-                  onToggleRoom={drawing ? toggleDrawRoom : isHoldOpen ? toggleRoom : undefined}
+                  onToggleRoom={phone ? undefined : drawing ? toggleDrawRoom : isHoldOpen ? toggleRoom : undefined} // a phone never adds rooms from the grid
                   zoom={zoom}
-                  holdEnabled={quickHold || drawing}
+                  holdEnabled={!phone && (quickHold || drawing)}
                   drawing={drawing}
                   extraReserve={(drawing || quickHold || touchSelect || hand ? 60 : 0) + (rail && !selecting ? -46 : 0)} // with the tool column the bar under the grid is gone
                   onRemoveDraft={removeGhost}
@@ -677,7 +684,7 @@ export default function CalendarPage() {
                   {view === 'calendar' && (
                     <OccupancyMonth date={date} rooms={visibleRooms} bookings={visibleBookings} onPickDay={(d) => set({ view: 'day', date: d })} onDate={(d) => set({ date: d })} />
                   )}
-                  {view === 'day' && <DayView date={date} rooms={visibleRooms} bookings={visibleBookings} onOpen={openEdit} onCreate={placeHold} onDate={(d) => set({ date: d })} />}
+                  {view === 'day' && <DayView date={date} rooms={visibleRooms} bookings={visibleBookings} onOpen={openEdit} onCreate={phone ? undefined : placeHold} onDate={(d) => set({ date: d })} />}
                 </div>
               )}
             </div>

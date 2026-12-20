@@ -172,6 +172,14 @@ export default function DayView({ date, rooms, bookings, onOpen, onCreate, onDat
           <li className="grid grid-cols-3 gap-2 p-3 sm:grid-cols-4">
             {freeRooms.map((r) => {
               const shade = roomShade(r, settings);
+              // No onCreate (a phone): free rooms are only shown. Bookings there are made in the form.
+              if (!onCreate) {
+                return (
+                  <div key={r.id} className="flex min-h-16 items-center justify-center rounded-lg border border-line bg-surface-2 px-1 py-2" aria-label={`Room ${r.number} is free`} role="img">
+                    <span className="rounded-md px-2 font-mono text-base font-semibold" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>{r.number}</span>
+                  </div>
+                );
+              }
               return (
                 <button
                   key={r.id}
