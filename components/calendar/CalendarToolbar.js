@@ -150,8 +150,18 @@ export default function CalendarToolbar({
             </button>
           )}
         </div>
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
-          <ViewTabs view={view} onChange={(v) => set({ view: v })} />
+        <div className="flex items-center gap-2">
+          <div className="no-scrollbar min-w-0 overflow-x-auto">
+            <ViewTabs view={view} onChange={(v) => set({ view: v })} />
+          </div>
+          <div role="group" aria-label="Move through the days" className="ml-auto flex shrink-0 items-center gap-1">
+            <button type="button" className="btn btn-icon" onClick={() => step(-1)} aria-label="Previous">
+              <CaretLeft size={20} weight="bold" aria-hidden="true" />
+            </button>
+            <button type="button" className="btn btn-icon" onClick={() => step(1)} aria-label="Next">
+              <CaretRight size={20} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     );

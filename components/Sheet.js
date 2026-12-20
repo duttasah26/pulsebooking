@@ -27,9 +27,10 @@ async function playGenie(panel, lamp, dir, done) {
     return done?.();
   }
   const gsap = await getGsap();
+  gsap.killTweensOf(panel);
+  gsap.set(panel, { clearProps: 'transform' }); // a sheet that was poured into the button is still shrunk: measure it at full size
   const p = panel.getBoundingClientRect();
   const l = lamp.getBoundingClientRect();
-  gsap.killTweensOf(panel);
   gsap.set(panel, { transformOrigin: `${l.left + l.width / 2 - p.left}px ${l.top + l.height / 2 - p.top}px`, force3D: true });
   const tl = gsap.timeline({ onComplete: () => { if (dir === 'in') gsap.set(panel, { clearProps: 'transform,opacity,transformOrigin,willChange' }); done?.(); } }); // going in, it stays shrunk and clear until React hides it, so it never flashes back to full size
   if (dir === 'out') {

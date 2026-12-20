@@ -36,7 +36,7 @@ function End({ icon: Icon, label, date, out = false, active, onClick }) {
 
 // single: choose one day (onChange(day, day + 1)); min / max (YYYY-MM-DD) grey out days outside them. Above the calendar a line takes
 // plain words ("next fri", "dec 1 to dec 5", "fri for 3 nights"): the calendar turns to the day as you type and Enter picks it.
-export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = () => false, inclusive = false, single = false, min, max }) {
+export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = () => false, inclusive = false, single = false, min, max, onMonth }) {
   const [view, setView] = useState(monthStart(checkIn || today()));
   const [typedText, setTypedText] = useState('');
   const typed = typedText.trim() ? parseSpan(typedText) : null;
@@ -163,11 +163,11 @@ export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = 
 
       <div>
       <div className="mb-1 flex items-center justify-between">
-        <button type="button" className="btn btn-icon" onClick={() => setView(addMonths(view, -1))} aria-label="Previous month">
+        <button type="button" className="btn btn-icon" onClick={() => { const v = addMonths(view, -1); setView(v); onMonth?.(v); }} aria-label="Previous month">
           <CaretLeft className="ico-left" size={18} />
         </button>
         <span className="text-[1.0625rem] font-bold" aria-live="polite">{fmtMonth(view)}</span>
-        <button type="button" className="btn btn-icon" onClick={() => setView(addMonths(view, 1))} aria-label="Next month">
+        <button type="button" className="btn btn-icon" onClick={() => { const v = addMonths(view, 1); setView(v); onMonth?.(v); }} aria-label="Next month">
           <CaretRight className="ico-right" size={18} />
         </button>
       </div>
