@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import CompanyPicker from '../CompanyPicker';
-import { Check, Baby, Bed, Buildings, CalendarBlank, Palette, SignIn, SignOut, Tag, User, Users } from '@phosphor-icons/react';
+import { Check, Baby, Buildings, SignIn, SignOut, Tag, User, Users } from '@phosphor-icons/react';
 import FieldLabel from '../FieldLabel';
 import GuestPicker from '../GuestPicker';
 import DateRangePicker from '../DateRangePicker';
@@ -12,9 +12,11 @@ import RoomPicker from './RoomPicker';
 import MoreOptions from './MoreOptions';
 import FormFooter from './FormFooter';
 import { useBookingForm } from './useBookingForm';
-import { Card, Moment, MomentPair, Stepper } from './formParts';
+import FoldSection, { FoldGroup } from './FoldSection';
+import { Moment, MomentPair, Stepper } from './formParts';
 import { colorFor } from '../../lib/colors';
 import { STATUS_LABEL } from '../../lib/status';
+import { fmtShort } from '../../lib/dates';
 
 // Shown while a hold is open for editing: the two things that turn it into a real booking, in order, each ticked once done.
 function ConfirmSteps({ hasGuest, onCancel, busy }) {
@@ -83,63 +85,93 @@ export default function EditBooking({ rooms, onCancel, onPreview, ...rest }) {
   }, [changed, f.checkIn, f.checkOut, f.checkInTime, f.checkOutTime, f.nights, roomIdsNow.join(','), f.color, f.status]);
   useEffect(() => () => onPreview?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The sections fold: closed by default (a hold opens at the guest), several can be open together. A section that holds the
+  // problem opens itself and says so in its header.
+  const [open, setOpen] = useState({ guest: f.isHoldEdit });
+  const toggle = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
+  const problemIn = !f.error ? null : /guest|name/i.test(f.error) ? 'guest' : /room|check-?in|check-?out|night|date|booked|taken|overlap/i.test(f.error) ? 'stay' : null;
+  useEffect(() => { if (problemIn) setOpen((o) => (o[problemIn] ? o : { ...o, [problemIn]: true })); }, [f.error]); // eslint-disable-line react-hooks/exhaustive-deps
+  const problemText = (k) => (problemIn === k ? (k === 'guest' ? 'Add the guest’s name' : 'Check rooms and days') : undefined);
+
+  const guestName = (f.guestChoice?.guest?.name ?? f.guestChoice?.newGuest?.name ?? f.typedGuest.trim()) || f.initialGuest?.name || original.name || '';
+  const roomNumbers = several ? f.targets.map((t) => t.room_number) : [rooms.find((r) => r.id === f.roomIds[0])?.number ?? original.room_number];
+  const noteWords = f.notes.trim();
+
   return (
-    <form onSubmit={(e) => { e.preventDefault(); f.submit(false); }} className="form-area flex flex-1 flex-col gap-6 pb-1">
+    <form onSubmit={(e) => { e.preventDefault(); f.submit(false); }} className="form-area flex flex-1 flex-col gap-4 pb-1">
       {f.isHoldEdit ? (
         <ConfirmSteps hasGuest={Boolean(f.guestChoice)} onCancel={onCancel} busy={f.busy} />
       ) : (
         <h2 className="t-title">Edit booking</h2>
       )}
-      {!f.isHoldEdit && (
-        <Card icon={Tag} title="Status">
-          <StatusPicker value={f.status} onChange={f.setStatus} hideLabel />
-        </Card>
-      )}
 
-      <Card icon={User} title="Guest">
-        <GuestPicker
-          initial={f.initialGuest}
-          onChange={f.setGuestChoice}
-          onQuery={f.setTypedGuest}
-          tone={colorFor({ ...f.booking, color: f.color, status: f.status }, settings)}
-        />
-        {f.isHold && (
+      <FoldGroup>
+        <FoldSection id="eb-guest" title="Guest" summary={[guestName, f.organization.trim()].filter(Boolean).join(', ') || 'Add a guest'} problem={problemText('guest')} open={Boolean(open.guest)} onToggle={() => toggle('guest')}>
           <div>
-            <FieldLabel icon={Tag} htmlFor="b-label">Hold label (optional)</FieldLabel>
-            <input id="b-label" name="label" className="field" placeholder="For example, Sharma wedding party…" value={f.label} onChange={(e) => f.setLabel(e.target.value)} autoComplete="off" />
+            <FieldLabel icon={User} htmlFor="guest-search">Guest</FieldLabel>
+            <GuestPicker
+              initial={f.initialGuest}
+              onChange={f.setGuestChoice}
+              onQuery={f.setTypedGuest}
+              tone={tone}
+            />
           </div>
-        )}
-      </Card>
-      <Card icon={Buildings} title="Company or group (optional)">
-        <CompanyPicker value={f.organization} onChange={f.editOrganization} companies={f.companies} />
-      </Card>
-      <Card icon={Users} title="How many people?">
-        <div className="grid grid-cols-2 gap-3">
-          <Stepper icon={Users} label="Adults" value={f.adults} min={1} onChange={f.setAdults} />
-          <Stepper icon={Baby} label="Children" value={f.children} onChange={f.setChildren} />
-        </div>
-        {several && <p className="text-base text-muted">The total for all {f.targets.length} rooms, shared out between them.</p>}
-      </Card>
-      <Card icon={Palette} title="Colour on the calendar (optional)">
-        <ColorPicker id="b-color-label" label="Colour" hideLabel color={f.color} onChange={f.setColor} />
-      </Card>
+          {f.isHold && (
+            <div>
+              <FieldLabel icon={Tag} htmlFor="b-label">Hold label (optional)</FieldLabel>
+              <input id="b-label" name="label" className="field" placeholder="For example, Sharma wedding party…" value={f.label} onChange={(e) => f.setLabel(e.target.value)} autoComplete="off" />
+            </div>
+          )}
+          <div>
+            <FieldLabel as="span" icon={Buildings}>Company or group (optional)</FieldLabel>
+            <CompanyPicker value={f.organization} onChange={f.editOrganization} companies={f.companies} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Stepper icon={Users} label="Adults" value={f.adults} min={1} onChange={f.setAdults} />
+            <Stepper icon={Baby} label="Children" value={f.children} onChange={f.setChildren} />
+          </div>
+          {several && <p className="text-base text-muted">The total for all {f.targets.length} rooms, shared out between them.</p>}
+        </FoldSection>
 
-      {several ? (
-        <RoomChips numbers={f.targets.map((t) => t.room_number)} note={<p className="mt-2 text-base text-muted">Changes here apply to all of these rooms.</p>} />
-      ) : (
-        <Card icon={Bed} title="Room">
-          <RoomPicker rooms={rooms} roomIds={f.roomIds} roomTaken={f.roomTaken} onToggle={(id) => f.setRoomIds([id])} />
-        </Card>
-      )}
-      <Card icon={CalendarBlank} title="Days">
-        <DateRangePicker checkIn={f.checkIn} checkOut={f.checkOut} onChange={f.setDates} isBusy={(d) => Boolean(f.nightBusy(d))} />
-      </Card>
-      <MomentPair>
-        <Moment icon={SignIn} tone="text-ok-text" label="Check-in" id="b-in" time={f.checkInTime} onTime={f.setCheckInTime} />
-        <Moment icon={SignOut} tone="text-danger" label="Check-out" id="b-out" time={f.checkOutTime} onTime={f.setCheckOutTime} />
-      </MomentPair>
+        <FoldSection
+          id="eb-stay"
+          title="Room and dates"
+          summary={`${roomNumbers.filter(Boolean).join(', ')}${f.checkIn && f.checkOut ? `, ${fmtShort(f.checkIn)} to ${fmtShort(f.checkOut)}` : ''}`}
+          problem={problemText('stay')}
+          open={Boolean(open.stay)}
+          onToggle={() => toggle('stay')}
+        >
+          {several ? (
+            <RoomChips numbers={f.targets.map((t) => t.room_number)} note={<p className="mt-2 text-base text-muted">Changes here apply to all of these rooms.</p>} />
+          ) : (
+            <RoomPicker rooms={rooms} roomIds={f.roomIds} roomTaken={f.roomTaken} onToggle={(id) => f.setRoomIds([id])} />
+          )}
+          <DateRangePicker checkIn={f.checkIn} checkOut={f.checkOut} onChange={f.setDates} isBusy={(d) => Boolean(f.nightBusy(d))} />
+          <MomentPair>
+            <Moment icon={SignIn} tone="text-ok-text" label="Check-in" id="b-in" time={f.checkInTime} onTime={f.setCheckInTime} />
+            <Moment icon={SignOut} tone="text-danger" label="Check-out" id="b-out" time={f.checkOutTime} onTime={f.setCheckOutTime} />
+          </MomentPair>
+        </FoldSection>
 
-      <MoreOptions f={f} hideStatus hideParty hideColor />
+        <FoldSection
+          id="eb-status"
+          title={f.isHoldEdit ? 'Colour' : 'Status and colour'}
+          summary={[!f.isHoldEdit && STATUS_LABEL[f.status], f.color ? 'own colour' : 'automatic colour'].filter(Boolean).join(', ')}
+          open={Boolean(open.status)}
+          onToggle={() => toggle('status')}
+        >
+          {!f.isHoldEdit && <StatusPicker value={f.status} onChange={f.setStatus} hideLabel />}
+          <ColorPicker id="b-color-label" label="Colour" color={f.color} onChange={f.setColor} />
+        </FoldSection>
+
+        <FoldSection id="eb-details" title="Details" summary={[f.channel, f.ratePlan].filter(Boolean).join(', ')} open={Boolean(open.details)} onToggle={() => toggle('details')}>
+          <MoreOptions f={f} bare hideStatus hideParty hideColor hideNotes />
+        </FoldSection>
+
+        <FoldSection id="eb-notes" title="Notes" summary={noteWords || 'Add a note'} open={Boolean(open.notes)} onToggle={() => toggle('notes')}>
+          <textarea id="b-notes" name="notes" rows={3} aria-label="Notes" className="field" value={f.notes} onChange={(e) => f.setNotes(e.target.value)} />
+        </FoldSection>
+      </FoldGroup>
 
       {f.error && <p role="alert" className="animate-shake rounded-lg bg-danger-soft px-4 py-3 text-base font-medium text-danger">{f.error}</p>}
 
