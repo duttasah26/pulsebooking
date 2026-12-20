@@ -11,6 +11,7 @@ import StatusBadge from './StatusBadge';
 import RoomNumber from './RoomNumber';
 import { useSettings } from './SettingsProvider';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import { calendarPath, searchDates } from '../lib/searchDates';
 
 // One search box in the header, on the calendar page: type a guest, a company or a phone number and jump to their booking on the
 // calendar or to their guest record. "/" or Ctrl+K puts the cursor here. The results are the first few bookings and guests; the
@@ -32,12 +33,16 @@ export default function GlobalSearch() {
   const fresh = q.trim() === term; // false for a moment while typing: the results on show belong to the last pause
   const bookingsReq = useApi(enough ? `/api/bookings?when=all&q=${encodeURIComponent(term)}` : null);
   const bookings = bookingsReq.data;
+  // Date words ("tomorrow", "this week", "fri"): rows that open the calendar on that day or run, and the stays that overlap the top one.
+  const dates = enough ? searchDates(term) : [];
+  const lead = dates[0];
+  const overlapReq = useApi(lead ? `/api/bookings?from=${lead.from}&to=${addDays(lead.to, 1)}` : null);
   const guestsReq = useApi(enough ? `/api/guests?q=${encodeURIComponent(term)}` : null);
   const guests = guestsReq.data;
   // A booking in several rooms is one result with all its rooms, not one row per room. Stays that are on now or still to come list
   // first (soonest first), then past stays (latest first), the way the desk asks: who is here, who is coming.
   const todayStr = today();
-  const hits = [...(Array.isArray(bookings) ? bookings : []).reduce((map, b) => {
+  const hits = [...[...(Array.isArray(bookings) ? bookings : []), ...(lead && Array.isArray(overlapReq.data) ? overlapReq.data : [])].reduce((map, b) => {
     const key = b.group_id ?? `b${b.id}`;
     const hit = map.get(key) ?? { ...b, rooms: [] };
     hit.rooms.push(b.room_number);
@@ -47,8 +52,9 @@ export default function GlobalSearch() {
   const past = hits.filter((b) => b.check_out < todayStr).sort((a, b) => (a.check_in < b.check_in ? 1 : -1)).slice(0, 4);
   const stays = [...current, ...past];
   const people = (Array.isArray(guests) ? guests : []).slice(0, 4);
-  const total = stays.length + people.length;
-  const searching = enough && !bookingsReq.error && !guestsReq.error && (bookingsReq.loading || guestsReq.loading || bookings === null || guests === null); // the answer is still on its way: say nothing yet, not "Nothing matches"
+  const nd = dates.length; // the date rows come first, so the stays and guests are numbered after them
+  const total = nd + stays.length + people.length;
+  const searching = enough && !bookingsReq.error && !guestsReq.error && (bookingsReq.loading || guestsReq.loading || bookings === null || guests === null) && !nd; // the answer is still on its way: say nothing yet, not "Nothing matches"
   const showing = open && enough;
 
   useEffect(() => {
@@ -80,9 +86,11 @@ export default function GlobalSearch() {
   // (so its bar is lit on the grid).
   const toStay = (b) => go(`/?view=timeline&date=${addDays(b.check_in, -3)}&span=21&open=${b.id}`);
   const toGuest = (g) => go(`/guests?q=${encodeURIComponent(g.name)}`);
+  const toDates = (d) => go(calendarPath(d));
   const choose = (i) => {
-    if (i < stays.length) return toStay(stays[i]);
-    return toGuest(people[i - stays.length]);
+    if (i < nd) return toDates(dates[i]);
+    if (i < nd + stays.length) return toStay(stays[i - nd]);
+    return toGuest(people[i - nd - stays.length]);
   };
   const onKeyDown = (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -161,7 +169,7 @@ export default function GlobalSearch() {
         aria-haspopup="listbox"
         aria-autocomplete="list"
         aria-activedescendant={showing && mark >= 0 ? `gs-opt-${mark}` : undefined}
-        aria-label="Search guests and bookings"
+        aria-label="Search guests, bookings and dates"
         placeholder={wide ? 'Search guests and bookings' : 'Search Pulse'}
         autoComplete="off"
         spellCheck={false}
@@ -188,23 +196,35 @@ export default function GlobalSearch() {
         <div data-gs-panel className={panel}>
           <div id="global-search-results" role="listbox" aria-label="Search results" className={`min-h-0 flex-1 overflow-y-auto p-2 transition-opacity duration-150 ${fresh ? '' : 'opacity-50'}`}>
             {total === 0 && fresh && !searching && <p className="px-2 py-2 text-base text-muted">Nothing matches “{term}”.</p>}
+            {nd > 0 && (
+              <div role="group" aria-label="Dates">
+                {heading('Dates', true)}
+                {dates.map((d, i) => (
+                  <button key={d.key} style={{ '--i': i }} id={`gs-opt-${i}`} type="button" role="option" aria-selected={mark === i} tabIndex={-1} className={row(mark === i)} onClick={() => toDates(d)}>
+                    <CalendarBlank size={18} weight="fill" aria-hidden="true" className="shrink-0 text-muted" />
+                    <span className="min-w-0 flex-1 truncate text-base font-semibold">{d.label}</span>
+                    <CaretRight size={18} aria-hidden="true" className="ico-right mx-2 shrink-0 text-muted" />
+                  </button>
+                ))}
+              </div>
+            )}
             {current.length > 0 && (
               <div role="group" aria-label="Staying and arriving">
-                {heading('Staying and arriving', true)}
-                {current.map((b, i) => stayRow(b, i))}
+                {heading('Staying and arriving', nd === 0)}
+                {current.map((b, i) => stayRow(b, nd + i))}
               </div>
             )}
             {past.length > 0 && (
               <div role="group" aria-label="Past stays">
-                {heading('Past stays', current.length === 0)}
-                {past.map((b, i) => stayRow(b, current.length + i))}
+                {heading('Past stays', current.length === 0 && nd === 0)}
+                {past.map((b, i) => stayRow(b, nd + current.length + i))}
               </div>
             )}
             {people.length > 0 && (
               <div role="group" aria-label="Guests">
-                {heading('Guests', stays.length === 0)}
+                {heading('Guests', stays.length === 0 && nd === 0)}
                 {people.map((g, j) => {
-                  const i = stays.length + j;
+                  const i = nd + stays.length + j;
                   return (
                     <button key={g.id} style={{ '--i': i }} id={`gs-opt-${i}`} type="button" role="option" aria-selected={mark === i} tabIndex={-1} className={row(mark === i)} onClick={() => toGuest(g)}>
                       <User size={18} aria-hidden="true" className="shrink-0 text-muted" />
