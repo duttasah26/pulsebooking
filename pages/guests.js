@@ -13,6 +13,7 @@ import { DOCK_GRID } from '../components/Dock';
 import FilterSortPanel from '../components/bookings/FilterSortPanel';
 import GuestRow, { GUEST_COLUMNS } from '../components/guests/GuestRow';
 import GuestSheet from '../components/guests/GuestSheet';
+import { zoomFrom } from '../components/Sheet';
 import { Swap } from '../components/Motion';
 import CompanyList from '../components/guests/CompanyList';
 import DeletedGuests from '../components/guests/DeletedGuests';
@@ -186,7 +187,7 @@ export default function Guests() {
   return (
     <Layout title="Guests">
       <div className={`lg:grid lg:items-start lg:gap-4 ${wide && tab === 'guests' ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''}`}>
-        <div className="flex min-w-0 flex-col gap-5 lg:h-[calc(100dvh-5.5rem-1px)]">
+        <div className="flex min-w-0 flex-col gap-6 lg:h-[calc(100dvh-5.5rem-1px)]">
           {/* One header row: the title on the left; on the right the three lists (Guests, Companies, Deleted) and the one action. */}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <h1 className="t-display">Guests</h1>
@@ -208,7 +209,7 @@ export default function Guests() {
             )}
           </div>
 
-          <Swap id={tab} className="flex min-h-0 flex-col gap-5 lg:flex-1">
+          <Swap id={tab} className="flex min-h-0 flex-col gap-6 lg:flex-1">
           {tab === 'deleted' && <div className="min-h-0 lg:flex-1 lg:overflow-y-auto"><DeletedGuests onRestored={() => { list.reload(); dupes.reload(); }} /></div>}
           {tab === 'companies' && <div className="min-h-0 lg:flex-1 lg:overflow-y-auto"><CompanyList onSearchGuests={(name) => { setParams({ tab: 'guests', org: name }); }} /></div>}
           {tab === 'guests' && <>
@@ -221,8 +222,8 @@ export default function Guests() {
               {!phone && <ViewsBar quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} />}
             </div>
           </div>
-          {phone && <div className="-mt-5"><ViewsBar quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} /></div>}
-          <div className="min-h-0 space-y-5 lg:flex-1 lg:overflow-y-auto">
+          {phone && <div className="-mt-6"><ViewsBar quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} /></div>}
+          <div className="min-h-0 space-y-6 lg:flex-1 lg:overflow-y-auto">
           <DuplicatesPanel groups={groups} onMerge={(a, b) => setMerge({ a, b })} />
 
           {list.error && (
@@ -244,7 +245,7 @@ export default function Guests() {
               <ul className={`animate-settle divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface transition-opacity ${list.loading ? 'opacity-70' : ''}`}>
                 {guests.map((g) => {
                   const partner = partnerOf(g);
-                  return <GuestRow key={g.id} g={g} onOpen={setOpen} hidden={hidden} density={density} duplicate={Boolean(partner)} onMerge={partner ? () => setMerge({ a: g.id, b: partner.id }) : undefined} />;
+                  return <GuestRow key={g.id} g={g} onOpen={(id, el) => zoomFrom(el, () => setOpen(id))} hidden={hidden} density={density} duplicate={Boolean(partner)} onMerge={partner ? () => setMerge({ a: g.id, b: partner.id }) : undefined} />;
                 })}
               </ul>
             </>

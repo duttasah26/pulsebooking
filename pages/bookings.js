@@ -6,6 +6,7 @@ import Layout from '../components/Layout';
 import ListPageSkeleton, { ListRowsSkeleton } from '../components/ListPageSkeleton';
 import BookingSheet from '../components/booking/BookingSheet';
 import BookingRow, { BOOKING_COLUMNS } from '../components/bookings/BookingRow';
+import { zoomFrom } from '../components/Sheet';
 import ViewsBar from '../components/ViewsBar';
 import FilterBar from '../components/FilterBar';
 import ViewOptions from '../components/ViewOptions';
@@ -163,13 +164,13 @@ export default function Bookings() {
   const renderSection = (sec, si) => (
           <Fragment key={`${si}-${sec.label}`}>
             {sec.label && (
-              <li className="flex items-baseline justify-between gap-3 bg-surface-2 px-4 py-2 md:px-5">
+              <li className="flex items-baseline justify-between gap-3 bg-surface-2 px-4 py-2 md:px-6">
                 <h3 className="t-group">{sec.label}</h3>
                 {groupMode !== 'arrival' && <span className="font-mono text-[0.9375rem] text-muted">{sec.items.length}</span>}
               </li>
             )}
             {sec.items.map((b, bi) => (
-              <BookingRow key={b.id} b={b} index={bi} hidden={hidden} density={density} onOpen={(row, members) => setSheet({ mode: 'edit', booking: row, group: members?.length > 1 ? members : undefined })} onRestore={restore} onConfirm={confirmHold} onCancelHold={cancelHold} />
+              <BookingRow key={b.id} b={b} index={bi} hidden={hidden} density={density} onOpen={(row, members, el) => zoomFrom(el, () => setSheet({ mode: 'edit', booking: row, group: members?.length > 1 ? members : undefined }))} onRestore={restore} onConfirm={confirmHold} onCancelHold={cancelHold} />
             ))}
           </Fragment>
   );
@@ -364,7 +365,7 @@ export default function Bookings() {
   return (
     <Layout title="Bookings">
       <div className={`lg:grid lg:items-start lg:gap-4 ${wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''}`}>
-        <div className="flex min-w-0 flex-col gap-5 lg:h-[calc(100dvh-5.5rem-1px)]">
+        <div className="flex min-w-0 flex-col gap-6 lg:h-[calc(100dvh-5.5rem-1px)]">
           <div className="flex items-center justify-between gap-3">
             <h1 className="t-display">Bookings</h1>
             <button type="button" className="btn btn-primary sm:w-40" disabled={!rooms.data?.length} onClick={newBooking}>
@@ -381,9 +382,9 @@ export default function Bookings() {
               {!phone && <ViewsBar quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} />}
             </div>
           </div>
-          {phone && <div className="-mt-5"><ViewsBar quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} /></div>}
+          {phone && <div className="-mt-6"><ViewsBar quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} /></div>}
 
-          <div className="min-h-0 space-y-5 lg:flex-1 lg:overflow-y-auto">
+          <div className="min-h-0 space-y-6 lg:flex-1 lg:overflow-y-auto">
           {list.error && (
             <p role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-danger-soft px-4 py-3 text-base text-danger">
               Could not load bookings: {list.error.message}. Check the connection and try again.

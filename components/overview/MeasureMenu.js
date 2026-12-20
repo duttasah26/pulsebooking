@@ -45,7 +45,7 @@ export default function MeasureMenu({ label, value, onPick, className = '' }) {
     <div ref={box} className={`${className} ${open ? 'z-40' : ''}`}>
       <button
         type="button"
-        className="btn btn-icon btn-quiet size-11! min-h-0! min-w-0! p-0! lg:size-9!"
+        className="btn btn-icon btn-quiet size-tap! min-h-0! min-w-0! p-0! lg:size-9!"
         aria-label={`${label}: what to show`}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -56,7 +56,7 @@ export default function MeasureMenu({ label, value, onPick, className = '' }) {
       </button>
       {open && (
         <div ref={menu} id={id} role="menu" aria-label={`${label}: show`} style={{ right: -shift, transformOrigin: shift > 0 ? 'top left' : 'top right' }} className="popover-in absolute top-full mt-1 w-52 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface p-1 shadow-lg">
-          <p className="px-3 pb-1 pt-1.5 text-[0.8125rem] font-semibold text-muted">Show</p>
+          <p className="px-3 pb-1 pt-2 text-[0.8125rem] font-semibold text-muted">Show</p>
           {MEASURES.map(([key, text]) => (
             <button
               key={key}
@@ -64,7 +64,7 @@ export default function MeasureMenu({ label, value, onPick, className = '' }) {
               role="menuitemradio"
               aria-checked={value === key}
               onClick={() => { onPick(key); setOpen(false); }}
-              className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-[0.9375rem] hover:bg-surface-2"
+              className="flex min-h-tap w-full items-center justify-between gap-2 rounded-md px-3 text-left text-[0.9375rem] hover:bg-surface-2"
             >
               <span className={value === key ? 'font-semibold' : ''}>{text}</span>
               {value === key && <Check size={16} weight="bold" aria-hidden="true" />}

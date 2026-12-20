@@ -33,7 +33,7 @@ export default function DeletedGuests({ onRestored }) {
   return (
     <ul className="animate-settle divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
       {guests.map((g) => (
-        <li key={g.id} className="flex items-center gap-4 px-4 py-3 md:px-5">
+        <li key={g.id} className="flex items-center gap-4 px-4 py-3 md:px-6">
           <span className="min-w-0 flex-1">
             <span className="block text-[1.0625rem] font-semibold [overflow-wrap:break-word] sm:truncate">{g.name}</span>
             <span className="block text-[0.9375rem] text-muted">

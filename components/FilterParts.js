@@ -44,7 +44,7 @@ export function Segmented({ legend, icon, options, value, onChange, legendHidden
       {/* As many per row as fit (at least `min` each: 7rem, or less where the choices are short, as in Settings), the rest on the next row, and a long label wraps inside its button: nothing runs into its neighbour. */}
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${min}, 1fr))` }}>
         {options.map(([v, label, tone]) => (
-          <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)} className={`${chip(value === v, tone)} h-auto justify-center !whitespace-normal px-2 py-2 text-center text-[0.9375rem] leading-tight`} style={toneStyle(value === v, tone)}>
+          <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)} className={`${chip(value === v, tone)} h-auto justify-center !whitespace-normal px-2 py-2 text-center text-base lg:text-[0.9375rem] leading-tight`} style={toneStyle(value === v, tone)}>
             <Mark on={value === v} tone={tone} />
             {label}
           </button>
@@ -84,11 +84,11 @@ export function FoldSection({ id, title, icon: Icon, badge = 0, defaultOpen = fa
           className="flex min-h-12 w-full items-center gap-2 rounded-md px-1 text-left text-[1.0625rem] font-semibold transition-colors duration-150 hover:bg-surface-2"
         >
           <span className="min-w-0 flex-1 truncate">{title}</span>
-          {badge > 0 && <span className="grid min-w-6 place-items-center rounded-md bg-bar px-1.5 font-mono text-sm font-semibold text-on-ink"><span className="sr-only">{badge} on: </span>{badge}</span>}
+          {badge > 0 && <span className="grid min-w-6 place-items-center rounded-md bg-bar px-2 font-mono text-sm font-semibold text-on-ink"><span className="sr-only">{badge} on: </span>{badge}</span>}
           <CaretDown size={18} aria-hidden="true" className={`shrink-0 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
         </button>
       </h3>
-      {open && <div id={`fold-${id}`} className="animate-fade space-y-5 px-1 pb-5 pt-2">{children}</div>}
+      {open && <div id={`fold-${id}`} className="animate-fade space-y-4 px-1 pb-4 pt-2">{children}</div>}
     </section>
   );
 }

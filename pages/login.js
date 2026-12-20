@@ -43,7 +43,7 @@ export default function Login() {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <link rel="icon" href="/icon.png" type="image/png" />
       </Head>
-      <main ref={page} className="relative grid min-h-[100dvh] grid-cols-1 place-items-center px-4 py-10">
+      <main ref={page} className="relative grid min-h-[100dvh] grid-cols-1 place-items-center px-4 py-8">
         <SignInForm cardRef={card} />
       </main>
     </>

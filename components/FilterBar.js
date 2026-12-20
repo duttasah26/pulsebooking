@@ -46,7 +46,7 @@ function Pop({ button, children, open, onToggle, align = 'left' }) {
   );
 }
 
-const SEG = 'inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap bg-tint px-2.5 text-[0.9375rem] lg:min-h-8';
+const SEG = 'inline-flex min-h-tap items-center gap-2 whitespace-nowrap bg-tint px-3 text-[0.9375rem] lg:min-h-8';
 
 function Chip({ field, open, setOpen }) {
   const { Icon } = field;
@@ -68,7 +68,7 @@ function Chip({ field, open, setOpen }) {
       >
         {field.render({ close: () => setOpen(false) })}
       </Pop>
-      <button type="button" aria-label={`Remove the ${field.label} filter`} onClick={field.clear} className={`${SEG} min-w-10 justify-center rounded-r-md px-2 text-muted hover:bg-ink/10 hover:text-ink lg:min-w-8`}>
+      <button type="button" aria-label={`Remove the ${field.label} filter`} onClick={field.clear} className={`${SEG} min-w-tap justify-center rounded-r-md px-2 text-muted hover:bg-ink/10 hover:text-ink lg:min-w-8`}>
         <X size={14} weight="bold" aria-hidden="true" />
       </button>
     </div>
@@ -111,7 +111,7 @@ export default function FilterBar({ fields, onClearAll, search }) {
                 {field.render({ close: () => toggle(false) })}
               </div>
             ) : (
-              <ul className="grid gap-0.5">
+              <ul className="grid gap-1">
                 {off.map((f) => (
                   <li key={f.key}>
                     <button type="button" className="btn btn-quiet w-full justify-start gap-3 px-3" onClick={() => setAdding(f.key)}>

@@ -24,6 +24,7 @@ export default function BookingSheet({ onClose: closeNow, editing: editingProp, 
       onClose={onClose}
       leaving={leaving}
       locked={!existing}
+      dockable={!existing}
       modeless={existing}
       actions={existing && !editing ? (
         <>

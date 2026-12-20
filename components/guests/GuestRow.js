@@ -24,8 +24,8 @@ export default function GuestRow({ g, onOpen, hidden = [], density = 'roomy', du
     <li className={`flex items-stretch [content-visibility:auto] ${roomy ? '[contain-intrinsic-size:auto_4rem]' : '[contain-intrinsic-size:auto_2.5rem]'}`}>
       <button
         type="button"
-        onClick={() => onOpen(g.id)}
-        className={`flex min-w-0 flex-1 items-center gap-3 px-4 text-left sm:gap-4 transition-colors duration-150 hover:bg-surface-2 md:px-5 ${roomy ? 'min-h-[4.5rem] py-3' : 'min-h-11 py-1'}`}
+        onClick={(e) => onOpen(g.id, e.currentTarget)}
+        className={`flex min-w-0 flex-1 items-center gap-3 px-4 text-left sm:gap-4 transition-colors duration-150 hover:bg-surface-2 md:px-6 ${roomy ? 'min-h-[4.5rem] py-3' : 'min-h-11 py-1'}`}
       >
         <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-md bg-surface-2 font-semibold text-muted ${roomy ? 'size-10 text-base' : 'size-7 text-sm'}`}>{initials(g.name)}</span>
         <span className="min-w-0 flex-1">

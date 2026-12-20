@@ -58,7 +58,7 @@ export function DayLabel({ d, i, isToday, spot = false, onPick }) {
       data-hdr={onPick ? 'day' : undefined}
       tabIndex={onPick ? (i === 0 ? 0 : -1) : undefined}
       onKeyDown={onPick ? arrowNav('day', 'ArrowUp', 'ArrowDown') : undefined}
-      className={`${onPick ? 'cursor-pointer text-left hover:brightness-95 ' : ''}sticky left-0 z-[2] flex items-center gap-1.5 border-r border-t border-grid-line px-2 text-sm ${spot ? 'bg-accent-soft font-semibold text-accent-text' : `${tint(d)} ${todayTone(isToday)}`}`}
+      className={`${onPick ? 'cursor-pointer text-left hover:brightness-95 ' : ''}sticky left-0 z-[2] flex items-center gap-2 border-r border-t border-grid-line px-2 text-sm ${spot ? 'bg-accent-soft font-semibold text-accent-text' : `${tint(d)} ${todayTone(isToday)}`}`}
       style={{ gridRow: i + 2, gridColumn: 1 }}
     >
       <span className="w-9 shrink-0">{fmtWeekday(d)}</span>
@@ -75,7 +75,7 @@ export function RoomHead({ room, r, rows, active, onToggle, onPick, spot = false
   const tone = roomShade(room, settings);
   const cls = rows
     ? `sticky left-0 z-[2] flex items-center gap-2 border-r border-t px-3 font-mono ${compact ? "text-sm" : "text-base"} font-semibold`
-    : 'sticky top-0 z-[2] flex items-center justify-center gap-1.5 border-b border-l font-mono text-base font-semibold';
+    : 'sticky top-0 z-[2] flex items-center justify-center gap-2 border-b border-l font-mono text-base font-semibold';
   const style = {
     ...(rows ? { gridRow: r + 2, gridColumn: 1 } : { gridRow: 1, gridColumn: r + 2 }),
     backgroundColor: tone.fill,

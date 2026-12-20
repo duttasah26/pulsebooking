@@ -50,20 +50,20 @@ export default function AccountPanel() {
       {/* Who you are, and the way out: Sign Out is the big button, not a small icon in a corner. */}
       <section className="space-y-6 rounded-lg border border-line bg-surface p-6" aria-label="Who is signed in">
         <div className="flex items-center gap-4">
-          <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center rounded-lg bg-surface-2 text-3xl font-semibold text-ink/80">{me.loading ? '' : initial}</span>
+          <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center bg-surface-2 text-3xl font-semibold text-ink/80">{me.loading ? '' : initial}</span>
           <div className="min-w-0 flex-1">
             <p className="text-base text-muted">Signed in as</p>
             <p className="break-words text-2xl font-semibold leading-tight">{me.loading ? '…' : name ? displayName(name) : 'Nobody'}</p>
             {!me.loading && !name && <p className="text-base text-muted">Sign in is off on this computer.</p>}
           </div>
         </div>
-        <p className="rounded-lg bg-surface-2 p-4 text-base leading-relaxed">
-          <UserCircle size={18} aria-hidden="true" className="mr-1.5 inline align-text-bottom" />
+        <p className="bg-surface-2 p-4 text-base leading-relaxed">
+          <UserCircle size={18} aria-hidden="true" className="mr-2 inline align-text-bottom" />
           Your name is saved on every booking you make or change, so the history shows who did what.
         </p>
         {name && (
           <HoldButton className="btn btn-block btn-danger" title="Press and hold to sign out" reminder="Hold the button to sign out" onConfirm={signOut}>
-            <SignOut size={22} weight="bold" aria-hidden="true" /> Hold to Sign Out
+            <SignOut size={22} weight="bold" aria-hidden="true" /> <span><span className="max-[400px]:hidden">Hold to </span>Sign Out</span>
           </HoldButton>
         )}
       </section>
@@ -87,12 +87,12 @@ export default function AccountPanel() {
               {mismatch && <p className="mt-1 text-[0.9375rem] text-danger">These two are not the same yet.</p>}
             </div>
             {error && (
-              <p role="alert" className="flex items-start gap-2 rounded-lg bg-danger-soft px-4 py-3 text-base font-medium text-danger">
+              <p role="alert" className="flex items-start gap-2 bg-danger-soft px-4 py-3 text-base font-medium text-danger">
                 <WarningCircle size={20} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" /> {error}
               </p>
             )}
             {done && (
-              <p role="status" className="flex items-center gap-2 rounded-lg bg-accent-soft px-4 py-3 text-base text-accent-strong">
+              <p role="status" className="flex items-center gap-2 bg-accent-soft px-4 py-3 text-base text-accent-strong">
                 <Check size={20} weight="bold" aria-hidden="true" className="shrink-0 text-accent-text" /> Your password is changed. Use the new one next time you sign in.
               </p>
             )}

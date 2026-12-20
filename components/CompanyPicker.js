@@ -45,7 +45,7 @@ export default function CompanyPicker({ id = 'b-org', value, onChange, companies
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}
     >
       <div className="relative">
-        <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+        <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
         <input
           id={id}
           name="organization"
@@ -58,7 +58,7 @@ export default function CompanyPicker({ id = 'b-org', value, onChange, companies
           aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
           spellCheck={false}
           autoComplete="off"
-          className="field pl-11"
+          className="field pl-12"
           placeholder={placeholder}
           value={value}
           onFocus={() => setFocused(true)}
@@ -75,7 +75,7 @@ export default function CompanyPicker({ id = 'b-org', value, onChange, companies
                 tabIndex={-1}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => take(c.name)}
-                className={`flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-2 ${i === active ? 'bg-surface-2' : ''}`}
+                className={`flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 ${i === active ? 'bg-surface-2' : ''}`}
               >
                 <Buildings size={20} aria-hidden="true" className="shrink-0 text-muted" />
                 <span className="min-w-0">
@@ -92,7 +92,7 @@ export default function CompanyPicker({ id = 'b-org', value, onChange, companies
                 tabIndex={-1}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => take(String(value).trim().replace(/\s+/g, ' '))}
-                className={`flex min-h-14 w-full items-center gap-3 bg-accent-soft px-4 py-2.5 text-left font-semibold text-accent-strong hover:bg-accent-soft/60 ${active === matches.length ? 'bg-accent-soft/60' : ''}`}
+                className={`flex min-h-14 w-full items-center gap-3 bg-accent-soft px-4 py-3 text-left font-semibold text-accent-strong hover:bg-accent-soft/60 ${active === matches.length ? 'bg-accent-soft/60' : ''}`}
               >
                 <Plus className="ico-turn" size={18} weight="bold" aria-hidden="true" />
                 <span className="min-w-0 truncate">Add &ldquo;{String(value).trim()}&rdquo; as a new company</span>

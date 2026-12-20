@@ -19,7 +19,7 @@ export default function ViewTabs({ view, onChange }) {
           className={`seg-item relative shrink-0 ${bits ? '!bg-transparent !shadow-none' : ''}`}
         >
           {bits && view === v.key && <bits.SegPill id="calendar-view" />}
-          <span className="relative z-10 inline-flex items-center gap-1.5">
+          <span className="relative z-10 inline-flex items-center gap-2">
             <v.Icon size={18} weight={view === v.key ? 'fill' : 'bold'} aria-hidden="true" className="shrink-0" />
             <span className="sr-only @[52rem]:not-sr-only">{v.label}</span>
           </span>

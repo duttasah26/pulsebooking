@@ -48,8 +48,8 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
       <button
         type="button"
         disabled={isDeleted}
-        onClick={() => onOpen(b, members)}
-        className={`flex min-w-0 flex-1 items-center gap-3 pl-4 text-left ${chevron ? 'pr-0' : 'pr-4'} ${minimal ? 'min-h-14 py-2.5' : `md:pl-5 ${chevron ? '' : 'md:pr-5'} ${roomy ? 'min-h-[4.5rem] py-3' : 'min-h-11 py-1'}`} ${finished ? 'text-ink/75' : ''}`}
+        onClick={(e) => onOpen(b, members, e.currentTarget)}
+        className={`flex min-w-0 flex-1 items-center gap-3 pl-4 text-left ${chevron ? 'pr-0' : 'pr-4'} ${minimal ? 'min-h-14 py-3' : `md:pl-6 ${chevron ? '' : 'md:pr-6'} ${roomy ? 'min-h-[4.5rem] py-3' : 'min-h-11 py-1'}`} ${finished ? 'text-ink/75' : ''}`}
       >
         <span aria-hidden="true" className={`shrink-0 rounded-md ${minimal ? 'size-3.5' : 'size-4'}`} style={{ backgroundColor: colorFor(b, settings).bg, boxShadow: `inset 0 0 0 1.5px ${colorFor(b, settings).border}` }} />
         <span className="min-w-0 flex-1">
@@ -66,7 +66,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
           </span>
           <span className={`mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 ${minimal ? 'text-[0.8125rem]' : 'text-[0.9375rem]'} text-muted`}>
             {show('room') && (
-              <span className="flex flex-wrap items-center gap-1.5" title={`Rooms ${rooms.join(', ')}`}>
+              <span className="flex flex-wrap items-center gap-1" title={`Rooms ${rooms.join(', ')}`}>
                 {rooms.length > 1 ? (
                   <>
                     <span className="font-semibold text-ink">{rooms.length} rooms</span>
@@ -80,7 +80,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
               </span>
             )}
             {show('dates') && (
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1">
                 <CalendarBlank size={minimal ? 14 : 16} weight="fill" aria-hidden="true" className="shrink-0" />
                 <span>
                   <span className={minimal ? '' : 'font-semibold text-ink'}><Day d={b.check_in} /></span> to <span className={minimal ? '' : 'font-semibold text-ink'}><Day d={b.check_out} /></span>
@@ -96,13 +96,13 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
             )}
             </span>
             {show('organization') && b.organization && (
-              <span className="flex min-w-0 items-center gap-1.5 max-sm:hidden">
+              <span className="flex min-w-0 items-center gap-1 max-sm:hidden">
                 <Buildings size={16} weight="fill" aria-hidden="true" className="shrink-0" />
                 <span className="min-w-0 [overflow-wrap:break-word] sm:truncate">{b.organization}</span>
               </span>
             )}
             {show('contact') && (
-              <span className="flex min-w-0 items-center gap-1.5 max-sm:hidden">
+              <span className="flex min-w-0 items-center gap-1 max-sm:hidden">
                 {contact && <Phone size={16} weight="fill" aria-hidden="true" className="shrink-0" />}
                 <span className="min-w-0 [overflow-wrap:break-word] sm:truncate">{b.guest_id ? contact || 'No phone or email' : 'No guest yet'}</span>
               </span>
@@ -135,7 +135,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
       )}
       </div>
       {members && open && (
-        <ul aria-label={`Rooms of ${b.name}`} className="tray-in flex flex-wrap gap-2 bg-surface-2/60 px-4 py-3 pl-9 md:px-5 md:pl-10">
+        <ul aria-label={`Rooms of ${b.name}`} className="tray-in flex flex-wrap gap-2 bg-surface-2/60 px-4 py-3 pl-8 md:px-6 md:pl-12">
           {[...members].sort((x, y) => String(x.room_number).localeCompare(String(y.room_number))).map((m, mi) => {
             const shade = roomShade({ number: m.room_number }, settings);
             return (

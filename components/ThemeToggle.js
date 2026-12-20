@@ -9,13 +9,14 @@ export default function ThemeToggle() {
   const [choice, setChoice] = useTheme();
   const [shown, setShown] = useState('light'); // what is on screen now
   useEffect(() => setShown(resolveTheme(choice)), [choice]);
+  const [bump, setBump] = useState(0); // a new key on each tap replays the one bounce
   const next = shown === 'dark' ? 'light' : 'dark';
   const device = typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   const Icon = next === 'light' ? Sun : Moon;
   const label = `Switch to ${next} mode`;
   return (
-    <button type="button" className="btn btn-quiet btn-icon text-muted" onClick={() => setChoice(next === device ? 'system' : next)} aria-label={label} title={label}>
-      <Icon size={20} weight="bold" />
+    <button type="button" className="btn btn-quiet btn-icon text-muted" onClick={() => { setBump((n) => n + 1); setChoice(next === device ? 'system' : next); }} aria-label={label} title={label}>
+      <Icon key={`${next}${bump}`} size={20} weight="bold" className={bump ? 'ico-bounce' : undefined} />
     </button>
   );
 }

@@ -135,9 +135,13 @@ popovers, toasts, the unsaved change card). The header and the phone tab bar are
 
 ## Shapes
 
-One corner everywhere: 6px. No pills and no circles on controls, except the two round dots that stretch a booking bar (dots in the occupancy month are data), and the header search bar on an upright phone, which is round like a native app's (the user's choice).
+Corner rule: inner radius = outer radius minus the padding between them, never below 0. Nested cards are flattened, so some tiles are square. No pills and no circles on controls, except the two round dots that stretch a booking bar (dots in the occupancy month are data), and the header search bar on an upright phone, which is round like a native app's (the user's choice).
 The notification list and pop-up are the exception at 12px, with 6px rows inset 6px inside (the user's choice).
 Status is told by shape too: on hold is dashed and hatched.
+
+## Spacing
+
+Scale: 4, 8, 12, 16, 24, 32, 48, 64 px (tokens `--space-*`). One screen edge margin, `--edge`, on every screen. Tap targets 44px (`h-tap` / `min-h-tap`), the bar height is 56px (`h-bar`). 1px and 2px hairlines are exempt. Gaps inside a group are smaller than gaps between groups. Check with `npm run check:spacing`.
 
 ## Components
 
@@ -211,7 +215,7 @@ Status is told by shape too: on hold is dashed and hatched.
 - **Toast**: an ink bar at the bottom left with white words and a light green Undo.
 - **Sheet**: white, title in the title style, a tinted square X; rises from the bottom on phones and slides in from the
   right on wider screens; fades only with reduced motion. Focus moves in, stays in, and goes back when it closes.
-- **Motion**: sheets, docks and steps arrive with a short rise or fade; nothing loops, bounces, shakes or shimmers.
+- **Motion**: sheets, docks and steps arrive with a short rise or fade; nothing loops, shakes or shimmers. The only bounce is the one quick tap answer on an icon (see Motion, loading and pickers).
   Picked bookings have a still dashed edge. Reduced motion keeps only fades.
 - **Behaviour** (unchanged by the redesign): booking bars say more the more room they have and never cut a word in half;
   editing draws a dashed ghost bar at the new place; Undo is the tool pane button and Ctrl+Z on the calendar at desktop
@@ -220,8 +224,9 @@ Status is told by shape too: on hold is dashed and hatched.
 ## Motion, loading and pickers
 
 - Motion is short and ease-out (`--ease-out`), with a reduced-motion path for each piece: fades stay, movement goes. Menus and calendars that drop from a button use `.popover-in`. Light and dark switch with one 700ms cross-fade (View Transitions), never part by part.
+- A tapped icon (pin, theme, bell) answers with one quick 220ms bounce and nothing else. Haptics only on a switch, a save success, and a hold placed or confirmed. On phones a tapped booking or guest row zooms into its sheet (View Transitions). No looping decoration anywhere; spinners and the top progress bar remain.
 - Icons answer the pointer with a small movement of the whole icon (`.ico-pop` lifts, `.ico-spin` for the cog, `.ico-sun` and `.ico-moon`, `.ico-turn` for plus, `.ico-right` and `.ico-left` for arrows and carets); other icons in a button grow a little. Cancel and close (X) icons and the number steppers do **not** animate. Cards that lean toward the pointer (the Overview figures) follow it closely and ease back slowly.
-- Loading shows **the real layout in placeholders**, not a generic block: `.skeleton` (a soft band of light travels across it), the same sizes as what will load, so nothing moves when the data arrives. On the Overview the whole tab is placeholders. Bookings and Guests match their rows (77px) and quick filters.
+- Loading shows **the real layout in placeholders**, not a generic block: `.skeleton` (a static flat block, no travelling band; the assistant's "Thinking…" is flat text too), the same sizes as what will load, so nothing moves when the data arrives. On the Overview the whole tab is placeholders. Bookings and Guests match their rows (77px) and quick filters.
 - Dates are picked on the app's own month calendar (`DateRangePicker`, `DateField`), never the browser's date box. Above the calendar a line with a magnifier takes words (`next fri`, `dec 1 to dec 5`); the day is outlined as you type and Enter picks it. A field that opens it is a calendar-icon button.
 - Choosing from known things (guests, companies) is an inline list under the field with counts, arrow keys and an "Add X as a new ..." row (`GuestPicker`, `CompanyPicker`); never a native dropdown list.
 - A count of nights or guests is an icon and a number with an x (`Count`): filled on white, outline on a tinted card. A booking in several rooms shows everyone and the nights of every room added up.

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useHoldStep, useSlide } from './useDaySlide';
 import { CaretLeft, CaretRight, Clock, SignIn, SignOut } from '@phosphor-icons/react';
 import { useSettings } from '../SettingsProvider';
+import NoteLine from '../NoteLine';
 import { formatTime } from '../TimeSelect';
 import { roomShade } from '../../lib/colors';
 import { addDays, dayOfMonth, diffDays, fmtDayMonth, fmtLong, fmtWeekday, isWeekend, nightsLabel, today } from '../../lib/dates';
@@ -52,6 +53,7 @@ function Row({ b, tone, what, detail, onOpen }) {
             {what}
             {hold && <span className="text-hold-ink">{what ? ', on hold' : 'On hold'}</span>}
           </span>
+          <NoteLine tinted={bg !== 'bg-surface'} className="mt-1">{b.notes}</NoteLine>
         </span>
         <span className={`hidden shrink-0 text-right text-base font-semibold sm:block ${whatTone}`}>
           {what}
@@ -172,6 +174,14 @@ export default function DayView({ date, rooms, bookings, onOpen, onCreate, onDat
           <li className="grid grid-cols-3 gap-2 p-3 sm:grid-cols-4">
             {freeRooms.map((r) => {
               const shade = roomShade(r, settings);
+              // No onCreate (a phone): free rooms are only shown. Bookings there are made in the form.
+              if (!onCreate) {
+                return (
+                  <div key={r.id} className="flex min-h-16 items-center justify-center rounded-lg border border-line bg-surface-2 px-1 py-2" aria-label={`Room ${r.number} is free`} role="img">
+                    <span className="rounded-md px-2 font-mono text-base font-semibold" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>{r.number}</span>
+                  </div>
+                );
+              }
               return (
                 <button
                   key={r.id}

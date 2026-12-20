@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./interactions.css";
 
 /*
   Pulse Rooms: the front desk register.
@@ -33,9 +34,9 @@
   --accent-soft: #e6f0ea;
   --accent-text: #1d6b50;   /* 6.4:1 on white, 5.7:1 on the canvas */
   --accent-hover: #155a43;  /* the green button when pointed at, and when pressed */
-  --ok: #117a68;            /* status: confirmed, arriving, checked in. A teal-leaning green, so it never reads as the button green (--accent), which means do this / chosen */
-  --ok-soft: #e1f2ee;
-  --ok-text: #117a68;       /* 5.4:1 on white */
+  --ok: #0b6a70;            /* status: confirmed, arriving, checked in. A blue-leaning teal (5.4:1 on its tint), so it never reads as the button green (--accent), which means do this / chosen */
+  --ok-soft: #dfeff0;
+  --ok-text: #0b6a70;       /* 5.4:1 on white */
   --accent-press: #0f4733;
   --chrome: #ebe9e3;        /* the track of a segmented control */
   --chrome-line: #e3e1d9;
@@ -90,7 +91,6 @@
   --hold-press: #e7d085;
   /* One motion set. Durations: quick (colour, hover), base (fades, small moves), slow (sheets, panels). Ease out for
      arrivals, ease in for exits. */
-  --skeleton-glint: rgb(255 255 255 / 0.6);
   --dur-quick: 120ms;
   --dur-base: 200ms;
   --dur-slow: 280ms;
@@ -104,7 +104,6 @@
    held back (lower tint, a calmer green) so nothing glows; floating things get a hairline and a deeper shadow so they still read. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --skeleton-glint: rgb(255 255 255 / 0.06);
   --canvas: #0b0a09;
   --surface: #171513;
   --surface-2: #211e1b;
@@ -112,16 +111,16 @@
   --line: #2b2723;
   --ink: #efeae2;
   --muted: #aaa196;        /* 6.5:1 on --surface */
-  --accent: #2b8a66;       /* white on it 5.6:1; calmer than light mode's green so it sits in the dark instead of glowing */
+  --accent: #267a5b;       /* white on it 5.2:1; calmer than light mode's green so it sits in the dark instead of glowing */
   --accent-strong: #7bd6b0; /* green words on a green tint */
   --accent-ink: #ffffff;
   --accent-soft: rgb(82 190 140 / 0.17);
   --accent-text: #6ccaa2;
-  --accent-hover: #35a077;
-  --ok: #3fb8a5;
-  --ok-soft: rgb(70 200 185 / 0.15);
-  --ok-text: #62d3c1;
-  --accent-press: #2b8a66;
+  --accent-hover: #227456;  /* white on it 5.7:1 */
+  --ok: #4bb8c4;
+  --ok-soft: rgb(75 184 196 / 0.15);
+  --ok-text: #6cc8d2;
+  --accent-press: #1f6b50;  /* white on it 6.4:1 */
   --chrome: #211e1b;
   --chrome-line: #2b2723;
   --grid-line: #332e29;
@@ -184,7 +183,7 @@
     --grid-line: #aaa599;
     --field-line: #6a6158;     /* 5.7:1 */
     --accent-text: #134f3a;
-    --ok-text: #0b5a4c;
+    --ok-text: #0a5a60;
     --danger: #8a2616;
   }
   :root[data-theme="dark"] {
@@ -194,7 +193,7 @@
     --grid-line: #605a52;
     --field-line: #a89e92;
     --accent-text: #86e0b9;
-    --ok-text: #7fe0cf;
+    --ok-text: #8fe0ea;
     --danger: #ffb3a3;
   }
 }
@@ -238,7 +237,26 @@
   }
 }
 
+/* Spacing scale: 4, 8, 12, 16, 24, 32, 48, 64 only. Size tokens are for controls and bars, not gaps. 1px and 2px hairlines are exempt. */
+:root {
+  --space-xs: 0.25rem;   /* 4 */
+  --space-sm: 0.5rem;    /* 8 */
+  --space-md: 0.75rem;   /* 12 */
+  --space-base: 1rem;    /* 16 */
+  --space-lg: 1.5rem;    /* 24 */
+  --space-xl: 2rem;      /* 32 */
+  --space-2xl: 3rem;     /* 48 */
+  --space-3xl: 4rem;     /* 64 */
+  --edge: var(--space-base);       /* page side margin on a phone */
+  --size-tap: 2.75rem;             /* 44: smallest tappable control */
+}
+@media (width >= 48rem) {
+  :root { --edge: var(--space-lg); }
+}
+
 @theme inline {
+  --spacing-tap: 2.75rem;  /* h-tap, min-h-tap, size-tap, min-w-tap: 44px */
+  --spacing-bar: 3.5rem;   /* h-bar: 56px header and tab bar height */
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -283,6 +301,8 @@
   --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-text), ui-sans-serif, system-ui, sans-serif; /* one typeface everywhere; figures are only set to line up in columns */
   /* One corner everywhere; rounded-md is the same corner, for small things inside a control. */
+  /* Nested corners: inner radius = outer radius - padding between them, floor 0. rounded-xl (12) with p-2 (8) -> inner 4 (rounded-sm);
+     rounded-xl (12) with p-1 (4) -> inner 8 would be off-token, use rounded-md (6). rounded-2xl (16) with p-3 (12) -> 4. */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 6px;
@@ -408,7 +428,7 @@ body {
 
   /* Fields: white, a visible 1px edge (3.35:1), 44px on touch, 40px with a pointer. */
   .field {
-    @apply block min-h-11 w-full rounded-lg border border-field-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted lg:min-h-10 lg:py-1.5;
+    @apply block min-h-tap w-full rounded-lg border border-field-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted lg:min-h-10 lg:py-2;
     transition: border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
   }
   .field:hover { border-color: var(--ink); }
@@ -420,7 +440,7 @@ body {
   }
   select.field {
     appearance: none;
-    padding-right: 2.5rem;
+    padding-right: 3rem;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256'%3E%3Cpath fill='%23261f1c' d='M213.7 101.7l-80 80a8 8 0 0 1-11.4 0l-80-80a8 8 0 0 1 11.4-11.4L128 164.7l74.3-74.4a8 8 0 0 1 11.4 11.4Z'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.875rem center;
@@ -433,7 +453,7 @@ body {
   select.pop-btn {
     appearance: none;
     background-color: var(--chrome);
-    padding-right: 2.25rem;
+    padding-right: 3rem;
     font-weight: 500;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256'%3E%3Cpath fill='%23261f1c' d='M181.66 170.34a8 8 0 0 1 0 11.32l-48 48a8 8 0 0 1-11.32 0l-48-48a8 8 0 0 1 11.32-11.32L128 212.69l42.34-42.35a8 8 0 0 1 11.32 0ZM85.66 85.66 128 43.31l42.34 42.35a8 8 0 0 0 11.32-11.32l-48-48a8 8 0 0 0-11.32 0l-48 48a8 8 0 0 0 11.32 11.32Z'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
@@ -469,7 +489,7 @@ body {
     The transparent 1px edge stays so a chip can colour it (floors, colours, statuses).
   */
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-4 text-base font-medium text-ink select-none lg:min-h-10 lg:px-4 lg:text-[0.9375rem];
+    @apply inline-flex min-h-tap items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-4 text-base font-medium text-ink select-none lg:min-h-10 lg:px-4 lg:text-[0.9375rem];
     background-color: var(--btn);
     transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
   }
@@ -478,11 +498,11 @@ body {
   .btn:disabled { @apply opacity-45; }
   .btn > svg { flex-shrink: 0; }
 
-  .btn-sm { @apply min-h-10 gap-2 px-3 text-[0.9375rem] lg:min-h-8 lg:px-3; background-color: var(--btn-sm); }
-  .btn-lg { @apply min-h-12 px-5 text-base font-semibold lg:min-h-12 lg:px-5 lg:text-base; }
-  .btn-block { @apply min-h-12 w-full px-5 text-base font-semibold lg:min-h-12 lg:text-base; }
-  .btn-icon { @apply min-w-11 px-0 lg:min-w-10 lg:px-0; }
-  .btn-sm.btn-icon { @apply min-w-10 px-0 lg:min-w-8 lg:px-0; }
+  .btn-sm { @apply min-h-tap gap-2 px-3 text-[0.9375rem] lg:min-h-8 lg:px-3; background-color: var(--btn-sm); }
+  .btn-lg { @apply min-h-12 px-6 text-base font-semibold lg:min-h-12 lg:px-6 lg:text-base; }
+  .btn-block { @apply min-h-12 w-full px-6 text-base font-semibold lg:min-h-12 lg:text-base; }
+  .btn-icon { @apply min-w-tap px-0 lg:min-w-10 lg:px-0; }
+  .btn-sm.btn-icon { @apply min-w-tap px-0 lg:min-w-8 lg:px-0; }
   .btn-lg.btn-icon, .btn-block.btn-icon { @apply min-w-12 px-0 lg:min-w-12 lg:px-0; }
 
   .btn-primary, .btn-block-primary {
@@ -527,7 +547,7 @@ body {
   .btn-inverse:focus-visible { outline-color: var(--on-ink); }
 
   /* Forms keep 44px targets and 16px type on every screen. */
-  .form-area .field, .form-area .btn { @apply min-h-11 text-base lg:min-h-11 lg:text-base; }
+  .form-area .field, .form-area .btn { @apply min-h-tap text-base lg:min-h-tap lg:text-base; }
   .form-area .btn-lg, .form-area .btn-block { @apply min-h-12 lg:min-h-12; }
   .form-area .label { @apply lg:mb-2; }
   /* Cards inside a side panel or sheet: 16px, so the fields keep their width (the panel itself has 16px at each side). */
@@ -545,13 +565,13 @@ body {
     background-color: var(--chrome);
   }
   .seg-item {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-[0.9375rem] font-medium text-ink/80 lg:min-h-9;
+    @apply inline-flex min-h-tap items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-[0.9375rem] font-medium text-ink/80 lg:min-h-9;
     transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
   }
   /* A segment is 40px inside its 44px track; the invisible layer reaches over the track's edge and half the gap on each side,
      so the place a finger can press is 44px everywhere without the track growing. */
   .seg-item { position: relative; }
-  .seg-item::after { content: ""; position: absolute; inset: -2px -1px; }
+  .seg-item::after { content: ""; position: absolute; inset: -2px -2px; }
   .seg-item:hover { @apply text-ink; background-color: color-mix(in srgb, var(--raised) 50%, transparent); }
   .seg-item[aria-selected="true"], .seg-item[aria-current="page"], .seg-item[aria-current="step"], .seg-item[aria-pressed="true"] {
     @apply font-semibold text-ink;
@@ -561,7 +581,7 @@ body {
 
   /* A group of related content: white on the canvas, hairline edge, no shadow. Never a card inside a card. */
   .card {
-    @apply rounded-lg border border-line bg-surface p-5;
+    @apply rounded-lg border border-line bg-surface p-6;
   }
   .badge {
     @apply inline-flex items-center rounded-md px-2 py-0.5 text-sm font-medium text-muted;
@@ -673,50 +693,6 @@ body {
   100% { transform: none; }
 }
 .animate-boing { animation: boing 360ms cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-/* A card that leans toward the pointer and catches the light (see ShineCard). Two layers on top of the card, both drawn only while it is hovered:
-   a soft white glare under the pointer, and a faint foil whose colours move with the pointer. */
-.shine-card {
-  position: relative;
-  transform: perspective(900px) translateY(0) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  /* Letting go eases back slowly; the colours of a chosen card glide instead of snapping. */
-  transition: transform 420ms var(--ease-out), background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
-}
-.shine-card[data-hover] {
-  transform: perspective(900px) translateY(-2px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  /* While the pointer is on it the lean follows closely (a long lag made it feel sluggish). */
-  transition: transform 110ms ease-out, background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
-  will-change: transform;
-}
-.shine-card::before, .shine-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 220ms var(--ease-out);
-}
-/* The glare: light on the surface right where the pointer is. */
-.shine-card::before {
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.5), transparent 52%);
-  mix-blend-mode: soft-light;
-}
-/* The foil: bands of colour whose phase follows the pointer, kept faint so the card stays readable. */
-.shine-card::after {
-  background: linear-gradient(115deg, transparent 20%, rgb(255 120 170 / 0.5), rgb(255 210 110 / 0.5), rgb(120 230 170 / 0.5), rgb(110 170 255 / 0.5), transparent 80%);
-  background-size: 260% 260%;
-  background-position: var(--mx, 50%) var(--my, 50%);
-  mix-blend-mode: soft-light;
-}
-.shine-card[data-hover]::before { opacity: 1; }
-.shine-card[data-hover]::after { opacity: 0.6; }
-:root[data-theme="dark"] .shine-card::before { background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.2), transparent 52%); mix-blend-mode: screen; }
-:root[data-theme="dark"] .shine-card::after { mix-blend-mode: screen; }
-:root[data-theme="dark"] .shine-card[data-hover]::after { opacity: 0.22; }
-@media (prefers-reduced-motion: reduce) {
-  .shine-card, .shine-card[data-hover] { transform: none; transition: background-color var(--dur-base), border-color var(--dur-base), box-shadow var(--dur-base); }
-}
-
 /* The sign-in page: the card and what is in it rise into focus one after another (--i). */
 @keyframes login-rise {
   from { opacity: 0; transform: translateY(0.75rem); filter: blur(4px); }
@@ -764,11 +740,6 @@ main > canvas { animation: bg-in 1200ms var(--ease-out) backwards; }
   .animate-sheet { animation-name: sheet-up; } /* a phone held sideways still gets the bottom sheet */
 }
 .animate-fade { animation: fade-in var(--dur-base) var(--ease-out); }
-/* Picked bookings: dashes that march round the bar. */
-@keyframes march {
-  to { stroke-dashoffset: -22; }
-}
-.animate-march { animation: none; }
 /* A soft green wash that fades away once, to say "look here": used on the instruction line when the tool changes. */
 @keyframes nudge {
   0%, 25% { background-color: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -833,24 +804,8 @@ main > canvas { animation: bg-in 1200ms var(--ease-out) backwards; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1ms; }
 }
 
-/* The assistant's "Thinking…": the words are lit by a band of light that travels across them, and the spark beside them breathes. */
-@keyframes thinking-sweep {
-  from { background-position: 130% 0; }
-  to { background-position: -30% 0; }
-}
-.thinking {
-  color: var(--muted);
-  background: linear-gradient(100deg, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%) 130% 0 / 260% 100% no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: thinking-sweep 1600ms linear infinite;
-}
-.thinking-icon { animation: skeleton-breathe 1600ms ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .thinking { animation: none; background: none; -webkit-text-fill-color: currentColor; }
-  .thinking-icon { animation: none; }
-}
+/* The assistant's "Thinking…": flat muted text beside a static icon. */
+.thinking { color: var(--muted); }
 
 /* A menu or calendar that drops from its button: it fades in and settles a few pixels down, growing from the button's edge. */
 @keyframes popover-in {
@@ -905,55 +860,27 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
 .animate-dock-in { animation: dock-in var(--dur-slow) var(--ease-out); }
 .animate-dock-out { animation: dock-out var(--dur-base) var(--ease-in) forwards; }
 
-/* The clock's colon blinks once a second, like a digital clock; with reduced motion it simply stays on. */
-@keyframes clock-colon {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0.25; }
-}
-.clock-colon { animation: clock-colon 1s steps(1, end) infinite; }
-
-/* Loading placeholders: a slow light sweep instead of a blink, so the wait reads as calm. */
-@keyframes skeleton-sweep {
-  to { transform: translateX(100%); }
-}
+/* Loading placeholders: flat, static blocks of the surface colour. */
 .skeleton {
   position: relative;
   overflow: hidden;
   background-color: var(--surface-2);
 }
-/* A soft band of light that travels across every placeholder (transform only, so it stays smooth). It takes the placeholder's own
-   animation-delay, so a column of them ripples instead of flashing together. */
-.skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, var(--skeleton-glint), transparent);
-  transform: translateX(-100%);
-  animation: skeleton-sweep 1500ms ease-in-out infinite;
-  animation-delay: inherit;
-}
-/* The same breathing for placeholders drawn in SVG (where the sweep of light cannot be a pseudo-element). */
-@keyframes skeleton-breathe { 50% { opacity: 0.45; } }
-.skeleton-svg rect { animation: skeleton-breathe 1500ms ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .skeleton-svg rect { animation: none; } }
 /* Skeleton hands over to the real calendar with a fade, not a jump. */
 .animate-settle { animation: fade-in var(--dur-slow) var(--ease-out); }
 
 /* Reduced motion: nothing slides or scales, but fades and colour changes stay, so an opening sheet or a pressed button
    still shows what happened. */
 @media (prefers-reduced-motion: reduce) {
-  .clock-colon { animation: none; }
   .animate-sheet-out { animation-name: fade-out; }
   .animate-dock-in { animation-name: fade-in; }
   .animate-dock-out { animation-name: fade-out; }
-  .skeleton::after { animation: none; display: none; }
   .animate-sheet { animation-name: fade-in; }
   .animate-pop, .animate-bar-in { animation-duration: 120ms; }
   .animate-step, details[open] > .details-body { animation-name: fade-in; }
   .animate-tick, .animate-chip { animation: none; }
   .animate-shake { animation-name: fade-in; }
   .btn:active { transform: none; }
-  .animate-march { animation: none; }
   .animate-nudge { animation-duration: 1800ms; } /* a colour wash only, no movement, so it stays */
   .active\:scale-95:active, .active\:scale-90:active, .active\:scale-\[0\.98\]:active, .active\:translate-y-px:active { transform: none; }
   .btn:hover { translate: none; } /* reduced motion: the hover keeps its colour and shadow, but nothing moves */

@@ -72,7 +72,7 @@ export default function BookingDetails({
           </button>
         )}
         {/* Where: the room tags on their own row(s), so many rooms never share a line with the name. The "more rooms" button belongs to the same row. */}
-        <div className="flex flex-wrap items-center gap-2 pr-10">
+        <div className="flex flex-wrap items-center gap-2 pr-12">
           <span className="sr-only">{targets.length > 1 ? 'Rooms' : 'Room'}</span>
           {[...new Set(targets.length > 1 ? targets.map((t) => t.room_number) : [b.room_number])].sort().map((n) => {
             const shade = roomShade({ number: n }, settings);
@@ -89,9 +89,9 @@ export default function BookingDetails({
         {/* Who, always on its own line: a confirmed booking is a green tick beside the name, as on the calendar bar; any other status keeps its
             word (dashed when on hold, so it reads without colour). */}
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="t-title flex min-w-0 items-center gap-1.5 break-words">
+          <h3 className="t-title flex min-w-0 items-center gap-1 break-words">
             {b.name}
-            {b.status === 'confirmed' && <Check size={20} weight="bold" aria-label="Confirmed" className="shrink-0 text-ok-text" />}
+            {b.status === 'confirmed' && <Check size={20} weight="bold" aria-label="Confirmed" className="shrink-0 text-accent" />}
           </h3>
           {b.status !== 'confirmed' && <StatusBadge status={b.status} />}
         </div>
@@ -117,6 +117,12 @@ export default function BookingDetails({
             </ul>
           );
         })()}
+        {/* The note, in full, as the card's last block: it is what the desk most needs to read. Nothing here without a note. */}
+        {b.notes?.trim() && (
+          <ul className="mt-2 text-base">
+            <Line icon={Note}><span className="sr-only">Note: </span><span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{b.notes.trim()}</span></Line>
+          </ul>
+        )}
       </ShineCard>
 
       {/* When: the two moments that matter most, large, with the length of the stay inside the same card. */}
@@ -129,7 +135,6 @@ export default function BookingDetails({
       </section>
 
       <ul className="space-y-2 px-1 text-base">
-        {b.notes && <Line icon={Note}>{b.notes}</Line>}
         {b.created_at && (
           <Line icon={Clock}>
             <span title={new Date(b.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}>
@@ -165,7 +170,7 @@ export default function BookingDetails({
           onConfirm={remove}
           disabled={removing || b.id < 0}
         >
-          <Trash size={18} aria-hidden="true" /> {b.status === 'on_hold' ? 'Hold to Cancel' : 'Hold to Delete'}
+          <Trash size={18} aria-hidden="true" /> <span><span className="max-[400px]:hidden">Hold to </span>{b.status === 'on_hold' ? 'Cancel' : 'Delete'}</span>
         </HoldButton>
       </div>
     </div>

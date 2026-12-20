@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { useLeave } from './useLeave';
-import { X } from '@phosphor-icons/react';
+import { CaretDown, CaretUp, X } from '@phosphor-icons/react';
 
 // Bottom sheet on phones (also a phone held sideways, which is wide but short), right-hand panel on tablets and desktop.
 // locked: a form being filled in. A tap outside it or Escape does not close it (the X and Cancel still do), so typing is never lost by accident.
@@ -9,11 +10,76 @@ import { X } from '@phosphor-icons/react';
 // modeless: on a tablet or desktop the panel is not modal: no dimming scrim, the page behind it stays usable (a booking in a list can be
 // pressed to swap the panel), the page scrolls, and focus is not trapped. On a phone it is still a modal bottom sheet. Supplementary details
 // (a booking) are modeless; a form being filled in stays modal.
+// dockable: on a phone (or a phone held sideways) a button in the header folds the sheet down to a bar at the bottom edge so the page behind can be
+// looked at; the sheet stays mounted (only hidden by CSS, see styles/interactions.css), so what was typed is kept. The bar says dockInfo, which a form
+// inside can set with useDockInfo. Wide screens show neither the button nor the bar.
+const DockCtx = createContext(null);
+export function useDockInfo(text) {
+  const set = useContext(DockCtx);
+  useEffect(() => {
+    set?.(text);
+  }, [set, text]);
+}
+const phoneish = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px)').matches;
 const sideBySide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
-export default function Sheet({ title, onClose: closeNow, children, footer, actions, locked = false, wide = false, modeless = false, leaving: leavingProp }) {
+
+// Card zoom: the row that was tapped grows into the sheet, and the sheet shrinks back into it, with the View Transitions API.
+// Only phones (a side panel does not grow out of a row), only where the browser has it, never with reduced motion. Anywhere else the update
+// just runs and the sheet's own slide plays. The name "zoom" is on one element at a time: the row only while opening, the panel only while closing.
+let pendingRow = null; // the row that just opened a sheet, handed to that sheet when it mounts
+const canZoom = () =>
+  typeof document !== 'undefined' && typeof document.startViewTransition === 'function' && !sideBySide() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// from: the element on screen now. to: a function that finds the element on screen after the update.
+const zoomRun = (from, to, update) => {
+  const root = document.documentElement;
+  let target = null;
+  root.dataset.zoom = '1'; // switches off the sheet's own slide and sets the transition speed (styles/interactions.css)
+  from.style.viewTransitionName = 'zoom';
+  const vt = document.startViewTransition(() => {
+    from.style.viewTransitionName = '';
+    flushSync(update);
+    target = to();
+    if (target) target.style.viewTransitionName = 'zoom';
+  });
+  const done = () => {
+    delete root.dataset.zoom;
+    from.style.viewTransitionName = '';
+    if (target) target.style.viewTransitionName = '';
+    pendingRow = null;
+  };
+  vt.finished.then(done, done);
+};
+export function zoomFrom(row, update) {
+  if (!row || !row.isConnected || !canZoom()) return update();
+  pendingRow = row;
+  zoomRun(row, () => document.querySelector('[data-sheet-panel]'), update);
+}
+function zoomBack(row, panel, update) {
+  if (!row?.isConnected || !panel || !canZoom()) return false;
+  zoomRun(panel, () => row, update);
+  return true;
+}
+
+export default function Sheet({ title, onClose: closeNow, children, footer, actions, locked = false, wide = false, modeless = false, dockable = false, dockTitle = 'New booking', leaving: leavingProp }) {
   const [ownLeaving, ownClose] = useLeave(closeNow);
   const leaving = leavingProp ?? ownLeaving;
-  const onClose = leavingProp === undefined ? ownClose : closeNow;
+  const [docked, setDocked] = useState(false);
+  const [dockInfo, setDockInfo] = useState('');
+  const dockBtn = useRef(null);
+  const panelRef = useRef(null);
+  const zoomRow = useRef(null);
+  // Read during the render, before the effect below clears pendingRow: a sheet that opened by zoom skips its own slide and scrim fade for good, so they do not replay when the transition ends.
+  const [zoomed] = useState(() => pendingRow != null);
+  useEffect(() => {
+    if (pendingRow) {
+      zoomRow.current = pendingRow;
+      pendingRow = null;
+    }
+  }, []);
+  const zoomClose = useCallback(() => {
+    if (!zoomBack(zoomRow.current, panelRef.current, closeNow)) ownClose();
+  }, [closeNow, ownClose]);
+  const onClose = leavingProp === undefined ? zoomClose : closeNow;
   // Focus moves into the dialog when it opens, Tab stays inside it, and focus goes back to where it was when it closes.
   const root = useRef(null);
   useEffect(() => {
@@ -41,23 +107,33 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && !locked && onClose();
     window.addEventListener('keydown', onKey);
-    const lock = !(modeless && sideBySide()); // the page behind a side panel keeps scrolling
+    const lock = !(modeless && sideBySide()) && !(docked && phoneish()); // the page behind a side panel, or behind a docked sheet, keeps scrolling
     const prev = document.body.style.overflow;
     if (lock) document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
       if (lock) document.body.style.overflow = prev;
     };
-  }, [onClose, locked, modeless]);
+  }, [onClose, locked, modeless, docked]);
 
-  return (
-    <div ref={root} tabIndex={-1} onKeyDown={keepFocus} className={`fixed inset-0 z-40 flex items-end outline-none md:justify-end short:justify-center short:pl-[env(safe-area-inset-left)] short:pr-[env(safe-area-inset-right)] ${modeless ? 'md:pointer-events-none' : ''}`} role="dialog" aria-modal={!modeless} aria-label={title}>
-      <button type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${leaving ? 'animate-fade-out' : 'animate-fade'}`} onClick={locked ? undefined : onClose} />
-      <div className={`${leaving ? 'animate-sheet-out' : 'animate-sheet'} relative flex max-h-[92dvh] w-full flex-col rounded-t-lg bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-lg`}>
+  const dock = (on) => {
+    setDocked(on);
+    requestAnimationFrame(() => (on ? dockBtn.current : root.current)?.focus({ preventScroll: true }));
+  };
+
+  const node = (
+    <div ref={root} tabIndex={-1} onKeyDown={keepFocus} data-sheet-root data-docked={docked ? '' : undefined} className={`fixed inset-0 z-40 flex items-end outline-none md:justify-end short:justify-center short:pl-[env(safe-area-inset-left)] short:pr-[env(safe-area-inset-right)] ${modeless ? 'md:pointer-events-none' : ''}`} role="dialog" aria-modal={!modeless && !docked} aria-label={title}>
+      <button type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${leaving ? 'animate-fade-out' : zoomed ? '' : 'animate-fade'}`} data-sheet-scrim onClick={locked ? undefined : onClose} />
+      <div ref={panelRef} data-sheet-panel className={`${leaving ? 'animate-sheet-out' : zoomed ? '' : 'animate-sheet'} relative flex max-h-[92dvh] w-full flex-col rounded-t-lg bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-lg`}>
         <div className="flex min-h-16 items-center justify-between gap-3 border-b border-line px-4 py-2">
           <h2 className="t-title min-w-0 truncate">{title}</h2>
           <div className="flex shrink-0 items-center gap-1">
             {actions}
+            {dockable && (
+              <button type="button" className="btn btn-icon" data-sheet-dock-btn onClick={() => dock(true)} aria-label="Hide booking form" title="Hide booking form">
+                <CaretDown size={20} weight="bold" />
+              </button>
+            )}
             <button type="button" className="btn btn-icon" onClick={onClose} aria-label="Close">
               <X size={20} weight="bold" />
             </button>
@@ -68,6 +144,20 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
           <div className="border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>
         )}
       </div>
+      {dockable && (
+        <div data-sheet-dock className="fixed inset-x-0 bottom-0 border-t border-line bg-surface pb-[var(--app-bottom)] shadow-lg">
+          <button ref={dockBtn} type="button" onClick={() => dock(false)} aria-label={`Show ${dockTitle.toLowerCase()} form`} className="flex h-14 w-full items-center justify-between gap-3 px-4 text-left">
+            <span className="min-w-0">
+              <span className="block truncate text-base font-semibold">{dockTitle}</span>
+              {dockInfo && <span className="block truncate text-base text-muted">{dockInfo}</span>}
+            </span>
+            <span className="grid size-11 shrink-0 place-items-center" aria-hidden="true"><CaretUp size={20} weight="bold" /></span>
+          </button>
+        </div>
+      )}
     </div>
   );
+  const tree = <DockCtx.Provider value={setDockInfo}>{node}</DockCtx.Provider>;
+  // On the body, outside the page's own stacking: the sheet (and its scrim) then covers the bottom tab bar too.
+  return typeof document === 'undefined' ? tree : createPortal(tree, document.body);
 }

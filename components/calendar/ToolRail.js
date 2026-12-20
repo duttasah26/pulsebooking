@@ -128,7 +128,7 @@ export default function ToolRail({ canTool, quickHold, drawing, hand, touch, tou
           className={`flex items-center gap-2 whitespace-nowrap rounded-md border px-3 py-2 text-[0.9375rem] font-semibold shadow-lg ${TIP[tip?.tone] ?? TIP.ink}`}
         >
           {tip?.label}
-          {tip?.key && <kbd className="rounded border border-current/40 px-1.5 font-mono text-sm leading-5">{tip.key}</kbd>}
+          {tip?.key && <kbd className="rounded border border-current/40 px-2 font-mono text-sm leading-5">{tip.key}</kbd>}
         </div>
       </div>
     )}

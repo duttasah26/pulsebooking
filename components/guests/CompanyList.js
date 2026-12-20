@@ -46,7 +46,7 @@ export default function CompanyList({ onSearchGuests }) {
             const tone = resolveColor(c.color);
             return (
               <Row key={c.name} index={i}>
-                <button type="button" onClick={() => setOpen(c.name)} className="flex min-h-[4.5rem] w-full items-center gap-4 px-4 py-3 text-left hover:bg-surface-2 md:px-5">
+                <button type="button" onClick={() => setOpen(c.name)} className="flex min-h-[4.5rem] w-full items-center gap-4 px-4 py-3 text-left hover:bg-surface-2 md:px-6">
                   <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md border" style={tone ? { backgroundColor: tone.bg, borderColor: tone.border } : undefined}>
                     <Buildings size={20} />
                   </span>
@@ -64,7 +64,7 @@ export default function CompanyList({ onSearchGuests }) {
       )}
       {company && (
         <Sheet title={company.name} onClose={() => setOpen(null)}>
-          <div className="space-y-5">
+          <div className="space-y-6">
             <p className="text-base text-muted">{company.guests} {company.guests === 1 ? 'guest' : 'guests'}, {company.stays} {company.stays === 1 ? 'booking' : 'bookings'}</p>
             <ColorPicker
               id="company-color"

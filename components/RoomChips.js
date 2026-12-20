@@ -7,7 +7,7 @@ export default function RoomChips({ numbers, note }) {
   const { settings } = useSettings();
   const list = [...new Set(numbers)].sort();
   return (
-    <div className="rounded-lg border border-line bg-surface p-5">
+    <div className="rounded-lg border border-line bg-surface p-6">
       <p className="t-group">
         {list.length === 1 ? 'Room' : 'Rooms'}
       </p>
@@ -17,7 +17,7 @@ export default function RoomChips({ numbers, note }) {
           return (
             <span
               key={n}
-              className="rounded-md px-2.5 py-0.5 font-mono text-lg font-semibold leading-snug text-ink"
+              className="rounded-md px-3 py-0.5 font-mono text-lg font-semibold leading-snug text-ink"
               style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}
             >
               {n}

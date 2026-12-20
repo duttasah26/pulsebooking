@@ -75,24 +75,24 @@ function Figure({ title, value, name, pop, notes, active, onPick, measure, onMea
       >
         <span className="flex items-center justify-between">
           <span className="text-[0.9375rem] font-semibold">{loading ? <Sk className="h-4 w-20" /> : title}</span>
-          <span aria-hidden="true" className="size-5" />
+          <span aria-hidden="true" className="h-5 w-9 shrink-0" />
         </span>
         <span className={`mt-3 text-center font-mono text-5xl font-medium leading-none lg:mt-2 lg:text-4xl ${tone}`}>{loading ? <span className="block h-12 lg:h-9"><Sk className="h-[0.8em] w-[1.6ch] align-top" /></span> : value}</span>
         <span className={`mt-2 text-center text-base font-semibold ${tone}`}>{loading ? <Sk className="h-4 w-24" /> : name}</span>
-        <span className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line pt-2.5 text-[0.8125rem] text-muted lg:mt-2 lg:pt-2">
+        <span className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line pt-3 text-[0.8125rem] text-muted lg:mt-2 lg:pt-2">
           {notes.map(([label, n]) => (
-            <span key={label} className="flex items-baseline gap-1.5">{loading ? <Sk className="h-3 w-14" /> : label} <span className="font-mono text-base font-semibold text-ink">{loading ? <Sk className="h-3.5 w-4" /> : n}</span></span>
+            <span key={label} className="flex items-baseline gap-1">{loading ? <Sk className="h-3 w-14" /> : label} <span className="font-mono text-base font-semibold text-ink">{loading ? <Sk className="h-3.5 w-4" /> : n}</span></span>
           ))}
         </span>
       </ShineCard>
-      {!loading && <MeasureMenu label={title} value={measure} onPick={onMeasure} className="absolute right-0.5 top-0.5 lg:right-1.5 lg:top-1.5" />}
+      {!loading && <MeasureMenu label={title} value={measure} onPick={onMeasure} className="absolute right-1 top-1 lg:right-2 lg:top-2" />}
     </div>
   );
 }
 
 function Tile({ label, value, tone = 'bg-surface-2', text = 'text-ink', big = false, loading = false }) {
   return (
-    <div className={`flex flex-col items-center justify-center rounded-xl px-2 text-center ${big ? 'min-h-28' : 'min-h-24'} lg:min-h-0 ${loading ? 'bg-surface-2' : tone}`}>
+    <div className={`flex flex-col items-center justify-center px-2 text-center ${big ? 'min-h-28' : 'min-h-24'} lg:min-h-0 ${loading ? 'bg-surface-2' : tone}`}>
       <p className={`font-mono font-medium leading-none ${big ? 'text-4xl' : 'text-3xl'} ${text}`}>{loading ? <Sk className={big ? 'h-9 w-[3ch]' : 'h-7 w-[2ch]'} /> : value}</p>
       <p className={`mt-2 leading-tight ${big ? `text-[0.9375rem] font-semibold ${text}` : 'text-sm text-muted'}`}>{loading ? <Sk className={`h-3.5 ${big ? 'w-16' : 'w-20'}`} /> : label}</p>
     </div>
@@ -108,7 +108,7 @@ function ChartSkeleton() {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="w-full max-w-xl overflow-visible lg:h-full lg:max-w-none">
       {[0, 0.25, 0.5, 0.75, 1].map((f) => <line key={f} x1={L} x2={W - R} y1={y(f)} y2={y(f)} stroke="var(--grid-line)" strokeWidth="1" strokeDasharray={f ? '3 4' : undefined} />)}
-      <g className="skeleton-svg">
+      <g>
         {SKELETON_BARS.map((f, i) => <rect key={i} x={L + slot * i + slot / 2 - 14} y={y(f)} width="28" height={y(0) - y(f)} rx="2" style={{ fill: 'var(--surface-3)', animationDelay: `${i * 90}ms` }} />)}
       </g>
     </svg>
@@ -193,14 +193,14 @@ function DayPicker({ day, today: t, onPick, loading = false }) {
         aria-expanded={open}
         disabled={loading}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex h-11 min-w-[11.5rem] items-center justify-between gap-2 whitespace-nowrap rounded-t-xl bg-canvas px-4 text-base font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:h-10"
+        className="inline-flex h-tap min-w-[11.5rem] items-center justify-between gap-2 whitespace-nowrap rounded-t-xl bg-canvas px-4 text-base font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:h-10"
       >
         <span className="sr-only">Day: </span>
         {loading ? <Sk className="h-4 w-32" /> : <span>{day === t ? `Today, ${fmtShort(day)}` : fmtShort(day)}</span>}
         {!loading && <CaretDown size={16} weight="bold" aria-hidden="true" className="text-muted" />}
       </button>
       {open && (
-        <div ref={panel} role="dialog" aria-label="Choose the day" className="popover-in absolute left-0 top-full z-40 mt-1.5 w-[min(21rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-3 shadow-lg">
+        <div ref={panel} role="dialog" aria-label="Choose the day" className="popover-in absolute left-0 top-full z-40 mt-2 w-[min(21rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-3 shadow-lg">
           <DateRangePicker single checkIn={day} checkOut={addDays(day, 1)} min={addDays(t, -7)} max={addDays(t, 59)} onChange={(a) => { onPick(a); setOpen(false); }} />
         </div>
       )}
@@ -219,7 +219,7 @@ function Pills({ label, items, value, onPick, className = '' }) {
           aria-selected={value === key}
           tabIndex={value === key ? 0 : -1}
           onClick={() => onPick(key)}
-          className={`min-h-11 shrink-0 rounded-full px-4 text-[0.9375rem] lg:min-h-9 ${value === key ? 'bg-surface-2 font-semibold text-ink' : 'font-medium text-muted hover:bg-surface-2 hover:text-ink'}`}
+          className={`min-h-tap shrink-0 rounded-full px-4 text-[0.9375rem] lg:min-h-9 ${value === key ? 'bg-surface-2 font-semibold text-ink' : 'font-medium text-muted hover:bg-surface-2 hover:text-ink'}`}
         >
           {text}
         </button>
@@ -372,7 +372,7 @@ export default function OverviewPage() {
                     <MeasureMenu label="Week overview" value={measures.week} onPick={(m) => setMeasure({ ...measures, week: m })} className="relative" />
                   </div>
                 ) : (
-                  <div aria-hidden="true" className="flex items-center gap-2"><span className="skeleton h-11 w-[4.75rem] rounded-full lg:h-9" /><span className="skeleton h-11 w-[4.75rem] rounded-full lg:h-9" /><span className="skeleton size-11 rounded-full lg:size-9" /></div>
+                  <div aria-hidden="true" className="flex items-center gap-2"><span className="skeleton h-tap w-[4.75rem] rounded-full lg:h-9" /><span className="skeleton h-tap w-[4.75rem] rounded-full lg:h-9" /><span className="skeleton size-tap rounded-full lg:size-9" /></div>
                 )}
               </div>
               <div className="mt-4 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)] lg:min-h-0 lg:flex-1">
@@ -382,8 +382,8 @@ export default function OverviewPage() {
                   ) : (
                   <p className="mb-3 flex flex-wrap items-center gap-x-4 text-[0.9375rem] font-semibold text-muted">
                     Arrivals vs. Departures{measures.week !== 'bookings' && <span className="font-normal"> ({MEASURE_NAME[measures.week].toLowerCase()})</span>}
-                    <span className="flex items-center gap-1.5 font-normal"><span className="size-2.5 rounded-sm" style={{ backgroundColor: 'color-mix(in srgb, var(--slate) 70%, var(--surface))' }} />Arrivals</span>
-                    <span className="flex items-center gap-1.5 font-normal"><span className="h-0.5 w-3 bg-[var(--slate-strong)]" />Departures</span>
+                    <span className="flex items-center gap-2 font-normal"><span className="size-2.5 rounded-sm" style={{ backgroundColor: 'color-mix(in srgb, var(--slate) 70%, var(--surface))' }} />Arrivals</span>
+                    <span className="flex items-center gap-2 font-normal"><span className="h-0.5 w-3 bg-[var(--slate-strong)]" />Departures</span>
                   </p>
                   )}
                   <div className="min-h-0 lg:flex-1">{ready ? <WeekChart days={week} unit={MEASURE_WORD[measures.week]} picked={d} onPick={setDay} /> : <ChartSkeleton />}</div>
@@ -421,8 +421,8 @@ export default function OverviewPage() {
       )}
 
       {panel && (
-        <aside aria-label={list.title} className="hidden -mx-4 border-t border-line bg-surface md:-mx-6 lg:block lg:ml-0 lg:-mr-6 lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:self-start lg:overflow-y-auto lg:border-l lg:border-t-0 lg:[scrollbar-gutter:stable]">
-          <div className="flex min-h-14 items-center justify-between gap-2 px-4">
+        <aside aria-label={list.title} className="hidden -mx-4 border-t border-line bg-surface md:-mx-6 lg:block lg:ml-0 lg:-mr-6 lg:sticky lg:top-bar lg:h-[calc(100dvh-3.5rem)] lg:self-start lg:overflow-y-auto lg:border-l lg:border-t-0 lg:[scrollbar-gutter:stable]">
+          <div className="flex min-h-bar items-center justify-between gap-2 px-4">
             <h2 className="text-base font-semibold">{ready ? list.title : <Sk className="h-4 w-24" />}</h2>
             {kind !== 'arrivals' && (
               <button type="button" className="btn btn-icon btn-quiet" aria-label="Back to arrivals" title="Back to arrivals" onClick={() => pick('arrivals')}>

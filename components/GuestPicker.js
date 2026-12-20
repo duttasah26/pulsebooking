@@ -43,7 +43,7 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
       <div>
         <FieldLabel icon={User} as="span" hidden>Guest</FieldLabel>
         <div
-          className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4"
+          className="flex items-center gap-3 rounded-lg bg-surface p-4"
           style={(tone ?? resolveColor(selected.color)) ? { backgroundColor: (tone ?? resolveColor(selected.color)).soft ?? (tone ?? resolveColor(selected.color)).bg, borderColor: (tone ?? resolveColor(selected.color)).border } : undefined}
         >
           
@@ -102,13 +102,13 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
     <div>
       <FieldLabel icon={User} htmlFor="guest-search" hidden>Guest</FieldLabel>
       <div className="relative">
-        <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+        <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
         <input
           id="guest-search"
           name="guest-search"
           type="search"
           spellCheck={false}
-          className="field pl-11"
+          className="field pl-12"
           placeholder="Search by name, phone or email…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -118,10 +118,10 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
       {debounced.length >= 2 && (
         <div className="mt-2 space-y-2">
           {(matches.length > 0 || search.loading) && (
-            <ul className="max-h-72 divide-y divide-line overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface">
+            <ul className="max-h-72 divide-y divide-line overflow-y-auto overscroll-contain border-y border-line bg-surface">
               {matches.map((g) => (
                 <li key={g.id}>
-                  <button type="button" className="flex min-h-14 w-full flex-col items-start justify-center px-4 py-2.5 text-left hover:bg-surface-2" onClick={() => setSelected(g)}>
+                  <button type="button" className="flex min-h-14 w-full flex-col items-start justify-center px-4 py-3 text-left hover:bg-surface-2" onClick={() => setSelected(g)}>
                     <span className="font-semibold">{g.name}</span>
                     <span className="text-[0.9375rem] text-muted">
                       {contact(g) || 'No phone or email'}

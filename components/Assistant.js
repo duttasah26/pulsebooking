@@ -29,7 +29,7 @@ function Answer({ text, rooms }) {
     if (/^\d{3}$/.test(part) && numbers.has(part)) {
       const shade = roomShade({ number: part }, settings);
       return (
-        <span key={i} className="mx-0.5 inline-block rounded-md px-1.5 py-px font-mono text-[0.95em] font-semibold" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>
+        <span key={i} className="mx-0.5 inline-block rounded-md px-1 py-px font-mono text-[0.95em] font-semibold" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>
           {part}
         </span>
       );
@@ -121,7 +121,7 @@ export default function Assistant() {
       aria-label="Assistant"
       className={`${place} flex h-[min(34rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border outline-none border-line bg-surface shadow-lg`}
     >
-      <header className="flex min-h-14 items-center gap-2 border-b border-line py-2 pl-4 pr-2">
+      <header className="flex min-h-bar items-center gap-2 border-b border-line py-2 pl-4 pr-2">
         <h2 className="t-headline flex min-w-0 flex-1 items-center gap-2">
           <ChatCircleDots size={22} weight="fill" aria-hidden="true" className="shrink-0 text-accent-text" />
           Assistant
@@ -142,7 +142,7 @@ export default function Assistant() {
             <p className="t-footnote">Ask a question, or tap one:</p>
             <div className="flex flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (
-                <button key={s} type="button" className="btn btn-sm h-auto whitespace-normal py-1.5 text-left" onClick={() => send(s)}>
+                <button key={s} type="button" className="btn btn-sm h-auto whitespace-normal py-2 text-left" onClick={() => send(s)}>
                   {s}
                 </button>
               ))}
@@ -152,7 +152,7 @@ export default function Assistant() {
         {messages.map((m, i) => (
           <p
             key={i}
-            className={`max-w-[88%] whitespace-pre-wrap rounded-lg [overflow-wrap:anywhere] px-3.5 py-2.5 text-[0.9375rem] leading-snug ${
+            className={`max-w-[88%] whitespace-pre-wrap rounded-lg [overflow-wrap:anywhere] px-4 py-3 text-[0.9375rem] leading-snug ${
               m.role === 'user' ? 'ml-auto bg-bar text-on-ink' : m.error ? 'bg-danger-soft text-danger' : 'bg-surface-2'
             }`}
           >
@@ -160,8 +160,8 @@ export default function Assistant() {
           </p>
         ))}
         {busy && (
-          <p role="status" className="flex w-fit items-center gap-2 rounded-lg bg-surface-2 px-3.5 py-2.5 text-[0.9375rem]">
-            <Sparkle size={16} weight="fill" aria-hidden="true" className="thinking-icon shrink-0 text-muted" />
+          <p role="status" className="flex w-fit items-center gap-2 rounded-lg bg-surface-2 px-4 py-3 text-[0.9375rem]">
+            <Sparkle size={16} weight="fill" aria-hidden="true" className="shrink-0 text-muted" />
             <span className="thinking">Thinking…</span>
           </p>
         )}

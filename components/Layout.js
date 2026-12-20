@@ -51,7 +51,7 @@ export default function Layout({ title, wide = false, children }) {
       </a>
 
       <header className="nav-still sticky top-0 z-30 border-b pt-[var(--app-top)] border-line bg-surface/95 backdrop-blur-sm">
-        <div className={`mx-auto flex h-14 short:h-12 ${max} items-center gap-2 px-safe md:gap-4`}>
+        <div className={`mx-auto flex h-bar short:h-12 ${max} items-center gap-2 px-safe md:gap-4`}>
           {/* An upright phone: the burger opens the menu of quick places (MenuDrawer), as in a native app. */}
           <button type="button" className="btn btn-quiet btn-icon -ml-2 hidden shrink-0 text-ink upright:inline-flex" aria-label="Menu" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)}>
             <List size={24} weight="bold" />
@@ -59,7 +59,7 @@ export default function Layout({ title, wide = false, children }) {
 
           {/* On an upright phone with the header search, the brand mark sits inside the search instead (like a native app's search bar). */}
           <Link href="/" className={`flex min-h-11 shrink-0 items-center rounded-md ${pathname === '/' || pathname === '/overview' ? 'upright:hidden' : ''}`} aria-label="The Pulse Newtown, Rooms: go to the calendar">
-            <Image src="/Pulse-Logo_Final.webp" alt="" width={744} height={380} priority className="h-7 w-auto" />
+            <Image src="/Pulse-Logo_Final.webp" alt="" width={744} height={380} priority className="h-8 w-auto" />
           </Link>
 
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex short:flex">
@@ -69,7 +69,7 @@ export default function Layout({ title, wide = false, children }) {
                 href={href}
                 aria-current={here === href ? 'page' : undefined}
                 title={label}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-[0.9375rem] lg:min-h-9 transition-colors duration-150 short:px-2.5 ${
+                className={`inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-[0.9375rem] transition-colors duration-150 short:px-3 ${
                   here === href ? 'bg-tint font-semibold text-ink' : 'font-medium text-muted hover:bg-tint hover:text-ink'
                 }`}
               >
@@ -136,7 +136,7 @@ export default function Layout({ title, wide = false, children }) {
               key={href}
               href={href}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.75rem] leading-4 ${active ? 'font-semibold text-accent-text' : 'font-medium text-muted'}`}
+              className={`flex min-h-bar flex-col items-center justify-center gap-0.5 text-[0.75rem] leading-4 ${active ? 'font-semibold text-accent-text' : 'font-medium text-muted'}`}
             >
               <Icon size={24} weight={active ? 'fill' : 'bold'} />
               {label}

@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { success } from '../lib/haptics';
 import { Check, CircleNotch, Info } from '@phosphor-icons/react';
 
 // A bar that carries a form through saving: "Unsaved changes" with a quiet button to leave or reset and a green one to save,
@@ -12,11 +14,14 @@ export default function SaveToast({
   state = 'initial', text = 'Unsaved changes', loadingText = 'Saving', successText = 'Saved',
   onReset, resetText = 'Reset', onSave, saveText = 'Save', saveType = 'button', form, saveDisabled = false, resetDisabled = false, className = '',
 }) {
+  useEffect(() => {
+    if (state === 'success') success();
+  }, [state]);
   return (
     <motion.div
       role="group"
       aria-label="Save"
-      className={`flex h-14 w-full items-center justify-between gap-2 overflow-hidden ${className}`}
+      className={`flex h-bar w-full items-center justify-between gap-2 overflow-hidden ${className}`}
     >
       <div className="flex h-full min-w-0 items-center pl-4" role="status" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>

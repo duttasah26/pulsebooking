@@ -1,0 +1,31 @@
+/* Icon tap feedback and the card zoom. Driven by a press (a class or a key set on tap), never by hover, so nothing sticks on touch. */
+
+/* One quick bounce on the icon that was tapped, once. */
+@keyframes ico-bounce {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.ico-bounce { animation: ico-bounce 220ms ease-out 1; }
+
+/* A row grows into its sheet and shrinks back (see zoomFrom in components/Sheet.js). html[data-zoom] is set only while that transition runs,
+   so the theme cross-fade in globals.css is not touched. The sheet's own slide is off during it: the zoom is the entrance. */
+html[data-zoom] [data-sheet-panel], html[data-zoom] [data-sheet-scrim] { animation: none; }
+html[data-zoom]::view-transition-old(root), html[data-zoom]::view-transition-new(root) { animation-duration: 240ms; }
+::view-transition-group(zoom) { animation-duration: 240ms; animation-timing-function: ease-out; }
+::view-transition-old(zoom), ::view-transition-new(zoom) { height: 100%; object-fit: cover; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ico-bounce { animation: none; }
+  ::view-transition-group(zoom), ::view-transition-old(zoom), ::view-transition-new(zoom) { animation: none; }
+}
+
+/* Docked booking form (see dockable in components/Sheet.js): on a phone, held upright or sideways, the sheet folds down to a bar at the bottom edge.
+   The form stays mounted, only hidden, so nothing typed is lost; the page behind is usable. On wide screens none of this applies. */
+button[data-sheet-dock-btn], [data-sheet-dock] { display: none; }
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
+  button[data-sheet-dock-btn] { display: inline-flex; }
+  [data-sheet-root][data-docked] { pointer-events: none; }
+  [data-sheet-root][data-docked] [data-sheet-panel], [data-sheet-root][data-docked] [data-sheet-scrim] { display: none; }
+  [data-sheet-root][data-docked] [data-sheet-dock] { display: block; pointer-events: auto; }
+}

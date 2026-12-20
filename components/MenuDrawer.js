@@ -81,13 +81,13 @@ export default function MenuDrawer({ onClose: closeNow }) {
         aria-label="Menu"
         className={`${leaving ? 'animate-drawer-out' : 'animate-drawer'} absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col bg-surface pb-[var(--app-bottom)] pl-[env(safe-area-inset-left)] pt-[var(--app-top)] shadow-lg outline-none`}
       >
-        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-line px-4">
+        <div className="flex min-h-bar items-center justify-between gap-3 border-b border-line px-4">
           <h2 className="t-title">Menu</h2>
           <button type="button" className="btn btn-icon" onClick={onClose} aria-label="Close the menu">
             <X size={20} weight="bold" />
           </button>
         </div>
-        <div className="no-scrollbar flex-1 space-y-5 overflow-y-auto overscroll-contain px-2 py-4">
+        <div className="no-scrollbar flex-1 space-y-6 overflow-y-auto overscroll-contain px-2 py-4">
           {GROUPS.map(({ title, items }) => (
             <section key={title} aria-label={title}>
               <h3 className="t-group px-3 pb-1">{title}</h3>

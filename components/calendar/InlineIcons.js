@@ -12,7 +12,7 @@ export const TONES = {
 
 export function Pill({ icon: Icon, tone = 'ink', children }) {
   return (
-    <span className={`mx-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-transparent px-1.5 py-px align-middle text-[0.95em] font-semibold leading-snug ${TONES[tone]}`}>
+    <span className={`mx-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-transparent px-2 py-px align-middle text-[0.95em] font-semibold leading-snug ${TONES[tone]}`}>
       <Icon size={16} aria-hidden="true" />
       {children}
     </span>

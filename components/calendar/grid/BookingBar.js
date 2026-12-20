@@ -27,7 +27,7 @@ function watchSize(el, onSize) {
 function MarchingDashes({ color }) {
   return (
     <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full overflow-visible">
-      <rect x="1" y="1" rx="7" style={{ width: 'calc(100% - 2px)', height: 'calc(100% - 2px)' }} fill="none" stroke={color} strokeWidth="2" strokeDasharray="6 5" className="animate-march" />
+      <rect x="1" y="1" rx="7" style={{ width: 'calc(100% - 2px)', height: 'calc(100% - 2px)' }} fill="none" stroke={color} strokeWidth="2" strokeDasharray="6 5" />
     </svg>
   );
 }
@@ -172,7 +172,7 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
         aria-label={`${label}, ${b.status.replace('_', ' ')}`}
         {...pressProps}
         ref={rootRef}
-        className={`${shape} px-1.5 transition-[transform,filter] duration-150 hover:brightness-[0.97] @min-[70px]:px-2 ${movable ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
+        className={`${shape} px-1 transition-[transform,filter] duration-150 hover:brightness-[0.97] @min-[70px]:px-2 ${movable ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
         style={style}
       >
         {content}
@@ -181,7 +181,7 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
   }
 
   return (
-    <div ref={rootRef} role="group" data-bid={b.id} data-movable={movable ? '' : undefined} aria-label={`${label}, on hold`} className={`${shape} pl-1.5 pr-0.5 @min-[70px]:pl-2`} style={style}>
+    <div ref={rootRef} role="group" data-bid={b.id} data-movable={movable ? '' : undefined} aria-label={`${label}, on hold`} className={`${shape} pl-1 pr-0.5 @min-[70px]:pl-2`} style={style}>
       <button
         type="button"
         onClick={(e) => { boing(rootRef.current); return e.ctrlKey || e.shiftKey || e.metaKey ? onPick(b) : onOpen(b); }}

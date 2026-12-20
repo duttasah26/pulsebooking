@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bed, CalendarBlank, Clock, Palette, SignIn, SignOut, SlidersHorizontal, TextAa, UserCircle } from '@phosphor-icons/react';
 import Layout from '../components/Layout';
 import TimeSelect from '../components/TimeSelect';
@@ -76,13 +76,13 @@ function Setting({ label, hint, children }) {
 // An on or off switch, large enough to hit with a thumb.
 function SwitchRow({ label, hint, checked, onChange }) {
   return (
-    <label className="flex min-h-14 cursor-pointer items-center gap-4 border-t border-line pt-6 first:border-t-0 first:pt-0">
+    <label className="flex min-h-bar cursor-pointer items-center gap-4 border-t border-line pt-6 first:border-t-0 first:pt-0">
       <span className="min-w-0 flex-1">
         <span className="t-headline block">{label}</span>
         {hint && <span className="t-footnote block">{hint}</span>}
       </span>
       <Switch icons checked={checked} onChange={onChange} />
-      <span className="w-9 shrink-0 text-base font-semibold" aria-hidden="true">{checked ? 'On' : 'Off'}</span>
+      <span className="w-8 shrink-0 text-base font-semibold" aria-hidden="true">{checked ? 'On' : 'Off'}</span>
     </label>
   );
 }
@@ -113,10 +113,12 @@ export default function Settings() {
 
   // Every change saves by itself and says so.
   const apply = async (change, said = 'Saved') => {
+    setSaved('Saving…');
     try {
       await save(change);
       setSaved(said);
     } catch (err) {
+      setSaved('');
       toast({ message: `Could not save: ${err.message}`, important: true });
     }
   };
@@ -124,12 +126,25 @@ export default function Settings() {
   const roomList = rooms.data ?? [];
   const floors = [...new Set(['1', '2', '3', ...roomList.map(floorOf)])].sort();
 
+  // The switch moves at once; it goes back if saving fails.
+  const [act, setAct] = useState({});
+  // Drop a local choice once the reloaded list agrees with it.
+  useEffect(() => {
+    setAct((a) => {
+      const keep = Object.entries(a).filter(([id, v]) => roomList.find((r) => String(r.id) === id)?.active !== v);
+      return keep.length === Object.keys(a).length ? a : Object.fromEntries(keep);
+    });
+  }, [roomList]);
   const setActive = async (room, active) => {
+    setAct((a) => ({ ...a, [room.id]: active }));
+    setSaved('Saving…');
     try {
       await api(`/api/rooms/${room.id}`, { method: 'PATCH', body: { active } });
       rooms.reload();
       setSaved('Saved');
     } catch (err) {
+      setAct((a) => { const { [room.id]: _, ...rest } = a; return rest; });
+      setSaved('');
       toast({ message: err.message });
     }
   };
@@ -151,7 +166,7 @@ export default function Settings() {
             role="tablist"
             aria-label="Settings"
             onKeyDown={tabKeys}
-            className="sticky top-[calc(4.5rem+var(--app-top))] z-20 flex flex-col gap-1 short:top-[calc(3.5rem+var(--app-top))] lg:top-20"
+            className="sticky top-[calc(4.5rem+var(--app-top))] z-20 flex flex-col gap-1 short:top-[calc(3.5rem+var(--app-top))] lg:top-16"
           >
             {TABS.map(({ id, label, short, Icon }) => {
               const on = tab === id;
@@ -165,7 +180,7 @@ export default function Settings() {
                   tabIndex={on ? 0 : -1}
                   aria-controls="settings-panel"
                   onClick={() => { setTab(id); setSaved(''); }}
-                  className={`btn min-w-0 flex-col gap-0.5 px-1 py-1.5 text-sm leading-4 lg:shrink-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:py-0 lg:text-[0.9375rem] ${on ? 'btn-on' : 'btn-quiet'}`}
+                  className={`btn min-w-0 flex-col gap-0.5 px-1 py-2 text-sm leading-4 lg:shrink-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:py-0 lg:text-[0.9375rem] ${on ? 'btn-on' : 'btn-quiet'}`}
                 >
                   <Icon size={18} weight={on ? 'fill' : 'bold'} aria-hidden="true" className="shrink-0" />
                   {short ? <><span className="lg:hidden">{short}</span><span className="hidden lg:inline">{label}</span></> : label}
@@ -189,7 +204,7 @@ export default function Settings() {
               />
             </Group>
 
-            <Group id="looks" icon={TextAa} title="Text size" scope="This device only" hint="Makes every word in the app bigger on this phone or computer. Other devices keep their own size.">
+            <Group id="looks" icon={TextAa} title="Text size" scope="This device only" hint="Bigger words in the app on this device only.">
               <Segmented
                 legend="Text size"
                 legendHidden
@@ -203,8 +218,8 @@ export default function Settings() {
               </p>
             </Group>
 
-            <Group id="colours" icon={Palette} title="Colours" scope="Everyone" hint="The colours used on the calendar and in the lists. Each one shows a sample of how it will look.">
-              <Setting label="Floors" hint="Each floor's room numbers share one colour. The first digit of a room number is its floor.">
+            <Group id="colours" icon={Palette} title="Colours" scope="Everyone" hint="Colours used on the calendar and in lists.">
+              <Setting label="Floors" hint="Rooms on a floor share one colour. The first digit of a room number is its floor.">
                 <div className="space-y-4">
                   {floors.map((f) => {
                     const tone = roomShade({ number: f }, settings);
@@ -212,7 +227,7 @@ export default function Settings() {
                       <Row
                         key={f}
                         sample={
-                          <span className="inline-flex min-h-9 min-w-24 items-center justify-center rounded-lg border px-3 font-mono text-[0.9375rem] font-semibold" style={{ backgroundColor: tone.fill, borderColor: tone.edge }}>
+                          <span className="inline-flex min-h-8 min-w-24 items-center justify-center rounded-lg border px-3 font-mono text-[0.9375rem] font-semibold" style={{ backgroundColor: tone.fill, borderColor: tone.edge }}>
                             {f}01
                           </span>
                         }
@@ -224,7 +239,7 @@ export default function Settings() {
                 </div>
               </Setting>
 
-              <Setting label="Bookings" hint="Used for bookings that have no colour of their own and whose guest has none.">
+              <Setting label="Bookings" hint="Used when a booking and its guest have no colour.">
                 <div className="space-y-4">
                   {STATUSES.map(({ key, label }) => {
                     const tone = statusColor(key, settings);
@@ -232,7 +247,7 @@ export default function Settings() {
                       <Row
                         key={key}
                         sample={
-                          <span className={`inline-flex min-h-9 min-w-24 items-center justify-center rounded-lg border px-3 text-[0.9375rem] font-medium ${key === 'on_hold' ? 'border-dashed' : ''}`} style={{ backgroundColor: tone.bg, borderColor: tone.border }}>
+                          <span className={`inline-flex min-h-8 min-w-24 items-center justify-center rounded-lg border px-3 text-[0.9375rem] font-medium ${key === 'on_hold' ? 'border-dashed' : ''}`} style={{ backgroundColor: tone.bg, borderColor: tone.border }}>
                             {key === 'on_hold' ? 'On hold' : 'Confirmed'}
                           </span>
                         }
@@ -244,7 +259,7 @@ export default function Settings() {
                 </div>
               </Setting>
 
-              <Setting label="First and last day of a stay" hint="Shown in the date picker of the booking form, and in the Arriving and Leaving filters.">
+              <Setting label="First and last day of a stay" hint="Shown in the date picker and the Arriving and Leaving filters.">
                 <div className="space-y-4">
                   {STAY_ROWS.map(({ key, label, sample }) => {
                     const tone = stayColor(key, settings);
@@ -252,7 +267,7 @@ export default function Settings() {
                       <Row
                         key={key}
                         sample={
-                          <span className="inline-flex min-h-9 min-w-24 items-center justify-center rounded-lg border-2 px-3 text-[0.9375rem] font-semibold" style={{ backgroundColor: tone.bg, borderColor: tone.border }}>
+                          <span className="inline-flex min-h-8 min-w-24 items-center justify-center rounded-lg border-2 px-3 text-[0.9375rem] font-semibold" style={{ backgroundColor: tone.bg, borderColor: tone.border }}>
                             {sample}
                           </span>
                         }
@@ -274,8 +289,8 @@ export default function Settings() {
 
             {tab === 'calendar' && (
               <>
-                <Group id="calendar" icon={CalendarBlank} title="Calendar" scope="This device only" hint="How the calendar opens and looks on this phone or computer. Other devices keep their own choices.">
-                  <Setting label="First view" hint="What the calendar shows when you open it. It always starts on the current month.">
+                <Group id="calendar" icon={CalendarBlank} title="Calendar" scope="This device only" hint="How the calendar opens and looks.">
+                  <Setting label="First view" hint="What the calendar shows first, on the current month.">
                     <Segmented
                       legend="First view"
                       legendHidden
@@ -285,7 +300,7 @@ export default function Settings() {
                       onChange={(v) => { setFirstView(v); setSaved('First view changed on this device'); }}
                     />
                   </Setting>
-                  <Setting label="Row size" hint="Roomy keeps every room row at least 40px tall with larger names, so the rooms may need scrolling.">
+                  <Setting label="Row size" hint="Roomy makes rows taller, so rooms may need scrolling.">
                     <Segmented
                       legend="Row size"
                       legendHidden
@@ -297,7 +312,7 @@ export default function Settings() {
                   </Setting>
                   <SwitchRow
                     label="Show checked-out stays"
-                    hint="Draw stays that have already checked out. You can also switch this from the calendar toolbar."
+                    hint="Also in the calendar toolbar."
                     checked={showDone}
                     onChange={(on) => { setShowDone(on); setSaved(on ? 'Checked-out stays are shown' : 'Checked-out stays are hidden'); }}
                   />
@@ -318,7 +333,7 @@ export default function Settings() {
 
             {tab === 'bookings' && (
             <Group id="bookings" icon={Clock} title="Bookings" scope="Everyone" hint="How new bookings start, and what the app does by itself.">
-              <Setting label="Usual times" hint="Filled in on every new booking. Each booking can still change them.">
+              <Setting label="Usual times" hint="Filled in on every new booking.">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <TimeSelect id="s-in-time" icon={SignIn} label="Check-in time" value={settings.checkInTime} onChange={(v) => apply({ checkInTime: v })} />
                   <TimeSelect id="s-out-time" icon={SignOut} label="Check-out time" value={settings.checkOutTime} onChange={(v) => apply({ checkOutTime: v })} />
@@ -326,7 +341,7 @@ export default function Settings() {
               </Setting>
               <SwitchRow
                 label="Check guests out automatically"
-                hint="Once the leaving day and time have passed, a stay changes to Checked out by itself. Switch off if you prefer to do it by hand. Checking in is always by hand."
+                hint="Stays become Checked out after the leaving time. Check-in is always by hand."
                 checked={settings.autoCheckout !== false}
                 onChange={(on) => apply({ autoCheckout: on }, on ? 'Automatic check-out is on' : 'Automatic check-out is off')}
               />
@@ -335,22 +350,36 @@ export default function Settings() {
             )}
 
             {tab === 'rooms' && (
-            <Group id="rooms" icon={Bed} title="Rooms" scope="Everyone" hint="Switch a room off to hide it from the calendar. Its bookings are kept.">
-              <ul className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(7.5rem, 1fr))' }}>
-                {roomList.map((r) => {
-                  const tone = roomShade(r, settings);
+            <Group id="rooms" icon={Bed} title="Rooms" scope="Everyone" hint="Off hides a room from the calendar. Bookings are kept.">
+              <div className="space-y-6">
+                {(rooms.data ? floors : ['1', '2', '3']).map((f) => {
+                  const list = roomList.filter((r) => floorOf(r) === f);
+                  if (rooms.data && !list.length) return null;
                   return (
-                    <li key={r.id}>
-                      <label className="btn w-full cursor-pointer justify-start gap-2 px-3 focus-within:outline-2 focus-within:outline-accent" style={{ borderColor: r.active ? tone.edge : undefined }}>
-                        <Switch size="sm" icons={false} name={`room-${r.number}`} checked={r.active} onChange={(on) => setActive(r, on)} />
-                        <span aria-hidden="true" className="size-3 shrink-0 rounded-sm border border-[rgb(var(--edge-rgb)/0.2)]" style={{ backgroundColor: tone.fill }} />
-                        <span className={`font-mono ${r.active ? '' : 'text-muted line-through'}`}>{r.number}</span>
-                        {!r.active && <span className="text-[0.9375rem] text-muted">off</span>}
-                      </label>
-                    </li>
+                    <section key={f} aria-labelledby={`rooms-floor-${f}`} className="space-y-3">
+                      <h3 id={`rooms-floor-${f}`} className="t-headline">{floorLabel(f)}</h3>
+                      <ul className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(7.5rem, 1fr))' }}>
+                        {rooms.data ? list.map((r) => {
+                          const tone = roomShade(r, settings);
+                          const on = act[r.id] ?? r.active;
+                          return (
+                            <li key={r.id}>
+                              <label className="btn w-full cursor-pointer justify-start gap-2 px-3 focus-within:outline-2 focus-within:outline-accent" style={{ borderColor: on ? tone.edge : undefined }}>
+                                <Switch size="sm" icons={false} name={`room-${r.number}`} checked={on} onChange={(v) => setActive(r, v)} />
+                                <span aria-hidden="true" className="size-3 shrink-0 rounded-sm border border-[rgb(var(--edge-rgb)/0.2)]" style={{ backgroundColor: tone.fill }} />
+                                <span className={`font-mono ${on ? '' : 'text-muted line-through'}`}>{r.number}</span>
+                                {!on && <span className="text-[0.9375rem] text-muted">off</span>}
+                              </label>
+                            </li>
+                          );
+                        }) : [0, 1, 2, 3, 4].map((i) => (
+                          <li key={i}><div className="skeleton h-tap rounded-lg" aria-hidden="true" /></li>
+                        ))}
+                      </ul>
+                    </section>
                   );
                 })}
-              </ul>
+              </div>
             </Group>
 
             )}

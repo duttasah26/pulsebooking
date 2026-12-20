@@ -20,7 +20,7 @@ export default function RoomPicker({ rooms, roomIds, roomTaken, onToggle }) {
     <div className="space-y-2" role="group" aria-label="Rooms">
       {byFloor(rooms).map(([floor, list]) => (
         <div key={floor}>
-          <div className="grid grid-cols-6 gap-2">
+          <div className="grid grid-cols-5 gap-2 min-[400px]:grid-cols-6">
             {list.map((r) => {
               const on = roomIds.includes(r.id);
               const taken = roomTaken(r.id);

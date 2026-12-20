@@ -88,7 +88,7 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
       const legend = upright ? 16 : window.innerWidth < 640 ? 88 : 64; // the legend under the grid, and the padding
       const tabbar = document.querySelector('[data-tabbar]')?.offsetHeight ?? 0; // the phone tab bar (0 where it is hidden)
       const left = window.innerHeight - top - legend - tabbar - 12;
-      setCellH(Math.max(44, Math.floor((left - (rows - 1) * 6) / rows)));
+      setCellH(Math.max(44, Math.floor((left - (rows - 1) * 8) / rows)));
     };
     measure();
     window.addEventListener('resize', measure);
@@ -101,7 +101,7 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
   const gapY = tight ? 2 : roomy ? 8 : 3;
   // The dots are sized to what is left in the cell (its height less the padding, the day number line, the gap under it and the gaps
   // between the three rows, shared by the three rows of dots), so the last row is never cut off.
-  const dot = roomy ? 12 : Math.max(4, Math.min(10, Math.floor(((cellH ?? 62) - (tight ? 8 : 12) - (tight ? 16 : 18) - 2 - 1 - 2 * gapY) / 3)));
+  const dot = roomy ? 12 : Math.max(4, Math.min(10, Math.floor(((cellH ?? 62) - (tight ? 6 : 14) - (tight ? 16 : 18) - 2 - 1 - 2 * gapY) / 3)));
 
   return (
     <div className="space-y-4">
@@ -145,10 +145,10 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
       </p>
 
       <div className="rounded-lg border border-line bg-surface p-3" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: 'pan-y' }}>
-        <div className="grid grid-cols-7 gap-1.5 pb-1 text-center text-sm text-muted">
+        <div className="grid grid-cols-7 gap-2 pb-1 text-center text-sm text-muted">
           {WEEKDAYS.map((w) => <span key={w}>{w}</span>)}
         </div>
-        <div ref={gridRef} className="grid grid-cols-7 gap-1.5" style={cellH ? { gridAutoRows: `${cellH}px` } : undefined}>
+        <div ref={gridRef} className="grid grid-cols-7 gap-2" style={cellH ? { gridAutoRows: `${cellH}px` } : undefined}>
           {Array.from({ length: lead }, (_, i) => <span key={`pad-${i}`} />)}
           {days.map((d, i) => {
             const isToday = d === todayStr;
@@ -156,13 +156,13 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
               <button
                 key={d}
                 type="button"
-                style={{ '--i': i, ...(counts[i] > 0 && total > 0 ? { backgroundColor: `color-mix(in srgb, var(--accent) ${Math.round((counts[i] / total) * 70)}%, transparent)` } : null) }} // the fuller the day, the deeper the tint, so a busy day stands out at a glance
+                style={{ '--i': i, ...(counts[i] > 0 && total > 0 ? { backgroundColor: `color-mix(in srgb, var(--ink) ${Math.round((counts[i] / total) * 12)}%, transparent)` } : null) }} // the fuller the day, the deeper the neutral tint (at most 12%, so the muted text on it stays readable), so a busy day stands out at a glance
                 onClick={() => onPickDay(d)}
                 aria-label={`${fmtDayMonth(d)}: ${counts[i]} of ${total} rooms taken, ${Math.max(0, total - counts[i])} free`}
-                className={`cell cell-in @container flex min-h-0 flex-col items-start justify-between gap-0.5 overflow-hidden rounded-lg border text-left ${tight ? 'p-1' : roomy ? 'p-1.5 sm:p-2' : 'p-1.5'} ${isWeekend(d) ? 'bg-surface-2/60' : ''} ${d < todayStr ? 'opacity-70' : ''} ${isToday ? 'border-2 border-accent' : 'border-transparent hover:border-line'}`}
+                className={`cell cell-in @container flex min-h-0 flex-col items-start justify-between gap-0.5 overflow-hidden text-left ${tight ? 'p-1' : 'p-2'} ${isWeekend(d) ? 'bg-surface-2/60' : ''} ${isToday ? 'ring-2 ring-inset ring-accent' : 'hover:ring-1 hover:ring-inset hover:ring-line'}`}
               >
                 <span className="flex w-full items-baseline gap-2">
-                  <span className={`font-mono leading-none ${tight ? 'text-sm' : 'text-base sm:text-lg'} ${isToday ? 'font-semibold text-accent-text' : 'font-semibold'}`}>{dayOfMonth(d)}</span>
+                  <span className={`font-mono leading-none ${tight ? 'text-sm' : 'text-base sm:text-lg'} ${isToday ? 'font-semibold text-accent-text' : d < todayStr ? 'font-semibold text-muted' : 'font-semibold'}`}>{dayOfMonth(d)}</span>
                   <span className="hidden font-mono text-sm leading-none text-muted sm:inline upright:hidden">{counts[i]}/{total}</span>
                 </span>
                 {/* An upright phone has no room for readable dots: the count of rooms taken, large, instead. */}
@@ -185,7 +185,7 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
           })}
         </div>
 
-        <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1 pt-3 text-[0.9375rem] text-muted upright:hidden" aria-label="What the dots mean">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pt-3 text-[0.9375rem] text-muted upright:hidden" aria-label="What the dots mean">
           <li className="flex items-center gap-2"><span className="size-3 rounded-full bg-muted" aria-hidden="true" /> Room taken</li>
           <li className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ boxShadow: 'inset 0 0 0 1.5px var(--muted)' }} aria-hidden="true" /> Room free</li>
           {floors.map(({ floor, shade }) => (

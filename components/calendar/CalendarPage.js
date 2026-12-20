@@ -23,6 +23,7 @@ import Presence from '../Presence';
 import { useSettings } from '../SettingsProvider';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { clearBookingDraft } from '../booking/useBookingForm';
+import { success } from '../../lib/haptics';
 import { useStoredState } from '../../lib/useStoredState';
 import { useCalendarParams } from './useCalendarParams';
 import TodaySummary from './TodaySummary';
@@ -38,7 +39,7 @@ import { addDays, diffDays, daysInMonth, monthStart, range, today, addMonths, fm
 
 /*
   The calendar page. How booking works here:
-    - A drag (or tap, then tap on a phone) places an on-hold booking straight away; there is no separate draft step.
+    - A drag places an on-hold booking straight away; there is no separate draft step. On a phone nothing is created on the grid: bookings and holds only through the form.
     - The panel then opens on that hold. Type an organization or name and it becomes the hold's label; add the guest
       and change the status to confirm it. Click a room number to hold another room on the same hold.
     - X on a hold removes that room. Undo puts it back.
@@ -249,13 +250,19 @@ export default function CalendarPage() {
     setQuickHold(!quickHold);
   };
   // New Booking: open the form and let the calendar fill it in. Tap or drag nights; the rooms and days go into the form and
-  // nothing is held until the form is confirmed. On a phone the form is a pop-up, so it opens after the nights are drawn.
+  // nothing is held until the form is confirmed. On a phone the form opens directly: bookings and holds only through the form, never drawn on the grid.
   const startNew = () => {
     stopSelecting(); // anything still picked would keep the selection panel in front of the new form
     setTouchSelect(false);
     setHand(false);
     setQuickHold(false);
     setDrawn(null);
+    if (phone) {
+      // A phone books only through the form: no drawing mode, the form opens empty and its own pickers choose dates and rooms.
+      setDrawing(false);
+      setNewOpen(true);
+      return;
+    }
     setDrawing(true);
     if (wide) {
       closePanel();
@@ -354,7 +361,10 @@ export default function CalendarPage() {
   const reload = (message, entry) => {
     bookings.reload();
     if (entry) history.push(entry); // a save from the form is undoable too
-    if (message) toast({ message, duration: 3000 });
+    if (entry && message) {
+      toast({ message, actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+      if (!message.startsWith('Hold')) success(); // holds from the grid get their haptic in useHoldActions; a saved booking gets one here
+    } else if (message) toast({ message, duration: 3000 });
   };
 
   // Arrivals, departures and stays beside the title. They follow what you clicked: nothing is Today; a date is that day; a room is that
@@ -424,6 +434,7 @@ export default function CalendarPage() {
   // A phone is for looking: it has no tools, so a tool left on from a wider screen is switched off, and taps simply open bookings.
   useEffect(() => {
     if (!phone) return;
+    setDrawing(false);
     setQuickHold(false);
     setTouchSelect(false);
     setHand(false);
@@ -484,7 +495,7 @@ export default function CalendarPage() {
   // Deleting what is picked needs a hold when any of it is a real booking; holds alone delete with a click.
   const pickedHasBookings = pickedBookings.some((b) => b.status !== 'on_hold');
   const blank = roomList.length
-    ? { mode: 'create', onPreview: setPreview, drawn, onDone: stopDrawing, resetKey: draftKey, defaults: { roomIds: [], checkIn: '', checkOut: '' } } // empty: nothing is chosen for you
+    ? { mode: 'create', onPreview: setPreview, drawn, onDone: stopDrawing, resetKey: draftKey, defaults: { roomIds: [], checkIn: phone ? today() : '', checkOut: phone ? addDays(today(), 1) : '' } } // no rooms chosen for you; a phone form starts on tonight
     : null;
   const grid = wide ? (formOpen ? WITH_TOOLS.open : WITH_TOOLS.folded) : '';
 
@@ -499,39 +510,39 @@ export default function CalendarPage() {
       {/* A stretched or moved booking waits here, always in view, for a plain choice: keep it or drop it. */}
       {pending ? (
         <>
-          <button type="button" className="btn btn-inverse shrink-0 max-sm:px-2.5" onClick={() => setPending(null)} title="Put the booking back as it was (or press Esc)">
+          <button type="button" className="btn btn-inverse shrink-0 max-sm:px-2" onClick={() => setPending(null)} title="Put the booking back as it was (or press Esc)">
             Cancel Change
           </button>
-          <button type="button" className="btn btn-primary shrink-0 max-sm:px-2.5" onClick={savePending}>
+          <button type="button" className="btn btn-primary shrink-0 max-sm:px-2" onClick={savePending}>
             Save Change
           </button>
         </>
       ) : (
         <>
         {!wide && pickedBookings.length > 0 && (
-          <button type="button" className="btn btn-inverse shrink-0 max-sm:px-2.5" onClick={() => (pickedBookings.length === 1 ? openEdit(pickedBookings[0]) : setViewPicked(true))}>
+          <button type="button" className="btn btn-inverse shrink-0 max-sm:px-2" onClick={() => (pickedBookings.length === 1 ? openEdit(pickedBookings[0]) : setViewPicked(true))}>
             View{pickedBookings.length > 1 ? <span className="max-sm:hidden"> {pickedBookings.length}</span> : null}
           </button>
         )}
         {/* With the panel open beside the calendar, Put on Hold and Delete live at the foot of the panel; repeating them
             here gave two of each. The bar then just counts and lets go. */}
         {!(wide && formOpen) && holdable.length > 0 && (
-          <button type="button" className="btn btn-hold shrink-0 max-sm:px-2.5" onClick={() => holdPicked()} title="Put the confirmed bookings picked back on hold">
+          <button type="button" className="btn btn-hold shrink-0 max-sm:px-2" onClick={() => holdPicked()} title="Put the confirmed bookings picked back on hold">
             <Clock size={16} /> <span>Put on Hold<span className="max-sm:hidden"> {holdable.length}</span></span>
           </button>
         )}
         {wide && formOpen ? null : pickedHasBookings ? (
-          <HoldButton className="btn btn-danger shrink-0 max-sm:px-2.5" onConfirm={deletePicked}>
+          <HoldButton className="btn btn-danger shrink-0 max-sm:px-2" onConfirm={deletePicked}>
             <Trash size={16} /> <span>Hold to Delete<span className="max-sm:hidden"> {pickedBookings.length}</span></span>
           </HoldButton>
         ) : (
-          <button type="button" className="btn btn-danger shrink-0 max-sm:px-2.5" disabled={pickedBookings.length === 0} onClick={deletePicked}>
+          <button type="button" className="btn btn-danger shrink-0 max-sm:px-2" disabled={pickedBookings.length === 0} onClick={deletePicked}>
             <Trash size={16} /> <span>Delete{pickedBookings.length > 0 ? <span className="max-sm:hidden"> {pickedBookings.length}</span> : null}</span>
           </button>
         )}
         <button
           type="button"
-          className="btn shrink-0 bg-surface font-semibold text-ink hover:bg-surface-2 active:bg-surface-2 max-sm:px-2.5"
+          className="btn shrink-0 bg-surface font-semibold text-ink hover:bg-surface-2 active:bg-surface-2 max-sm:px-2"
           onClick={() => (pickedBookings.length === 0 ? toggleMouseTool() : stopSelecting())}
           title={pickedBookings.length === 0 ? 'Leave Select' : 'Let go of everything picked (or press Esc)'}
         >
@@ -639,12 +650,12 @@ export default function CalendarPage() {
                   onShift={view === 'timeline' ? setShift : undefined}
                   onNeedMore={view === 'timeline' && timelineDays < 366 ? () => setWindows((w) => w + 1) : undefined}
                   bookings={bookingList}
-                  onCreate={(range, opts) => { if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone goes back to Open after each hold
+                  onCreate={(range, opts) => { if (phone) return; if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone never creates on the grid: bookings and holds only through the form
                   onOpen={openEdit}
                   onDelete={removeBooking}
-                  onToggleRoom={drawing ? toggleDrawRoom : isHoldOpen ? toggleRoom : undefined}
+                  onToggleRoom={phone ? undefined : drawing ? toggleDrawRoom : isHoldOpen ? toggleRoom : undefined} // a phone never adds rooms from the grid
                   zoom={zoom}
-                  holdEnabled={quickHold || drawing}
+                  holdEnabled={!phone && (quickHold || drawing)}
                   drawing={drawing}
                   extraReserve={(drawing || quickHold || touchSelect || hand ? 60 : 0) + (rail && !selecting ? -46 : 0)} // with the tool column the bar under the grid is gone
                   onRemoveDraft={removeGhost}
@@ -677,7 +688,7 @@ export default function CalendarPage() {
                   {view === 'calendar' && (
                     <OccupancyMonth date={date} rooms={visibleRooms} bookings={visibleBookings} onPickDay={(d) => set({ view: 'day', date: d })} onDate={(d) => set({ date: d })} />
                   )}
-                  {view === 'day' && <DayView date={date} rooms={visibleRooms} bookings={visibleBookings} onOpen={openEdit} onCreate={placeHold} onDate={(d) => set({ date: d })} />}
+                  {view === 'day' && <DayView date={date} rooms={visibleRooms} bookings={visibleBookings} onOpen={openEdit} onCreate={phone ? undefined : placeHold} onDate={(d) => set({ date: d })} />}
                 </div>
               )}
             </div>
