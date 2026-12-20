@@ -145,7 +145,7 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
         )}
       </div>
       {dockable && (
-        <div data-sheet-dock className="fixed inset-x-0 bottom-0 border-t border-line bg-surface pb-[var(--app-bottom)] shadow-lg">
+        <div data-sheet-dock className="fixed inset-x-0 bottom-[calc(var(--spacing-bar)+var(--app-bottom))] border-t border-line bg-surface shadow-lg short:bottom-0 short:pb-[var(--app-bottom)]">
           <button ref={dockBtn} type="button" onClick={() => dock(false)} aria-label={`Show ${dockTitle.toLowerCase()} form`} className="flex h-14 w-full items-center justify-between gap-3 px-4 text-left">
             <span className="min-w-0">
               <span className="block truncate text-base font-semibold">{dockTitle}</span>

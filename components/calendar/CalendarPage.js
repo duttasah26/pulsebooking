@@ -495,7 +495,7 @@ export default function CalendarPage() {
   // Deleting what is picked needs a hold when any of it is a real booking; holds alone delete with a click.
   const pickedHasBookings = pickedBookings.some((b) => b.status !== 'on_hold');
   const blank = roomList.length
-    ? { mode: 'create', onPreview: setPreview, drawn, onDone: stopDrawing, resetKey: draftKey, defaults: { roomIds: [], checkIn: phone ? today() : '', checkOut: phone ? addDays(today(), 1) : '' } } // no rooms chosen for you; a phone form starts on tonight
+    ? { mode: 'create', onPreview: setPreview, drawn, onDone: stopDrawing, resetKey: draftKey, defaults: { roomIds: [], checkIn: '', checkOut: '' } } // nothing chosen for you: no room, no dates
     : null;
   const grid = wide ? (formOpen ? WITH_TOOLS.open : WITH_TOOLS.folded) : '';
 

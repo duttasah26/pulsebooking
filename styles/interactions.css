@@ -13,7 +13,8 @@
 html[data-zoom] [data-sheet-panel], html[data-zoom] [data-sheet-scrim] { animation: none; }
 html[data-zoom]::view-transition-old(root), html[data-zoom]::view-transition-new(root) { animation-duration: 240ms; }
 ::view-transition-group(zoom) { animation-duration: 240ms; animation-timing-function: ease-out; }
-::view-transition-old(zoom), ::view-transition-new(zoom) { height: 100%; object-fit: cover; }
+/* Only the box grows; what is inside keeps its own size and is cropped, so no text is stretched or shrunk while it moves. */
+::view-transition-old(zoom), ::view-transition-new(zoom) { width: 100%; height: 100%; object-fit: none; object-position: top left; }
 
 @media (prefers-reduced-motion: reduce) {
   .ico-bounce { animation: none; }

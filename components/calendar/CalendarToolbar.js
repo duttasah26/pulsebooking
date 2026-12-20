@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowUUpLeft, ArrowUUpRight, CalendarBlank, CaretLeft, CaretRight, CheckSquare, Clock, Cursor, Hand, Plus } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ArrowUUpLeft, ArrowUUpRight, CalendarBlank, CaretLeft, CaretRight, CheckSquare, Clock, Cursor, Hand, Plus } from '@phosphor-icons/react';
 import ToolButton from './ToolButton';
 import ViewTabs from './ViewTabs';
 import { useMotionBits } from '../../lib/useMotionBits';
@@ -115,8 +115,8 @@ export default function CalendarToolbar({
           {rangeOpen && <RangePopover date={date} span={span} onShow={show} onClose={() => setRangeOpen(false)} />}
         </div>
         {phone && onNew && (
-          <button type="button" className="btn btn-primary btn-icon ml-auto shrink-0 short:hidden" onClick={onNew} aria-label="New booking" title="New booking">
-            <Plus className="ico-turn" size={20} aria-hidden="true" />
+          <button type="button" className="btn btn-primary ml-auto shrink-0 short:hidden" onClick={onNew} title="New booking">
+            <Plus className="ico-turn" size={20} aria-hidden="true" /> New Booking
           </button>
         )}
         <div className={`flex min-w-0 flex-1 basis-48 items-center gap-2 max-md:basis-full md:mx-2 short:flex-none short:basis-auto ${phone ? 'short:sr-only' : ''}`}>
@@ -141,6 +141,11 @@ export default function CalendarToolbar({
           onToggleDone={onToggleDone && (view === 'timeline' || view === 'month') ? onToggleDone : undefined}
           days={phone && view === 'timeline' ? <RangeSelect span={span} monthAligned={monthAligned} set={set} onCustom={() => setRangeOpen(true)} onResetView={onResetView} className="w-full" /> : null}
         />
+        {phone && canTool && (
+          <button type="button" className="btn btn-icon shrink-0" onClick={onResetView} aria-label="Reset view" title="Reset view: zoom and days back to normal">
+            <ArrowCounterClockwise size={20} aria-hidden="true" />
+          </button>
+        )}
         {/* Range and zoom are one group: how much of the calendar you see. */}
         {!phone && (
           <div className="flex items-center gap-2">
