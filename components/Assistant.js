@@ -161,7 +161,7 @@ export default function Assistant() {
         ))}
         {busy && (
           <p role="status" className="flex w-fit items-center gap-2 rounded-lg bg-surface-2 px-4 py-3 text-[0.9375rem]">
-            <Sparkle size={16} weight="fill" aria-hidden="true" className="shrink-0 text-muted" />
+            <Sparkle size={16} weight="fill" aria-hidden="true" className="thinking-icon shrink-0 text-muted" />
             <span className="thinking">Thinking…</span>
           </p>
         )}
