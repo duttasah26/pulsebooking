@@ -61,7 +61,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
               isDeleted ? (
                 <StatusBadge deleted>{`Deleted ${fmtDateTime(b.deleted_at)}${b.deleted_by ? ` by ${b.deleted_by}` : ''}`}</StatusBadge>
               ) : (
-                <StatusBadge status={b.status} tickOnPhone />
+                <StatusBadge status={b.status} />
               )
             )}
           </span>
