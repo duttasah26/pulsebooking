@@ -37,7 +37,6 @@
   --ok: #0b6a70;            /* status: confirmed, arriving, checked in. A blue-leaning teal (5.4:1 on its tint), so it never reads as the button green (--accent), which means do this / chosen */
   --ok-soft: #dfeff0;
   --ok-text: #0b6a70;       /* 5.4:1 on white */
-  --ok-on-white: #0b6a70;   /* the Confirmed tick sits on a white circle in both themes (5.9:1 on white), so this one is not overridden in dark */
   --accent-press: #0f4733;
   --chrome: #ebe9e3;        /* the track of a segmented control */
   --chrome-line: #e3e1d9;

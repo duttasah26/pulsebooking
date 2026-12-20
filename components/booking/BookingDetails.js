@@ -91,7 +91,7 @@ export default function BookingDetails({
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
           <h3 className="t-title flex min-w-0 items-center gap-1 break-words">
             {b.name}
-            {b.status === 'confirmed' && <span className="inline-grid size-6 shrink-0 place-items-center rounded-full bg-white text-[var(--ok-on-white)] ring-1 ring-line"><Check size={14} weight="bold" aria-label="Confirmed" /></span>}
+            {b.status === 'confirmed' && <span className="inline-grid size-6 shrink-0 place-items-center rounded-full bg-accent text-accent-ink"><Check size={14} weight="bold" aria-label="Confirmed" /></span>}
           </h3>
           {b.status !== 'confirmed' && <StatusBadge status={b.status} />}
         </div>
