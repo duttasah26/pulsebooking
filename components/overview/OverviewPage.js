@@ -108,7 +108,7 @@ function ChartSkeleton() {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="w-full max-w-xl overflow-visible lg:h-full lg:max-w-none">
       {[0, 0.25, 0.5, 0.75, 1].map((f) => <line key={f} x1={L} x2={W - R} y1={y(f)} y2={y(f)} stroke="var(--grid-line)" strokeWidth="1" strokeDasharray={f ? '3 4' : undefined} />)}
-      <g>
+      <g className="skeleton-svg">
         {SKELETON_BARS.map((f, i) => <rect key={i} x={L + slot * i + slot / 2 - 14} y={y(f)} width="28" height={y(0) - y(f)} rx="2" style={{ fill: 'var(--surface-3)', animationDelay: `${i * 90}ms` }} />)}
       </g>
     </svg>
