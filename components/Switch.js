@@ -1,4 +1,5 @@
 import { Check, X } from '@phosphor-icons/react';
+import { tick } from '../lib/haptics';
 
 // The one on or off switch, used everywhere. It is the control only (put it inside a <label> with its words) and a real checkbox
 // underneath, so keyboard, screen readers and forms work as usual. Material Design 3 shape: a round track, a small handle when off
@@ -10,7 +11,7 @@ export default function Switch({ checked, onChange, size = 'md', icons = false, 
   const iconSize = small ? 10 : 14;
   return (
     <span className={`sw ${small ? 'sw-sm' : ''} relative inline-flex shrink-0 ${small ? 'min-h-tap items-center' : 'min-h-12 min-w-12 items-center justify-center'}`}>
-      <input type="checkbox" role="switch" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange?.(e.target.checked)} {...rest} />
+      <input type="checkbox" role="switch" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => { tick(); onChange?.(e.target.checked); }} {...rest} />
       <span aria-hidden="true" className="sw-track">
         <span className="sw-handle">
           {icons && (

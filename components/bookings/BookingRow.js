@@ -48,7 +48,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
       <button
         type="button"
         disabled={isDeleted}
-        onClick={() => onOpen(b, members)}
+        onClick={(e) => onOpen(b, members, e.currentTarget)}
         className={`flex min-w-0 flex-1 items-center gap-3 pl-4 text-left ${chevron ? 'pr-0' : 'pr-4'} ${minimal ? 'min-h-14 py-3' : `md:pl-6 ${chevron ? '' : 'md:pr-6'} ${roomy ? 'min-h-[4.5rem] py-3' : 'min-h-11 py-1'}`} ${finished ? 'text-ink/75' : ''}`}
       >
         <span aria-hidden="true" className={`shrink-0 rounded-md ${minimal ? 'size-3.5' : 'size-4'}`} style={{ backgroundColor: colorFor(b, settings).bg, boxShadow: `inset 0 0 0 1.5px ${colorFor(b, settings).border}` }} />

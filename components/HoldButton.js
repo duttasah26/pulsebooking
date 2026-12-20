@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from './Toast';
+import { success } from '../lib/haptics';
 
 /*
   A button you must press and HOLD to use (for deleting). While it is held, a red fill grows across it; letting go
@@ -32,6 +33,7 @@ export default function HoldButton({ onConfirm, duration = 700, className = '', 
       setPhase('done');
       try {
         await onConfirm();
+        success();
       } finally {
         if (alive.current) setTimeout(() => alive.current && setPhase('idle'), 500); // still here: let go of the fill
       }

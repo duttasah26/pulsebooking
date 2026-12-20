@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./interactions.css";
 
 /*
   Pulse Rooms: the front desk register.
@@ -90,7 +91,6 @@
   --hold-press: #e7d085;
   /* One motion set. Durations: quick (colour, hover), base (fades, small moves), slow (sheets, panels). Ease out for
      arrivals, ease in for exits. */
-  --skeleton-glint: rgb(255 255 255 / 0.6);
   --dur-quick: 120ms;
   --dur-base: 200ms;
   --dur-slow: 280ms;
@@ -104,7 +104,6 @@
    held back (lower tint, a calmer green) so nothing glows; floating things get a hairline and a deeper shadow so they still read. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --skeleton-glint: rgb(255 255 255 / 0.06);
   --canvas: #0b0a09;
   --surface: #171513;
   --surface-2: #211e1b;
@@ -302,6 +301,8 @@
   --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-text), ui-sans-serif, system-ui, sans-serif; /* one typeface everywhere; figures are only set to line up in columns */
   /* One corner everywhere; rounded-md is the same corner, for small things inside a control. */
+  /* Nested corners: inner radius = outer radius - padding between them, floor 0. rounded-xl (12) with p-2 (8) -> inner 4 (rounded-sm);
+     rounded-xl (12) with p-1 (4) -> inner 8 would be off-token, use rounded-md (6). rounded-2xl (16) with p-3 (12) -> 4. */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 6px;
@@ -692,50 +693,6 @@ body {
   100% { transform: none; }
 }
 .animate-boing { animation: boing 360ms cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-/* A card that leans toward the pointer and catches the light (see ShineCard). Two layers on top of the card, both drawn only while it is hovered:
-   a soft white glare under the pointer, and a faint foil whose colours move with the pointer. */
-.shine-card {
-  position: relative;
-  transform: perspective(900px) translateY(0) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  /* Letting go eases back slowly; the colours of a chosen card glide instead of snapping. */
-  transition: transform 420ms var(--ease-out), background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
-}
-.shine-card[data-hover] {
-  transform: perspective(900px) translateY(-2px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  /* While the pointer is on it the lean follows closely (a long lag made it feel sluggish). */
-  transition: transform 110ms ease-out, background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
-  will-change: transform;
-}
-.shine-card::before, .shine-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 220ms var(--ease-out);
-}
-/* The glare: light on the surface right where the pointer is. */
-.shine-card::before {
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.5), transparent 52%);
-  mix-blend-mode: soft-light;
-}
-/* The foil: bands of colour whose phase follows the pointer, kept faint so the card stays readable. */
-.shine-card::after {
-  background: linear-gradient(115deg, transparent 20%, rgb(255 120 170 / 0.5), rgb(255 210 110 / 0.5), rgb(120 230 170 / 0.5), rgb(110 170 255 / 0.5), transparent 80%);
-  background-size: 260% 260%;
-  background-position: var(--mx, 50%) var(--my, 50%);
-  mix-blend-mode: soft-light;
-}
-.shine-card[data-hover]::before { opacity: 1; }
-.shine-card[data-hover]::after { opacity: 0.6; }
-:root[data-theme="dark"] .shine-card::before { background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.2), transparent 52%); mix-blend-mode: screen; }
-:root[data-theme="dark"] .shine-card::after { mix-blend-mode: screen; }
-:root[data-theme="dark"] .shine-card[data-hover]::after { opacity: 0.22; }
-@media (prefers-reduced-motion: reduce) {
-  .shine-card, .shine-card[data-hover] { transform: none; transition: background-color var(--dur-base), border-color var(--dur-base), box-shadow var(--dur-base); }
-}
-
 /* The sign-in page: the card and what is in it rise into focus one after another (--i). */
 @keyframes login-rise {
   from { opacity: 0; transform: translateY(0.75rem); filter: blur(4px); }
@@ -783,11 +740,6 @@ main > canvas { animation: bg-in 1200ms var(--ease-out) backwards; }
   .animate-sheet { animation-name: sheet-up; } /* a phone held sideways still gets the bottom sheet */
 }
 .animate-fade { animation: fade-in var(--dur-base) var(--ease-out); }
-/* Picked bookings: dashes that march round the bar. */
-@keyframes march {
-  to { stroke-dashoffset: -22; }
-}
-.animate-march { animation: none; }
 /* A soft green wash that fades away once, to say "look here": used on the instruction line when the tool changes. */
 @keyframes nudge {
   0%, 25% { background-color: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -852,24 +804,8 @@ main > canvas { animation: bg-in 1200ms var(--ease-out) backwards; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1ms; }
 }
 
-/* The assistant's "Thinking…": the words are lit by a band of light that travels across them, and the spark beside them breathes. */
-@keyframes thinking-sweep {
-  from { background-position: 130% 0; }
-  to { background-position: -30% 0; }
-}
-.thinking {
-  color: var(--muted);
-  background: linear-gradient(100deg, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%) 130% 0 / 260% 100% no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: thinking-sweep 1600ms linear infinite;
-}
-.thinking-icon { animation: skeleton-breathe 1600ms ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .thinking { animation: none; background: none; -webkit-text-fill-color: currentColor; }
-  .thinking-icon { animation: none; }
-}
+/* The assistant's "Thinking…": flat muted text beside a static icon. */
+.thinking { color: var(--muted); }
 
 /* A menu or calendar that drops from its button: it fades in and settles a few pixels down, growing from the button's edge. */
 @keyframes popover-in {
@@ -924,55 +860,27 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
 .animate-dock-in { animation: dock-in var(--dur-slow) var(--ease-out); }
 .animate-dock-out { animation: dock-out var(--dur-base) var(--ease-in) forwards; }
 
-/* The clock's colon blinks once a second, like a digital clock; with reduced motion it simply stays on. */
-@keyframes clock-colon {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0.25; }
-}
-.clock-colon { animation: clock-colon 1s steps(1, end) infinite; }
-
-/* Loading placeholders: a slow light sweep instead of a blink, so the wait reads as calm. */
-@keyframes skeleton-sweep {
-  to { transform: translateX(100%); }
-}
+/* Loading placeholders: flat, static blocks of the surface colour. */
 .skeleton {
   position: relative;
   overflow: hidden;
   background-color: var(--surface-2);
 }
-/* A soft band of light that travels across every placeholder (transform only, so it stays smooth). It takes the placeholder's own
-   animation-delay, so a column of them ripples instead of flashing together. */
-.skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, var(--skeleton-glint), transparent);
-  transform: translateX(-100%);
-  animation: skeleton-sweep 1500ms ease-in-out infinite;
-  animation-delay: inherit;
-}
-/* The same breathing for placeholders drawn in SVG (where the sweep of light cannot be a pseudo-element). */
-@keyframes skeleton-breathe { 50% { opacity: 0.45; } }
-.skeleton-svg rect { animation: skeleton-breathe 1500ms ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .skeleton-svg rect { animation: none; } }
 /* Skeleton hands over to the real calendar with a fade, not a jump. */
 .animate-settle { animation: fade-in var(--dur-slow) var(--ease-out); }
 
 /* Reduced motion: nothing slides or scales, but fades and colour changes stay, so an opening sheet or a pressed button
    still shows what happened. */
 @media (prefers-reduced-motion: reduce) {
-  .clock-colon { animation: none; }
   .animate-sheet-out { animation-name: fade-out; }
   .animate-dock-in { animation-name: fade-in; }
   .animate-dock-out { animation-name: fade-out; }
-  .skeleton::after { animation: none; display: none; }
   .animate-sheet { animation-name: fade-in; }
   .animate-pop, .animate-bar-in { animation-duration: 120ms; }
   .animate-step, details[open] > .details-body { animation-name: fade-in; }
   .animate-tick, .animate-chip { animation: none; }
   .animate-shake { animation-name: fade-in; }
   .btn:active { transform: none; }
-  .animate-march { animation: none; }
   .animate-nudge { animation-duration: 1800ms; } /* a colour wash only, no movement, so it stays */
   .active\:scale-95:active, .active\:scale-90:active, .active\:scale-\[0\.98\]:active, .active\:translate-y-px:active { transform: none; }
   .btn:hover { translate: none; } /* reduced motion: the hover keeps its colour and shadow, but nothing moves */
