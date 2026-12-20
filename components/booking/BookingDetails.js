@@ -34,8 +34,8 @@ function Moment({ icon: Icon, tone, label, date, time, fallback }) {
 function Line({ icon: Icon, children, className = '', title, onEdit, editLabel, disabled }) {
   return (
     <li title={title} className={`flex min-h-11 items-start gap-2 ${className}`}>
-      <Icon size={16} aria-hidden="true" className="mt-3.5 shrink-0 text-muted dark:text-ink/70" />
-      <span className="min-w-0 flex-1 break-words py-2.5">{children}</span>
+      <Icon size={16} aria-hidden="true" className="mt-4 shrink-0 text-muted dark:text-ink/70" />
+      <span className="min-w-0 flex-1 break-words py-3">{children}</span>
       {onEdit && <PencilButton label={editLabel} onClick={onEdit} disabled={disabled} className="-mr-2" />}
     </li>
   );
@@ -103,7 +103,7 @@ export default function BookingDetails({
         ) : (
           <>
             <div className="mt-2 flex items-start gap-x-2">
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-2.5">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-3">
                 <h3 className="t-title flex min-w-0 items-center gap-1 break-words">
                   {b.name}
                   {b.status === 'confirmed' && <Check size={20} weight="bold" aria-label="Confirmed" className="shrink-0 text-accent" />}
@@ -149,10 +149,10 @@ export default function BookingDetails({
             <div className="pt-2"><NoteEditor fe={fe} b={b} /></div>
           ) : (
             <div className="flex min-h-11 items-start gap-2">
-              <Note size={16} aria-hidden="true" className="mt-3.5 shrink-0 text-muted dark:text-ink/70" />
+              <Note size={16} aria-hidden="true" className="mt-4 shrink-0 text-muted dark:text-ink/70" />
               <button
                 type="button"
-                className="min-w-0 flex-1 py-2.5 text-left text-base disabled:cursor-default"
+                className="min-w-0 flex-1 py-3 text-left text-base disabled:cursor-default"
                 onClick={() => fe.openField('note')}
                 disabled={locked}
                 aria-label={b.notes?.trim() ? 'Edit note' : 'Add note'}
