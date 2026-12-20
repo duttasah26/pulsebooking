@@ -43,7 +43,7 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
       <div>
         <FieldLabel icon={User} as="span" hidden>Guest</FieldLabel>
         <div
-          className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4"
+          className="flex items-center gap-3 rounded-lg bg-surface p-4"
           style={(tone ?? resolveColor(selected.color)) ? { backgroundColor: (tone ?? resolveColor(selected.color)).soft ?? (tone ?? resolveColor(selected.color)).bg, borderColor: (tone ?? resolveColor(selected.color)).border } : undefined}
         >
           
@@ -118,7 +118,7 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
       {debounced.length >= 2 && (
         <div className="mt-2 space-y-2">
           {(matches.length > 0 || search.loading) && (
-            <ul className="max-h-72 divide-y divide-line overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface">
+            <ul className="max-h-72 divide-y divide-line overflow-y-auto overscroll-contain border-y border-line bg-surface">
               {matches.map((g) => (
                 <li key={g.id}>
                   <button type="button" className="flex min-h-14 w-full flex-col items-start justify-center px-4 py-3 text-left hover:bg-surface-2" onClick={() => setSelected(g)}>

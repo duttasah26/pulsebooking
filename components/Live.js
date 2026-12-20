@@ -42,7 +42,7 @@ const KINDS = {
 export function NotificationIcon({ kind }) {
   const [Icon, tone] = KINDS[kind] ?? KINDS['updated a booking'];
   return (
-    <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`}>
+    <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-sm ${tone}`}>
       <Icon size={20} weight="bold" />
     </span>
   );

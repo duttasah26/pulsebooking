@@ -27,7 +27,7 @@ function watchSize(el, onSize) {
 function MarchingDashes({ color }) {
   return (
     <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full overflow-visible">
-      <rect x="1" y="1" rx="7" style={{ width: 'calc(100% - 2px)', height: 'calc(100% - 2px)' }} fill="none" stroke={color} strokeWidth="2" strokeDasharray="6 5" className="animate-march" />
+      <rect x="1" y="1" rx="7" style={{ width: 'calc(100% - 2px)', height: 'calc(100% - 2px)' }} fill="none" stroke={color} strokeWidth="2" strokeDasharray="6 5" />
     </svg>
   );
 }

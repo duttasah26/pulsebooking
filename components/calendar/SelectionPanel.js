@@ -68,7 +68,7 @@ export default function SelectionPanel({
 
           <section aria-labelledby="sel-do" className="space-y-3">
             <h3 id="sel-do" className="t-headline">What would you like to do?</h3>
-            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+            <ul className="divide-y divide-line border-y border-line">
               {JOBS.map(({ key, icon: Icon, title, hint }) => (
                 <li key={key}>
                   <button
@@ -100,7 +100,7 @@ export default function SelectionPanel({
                     <button
                       type="button"
                       onClick={() => onOpen(b)}
-                      className={`block w-full rounded-lg border p-4 pr-16 text-left ${b.status === 'on_hold' ? 'border-2 border-dashed' : ''}`}
+                      className={`block w-full rounded-lg p-4 pr-16 text-left ${b.status === 'on_hold' ? 'border-2 border-dashed' : ''}`}
                       style={{ backgroundColor: c.bg, borderColor: c.border }}
                     >
                       <span className="flex items-start justify-between gap-2">

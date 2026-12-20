@@ -64,7 +64,7 @@ function BarKey() {
         const c = colorFor({ status }, settings);
         const hold = status === 'on_hold';
         return (
-          <li key={status} className="flex items-center gap-4 rounded-lg border border-line bg-surface p-3">
+          <li key={status} className="flex items-center gap-4 py-3">
             <span
               className={`flex h-9 w-24 shrink-0 items-center gap-1 rounded-lg border px-2 text-sm font-semibold ${hold ? 'border-dashed' : ''} ${status === 'checked_out' ? 'opacity-60' : ''}`}
               style={{ backgroundColor: c.bg, borderColor: c.border, ...(hold ? { backgroundImage: HOLD_HATCH } : {}), ...(status === 'checked_out' ? { backgroundImage: 'repeating-linear-gradient(45deg, transparent 0 6px, rgb(var(--ink-rgb) / 0.16) 6px 7px)' } : {}) }}
@@ -96,7 +96,7 @@ function ToolKey() {
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {TOOLS.map(({ icon: Icon, name, says, tone, on }) => (
-        <li key={name} className="flex items-center gap-4 rounded-lg border border-line bg-surface p-3">
+        <li key={name} className="flex items-center gap-4 py-3">
           <span className={`grid size-12 shrink-0 place-items-center rounded-lg border-2 ${on}`} aria-hidden="true">
             <Icon size={24} weight="fill" className={tone} />
           </span>
@@ -112,7 +112,7 @@ function Recipe({ icon: Icon, title, steps, note, open = false }) {
   return (
     <details open={open} name="recipe" className="group rounded-lg border border-line bg-surface">
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 px-4 py-3 [&::-webkit-details-marker]:hidden">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-2"><Icon size={22} weight="bold" aria-hidden="true" /></span>
+        <span className="grid size-10 shrink-0 place-items-center bg-surface-2"><Icon size={22} weight="bold" aria-hidden="true" /></span>
         <span className="min-w-0 flex-1 text-base font-semibold leading-snug">{title}</span>
         <CaretDown size={20} aria-hidden="true" className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" />
       </summary>
@@ -120,12 +120,12 @@ function Recipe({ icon: Icon, title, steps, note, open = false }) {
         <ol className="space-y-4">
           {steps.map((step, i) => (
             <li key={i} className="flex gap-4">
-              <span className="grid size-7 shrink-0 place-items-center rounded-md bg-bar font-mono text-sm font-semibold text-on-ink" aria-hidden="true">{i + 1}</span>
+              <span className="grid size-7 shrink-0 place-items-center bg-bar font-mono text-sm font-semibold text-on-ink" aria-hidden="true">{i + 1}</span>
               <p className="min-w-0 pt-0.5 text-base leading-loose"><span className="sr-only">Step {i + 1}: </span>{step}</p>
             </li>
           ))}
         </ol>
-        {note && <p className="rounded-lg bg-surface-2 px-4 py-3 text-base leading-relaxed text-muted">{note}</p>}
+        {note && <p className="bg-surface-2 px-4 py-3 text-base leading-relaxed text-muted">{note}</p>}
       </div>
     </details>
   );

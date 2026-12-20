@@ -37,7 +37,7 @@ export default function PickGuestSheet({ id, onPick, onClose }) {
       <div className="space-y-4 pb-4">
         <p className="text-base leading-relaxed">Choose the other guest. The next screen shows both side by side and asks before anything changes.</p>
         {same.length > 0 && (
-          <section aria-label="Looks like the same person" className="overflow-hidden rounded-lg border border-ink/30 bg-surface">
+          <section aria-label="Looks like the same person" className="border-y border-line">
             <h3 className="t-headline px-4 pt-3">Looks like the same person</h3>
             <ul className="divide-y divide-line">{same.map((g) => <Option key={g.id} g={g} onPick={onPick} />)}</ul>
           </section>
@@ -45,9 +45,9 @@ export default function PickGuestSheet({ id, onPick, onClose }) {
         <SearchBox value={q} onChange={setQ} label="Search for the other guest" placeholder="Search by name or initials (ZB), phone, email…" />
         {search && (
           results.length === 0 && !found.loading ? (
-            <p className="rounded-lg border border-line p-4 text-center text-muted">No other guest matches “{search}”.</p>
+            <p className="border-y border-line p-4 text-center text-muted">No other guest matches “{search}”.</p>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{results.map((g) => <Option key={g.id} g={g} onPick={onPick} />)}</ul>
+            <ul className="divide-y divide-line border-y border-line">{results.map((g) => <Option key={g.id} g={g} onPick={onPick} />)}</ul>
           )
         )}
       </div>

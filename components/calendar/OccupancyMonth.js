@@ -159,7 +159,7 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
                 style={{ '--i': i, ...(counts[i] > 0 && total > 0 ? { backgroundColor: `color-mix(in srgb, var(--accent) ${Math.round((counts[i] / total) * 70)}%, transparent)` } : null) }} // the fuller the day, the deeper the tint, so a busy day stands out at a glance
                 onClick={() => onPickDay(d)}
                 aria-label={`${fmtDayMonth(d)}: ${counts[i]} of ${total} rooms taken, ${Math.max(0, total - counts[i])} free`}
-                className={`cell cell-in @container flex min-h-0 flex-col items-start justify-between gap-0.5 overflow-hidden rounded-lg border text-left ${tight ? 'p-1' : 'p-2'} ${isWeekend(d) ? 'bg-surface-2/60' : ''} ${d < todayStr ? 'opacity-70' : ''} ${isToday ? 'border-2 border-accent' : 'border-transparent hover:border-line'}`}
+                className={`cell cell-in @container flex min-h-0 flex-col items-start justify-between gap-0.5 overflow-hidden text-left ${tight ? 'p-1' : 'p-2'} ${isWeekend(d) ? 'bg-surface-2/60' : ''} ${d < todayStr ? 'opacity-70' : ''} ${isToday ? 'ring-2 ring-inset ring-accent' : 'hover:ring-1 hover:ring-inset hover:ring-line'}`}
               >
                 <span className="flex w-full items-baseline gap-2">
                   <span className={`font-mono leading-none ${tight ? 'text-sm' : 'text-base sm:text-lg'} ${isToday ? 'font-semibold text-accent-text' : 'font-semibold'}`}>{dayOfMonth(d)}</span>

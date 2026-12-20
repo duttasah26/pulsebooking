@@ -6,7 +6,7 @@
 //   avatar: a row starts with a round initials badge (guests) instead of a small status circle (bookings)
 //   gridClass: the page's own grid (with the filter panel's column when it is docked)    dock / dockHeight: draw the filter panel's place
 function Block({ className = '', i = 0, style }) {
-  return <div aria-hidden="true" className={`skeleton ${className}`} style={{ animationDelay: `${i * 90}ms`, ...style }} />;
+  return <div aria-hidden="true" className={`skeleton ${className}`} style={style} />;
 }
 
 // One row of the list: the same 77px as a booking or guest row, with the shapes of what is in it.

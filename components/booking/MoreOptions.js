@@ -10,8 +10,8 @@ import { CHANNELS, RATE_PLANS } from './bookingOptions';
 // hideColor: the colour is chosen elsewhere (step 1 of a new booking).
 export default function MoreOptions({ f, defaultOpen = false, hideParty = false, hideStatus = false, hideColor = false }) {
   return (
-    <details className="group card p-0" open={defaultOpen || undefined}>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-2 transition-colors hover:bg-surface-2">
+    <details className="group border-y border-line" open={defaultOpen || undefined}>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 transition-colors hover:bg-surface-2">
         <span className="text-[1.0625rem] font-semibold">More options</span>
         {/* What is set now, so the card need not be opened to know: how they booked, the meal plan, and whether there is a note. */}
         <span className="ml-auto min-w-0 truncate text-[0.9375rem] text-muted group-open:hidden">{[f.channel, f.ratePlan, f.notes.trim() && 'note'].filter(Boolean).join(', ')}</span>

@@ -39,7 +39,7 @@ export function Moment({ icon: Icon, tone, label, id, date, onDate, min, time, o
 
 // Two Moments side by side in one bordered block.
 export function MomentPair({ children }) {
-  return <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">{children}</div>;
+  return <div className="grid grid-cols-2 gap-px bg-line">{children}</div>;
 }
 
 // A number with big minus and plus buttons (adults, children): no typing needed. The number ticks when it changes.

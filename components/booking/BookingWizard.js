@@ -41,14 +41,14 @@ function StayLine({ room, checkIn, checkOut, inTime, outTime, defaultOpen = fals
   // A new booking starts with no days chosen: say so instead of trying to write a date that is not there.
   if (!checkIn || !checkOut) {
     return (
-      <li className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-surface px-3 py-3 text-base">
+      <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-3 text-base">
         {chip}
         <span className="text-muted">No days chosen yet</span>
       </li>
     );
   }
   return (
-    <li className="rounded-lg border border-line bg-surface text-base">
+    <li className="text-base">
       <details className="group" open={defaultOpen}>
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
           {chip}
@@ -445,7 +445,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
           </div>
 
           <div>
-            <ul className="space-y-2">
+            <ul className="divide-y divide-line">
               {allIds.map((id) => rooms.find((r) => r.id === id)?.number).filter(Boolean).sort().map((number) => {
                 const own = f.extraStays.find((x) => x.roomIds[0] === rooms.find((r) => r.number === number)?.id);
                 return (

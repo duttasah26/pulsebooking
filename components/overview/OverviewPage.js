@@ -92,7 +92,7 @@ function Figure({ title, value, name, pop, notes, active, onPick, measure, onMea
 
 function Tile({ label, value, tone = 'bg-surface-2', text = 'text-ink', big = false, loading = false }) {
   return (
-    <div className={`flex flex-col items-center justify-center rounded-xl px-2 text-center ${big ? 'min-h-28' : 'min-h-24'} lg:min-h-0 ${loading ? 'bg-surface-2' : tone}`}>
+    <div className={`flex flex-col items-center justify-center px-2 text-center ${big ? 'min-h-28' : 'min-h-24'} lg:min-h-0 ${loading ? 'bg-surface-2' : tone}`}>
       <p className={`font-mono font-medium leading-none ${big ? 'text-4xl' : 'text-3xl'} ${text}`}>{loading ? <Sk className={big ? 'h-9 w-[3ch]' : 'h-7 w-[2ch]'} /> : value}</p>
       <p className={`mt-2 leading-tight ${big ? `text-[0.9375rem] font-semibold ${text}` : 'text-sm text-muted'}`}>{loading ? <Sk className={`h-3.5 ${big ? 'w-16' : 'w-20'}`} /> : label}</p>
     </div>
@@ -108,7 +108,7 @@ function ChartSkeleton() {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="w-full max-w-xl overflow-visible lg:h-full lg:max-w-none">
       {[0, 0.25, 0.5, 0.75, 1].map((f) => <line key={f} x1={L} x2={W - R} y1={y(f)} y2={y(f)} stroke="var(--grid-line)" strokeWidth="1" strokeDasharray={f ? '3 4' : undefined} />)}
-      <g className="skeleton-svg">
+      <g>
         {SKELETON_BARS.map((f, i) => <rect key={i} x={L + slot * i + slot / 2 - 14} y={y(f)} width="28" height={y(0) - y(f)} rx="2" style={{ fill: 'var(--surface-3)', animationDelay: `${i * 90}ms` }} />)}
       </g>
     </svg>

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { api } from '../../lib/useApi';
+import { success } from '../../lib/haptics';
 import { NeedGuestError, confirmHolds, reholdAll } from '../../lib/holds';
 import { addDays, diffDays, fmtShort } from '../../lib/dates';
 import { backFor, bodyFor, localPatch, newDates } from '../../lib/bulkEdit';
@@ -149,6 +150,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
       };
       history.push(entry);
       toast({ message: targets.length > 1 ? `${targets.length} rooms confirmed` : 'Hold confirmed', actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+      success();
     } catch (err) {
       patchLocal(ids, null);
       if (err instanceof NeedGuestError) {
@@ -371,6 +373,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
     history.push(entry);
     // Phones too: the hold is placed, with Undo. Tap it any time to see it, add a name or confirm it.
     toast({ message, actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+    success();
 
     try {
       const created = await api('/api/bookings', { method: 'POST', body });
