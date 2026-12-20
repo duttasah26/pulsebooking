@@ -34,9 +34,9 @@
   --accent-soft: #e6f0ea;
   --accent-text: #1d6b50;   /* 6.4:1 on white, 5.7:1 on the canvas */
   --accent-hover: #155a43;  /* the green button when pointed at, and when pressed */
-  --ok: #117a68;            /* status: confirmed, arriving, checked in. A teal-leaning green, so it never reads as the button green (--accent), which means do this / chosen */
-  --ok-soft: #e1f2ee;
-  --ok-text: #117a68;       /* 5.4:1 on white */
+  --ok: #0b6a70;            /* status: confirmed, arriving, checked in. A blue-leaning teal (5.4:1 on its tint), so it never reads as the button green (--accent), which means do this / chosen */
+  --ok-soft: #dfeff0;
+  --ok-text: #0b6a70;       /* 5.4:1 on white */
   --accent-press: #0f4733;
   --chrome: #ebe9e3;        /* the track of a segmented control */
   --chrome-line: #e3e1d9;
@@ -117,9 +117,9 @@
   --accent-soft: rgb(82 190 140 / 0.17);
   --accent-text: #6ccaa2;
   --accent-hover: #227456;  /* white on it 5.7:1 */
-  --ok: #3fb8a5;
-  --ok-soft: rgb(70 200 185 / 0.15);
-  --ok-text: #62d3c1;
+  --ok: #4bb8c4;
+  --ok-soft: rgb(75 184 196 / 0.15);
+  --ok-text: #6cc8d2;
   --accent-press: #1f6b50;  /* white on it 6.4:1 */
   --chrome: #211e1b;
   --chrome-line: #2b2723;
@@ -183,7 +183,7 @@
     --grid-line: #aaa599;
     --field-line: #6a6158;     /* 5.7:1 */
     --accent-text: #134f3a;
-    --ok-text: #0b5a4c;
+    --ok-text: #0a5a60;
     --danger: #8a2616;
   }
   :root[data-theme="dark"] {
@@ -193,7 +193,7 @@
     --grid-line: #605a52;
     --field-line: #a89e92;
     --accent-text: #86e0b9;
-    --ok-text: #7fe0cf;
+    --ok-text: #8fe0ea;
     --danger: #ffb3a3;
   }
 }
