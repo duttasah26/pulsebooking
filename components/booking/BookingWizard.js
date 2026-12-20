@@ -335,7 +335,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
           <CompanyPicker value={f.organization} onChange={f.editOrganization} companies={f.companies} />
         </Card>
         <Card icon={Users} title="How many people?">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
             <Stepper icon={Users} label="Adults" value={f.adults} min={1} onChange={f.setAdults} />
             <Stepper icon={Baby} label="Children" value={f.children} onChange={f.setChildren} />
           </div>

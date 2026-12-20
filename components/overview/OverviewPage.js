@@ -75,7 +75,7 @@ function Figure({ title, value, name, pop, notes, active, onPick, measure, onMea
       >
         <span className="flex items-center justify-between">
           <span className="text-[0.9375rem] font-semibold">{loading ? <Sk className="h-4 w-20" /> : title}</span>
-          <span aria-hidden="true" className="size-5" />
+          <span aria-hidden="true" className="h-5 w-9 shrink-0" />
         </span>
         <span className={`mt-3 text-center font-mono text-5xl font-medium leading-none lg:mt-2 lg:text-4xl ${tone}`}>{loading ? <span className="block h-12 lg:h-9"><Sk className="h-[0.8em] w-[1.6ch] align-top" /></span> : value}</span>
         <span className={`mt-2 text-center text-base font-semibold ${tone}`}>{loading ? <Sk className="h-4 w-24" /> : name}</span>

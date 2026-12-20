@@ -170,7 +170,7 @@ export default function BookingDetails({
           onConfirm={remove}
           disabled={removing || b.id < 0}
         >
-          <Trash size={18} aria-hidden="true" /> {b.status === 'on_hold' ? 'Hold to Cancel' : 'Hold to Delete'}
+          <Trash size={18} aria-hidden="true" /> <span><span className="max-[400px]:hidden">Hold to </span>{b.status === 'on_hold' ? 'Cancel' : 'Delete'}</span>
         </HoldButton>
       </div>
     </div>

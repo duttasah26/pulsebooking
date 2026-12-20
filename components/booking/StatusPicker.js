@@ -24,7 +24,7 @@ export default function StatusPicker({ value, onChange, hideLabel = false, only 
               type="button"
               aria-pressed={on}
               onClick={() => onChange(key)}
-              className={`btn justify-start gap-2 px-3 ${key === 'on_hold' ? 'border-dashed' : ''} ${on ? 'font-semibold ring-2 ring-ink ring-offset-2' : ''}`}
+              className={`btn justify-start gap-2 px-2 ${key === 'on_hold' ? 'border-dashed' : ''} ${on ? 'font-semibold ring-2 ring-ink ring-offset-2' : ''}`}
               style={{ backgroundColor: c.bg, borderColor: c.border }}
             >
               <Icon size={18} aria-hidden="true" className="shrink-0" />

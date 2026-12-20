@@ -63,7 +63,7 @@ export default function AccountPanel() {
         </p>
         {name && (
           <HoldButton className="btn btn-block btn-danger" title="Press and hold to sign out" reminder="Hold the button to sign out" onConfirm={signOut}>
-            <SignOut size={22} weight="bold" aria-hidden="true" /> Hold to Sign Out
+            <SignOut size={22} weight="bold" aria-hidden="true" /> <span><span className="max-[400px]:hidden">Hold to </span>Sign Out</span>
           </HoldButton>
         )}
       </section>

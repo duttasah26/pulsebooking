@@ -22,8 +22,8 @@ export default function FoldSection({ id, icon: Icon, title, summary, problem, o
         >
           {Icon && <Icon size={20} aria-hidden="true" className="shrink-0 text-muted dark:text-ink/70" />}
           <span className="shrink-0 text-[1.0625rem] font-semibold leading-6 text-ink">{title}</span>
-          <span className={`flex min-w-0 flex-1 items-center justify-end gap-2 truncate text-right text-base ${problem ? 'font-medium text-danger' : 'text-muted'}`}>
-            {problem || (open ? '' : summary)}
+          <span className={`flex min-w-0 flex-1 items-center justify-end gap-2 overflow-hidden text-base ${problem ? 'font-medium text-danger' : 'text-muted'}`}>
+            <span className="min-w-0 truncate">{problem || (open ? '' : summary)}</span>
           </span>
           <CaretDown size={20} aria-hidden="true" className={`shrink-0 text-muted ${open ? 'rotate-180' : ''}`} />
         </button>
