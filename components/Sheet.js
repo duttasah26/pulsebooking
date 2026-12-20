@@ -33,15 +33,19 @@ async function playGenie(panel, lamp, dir, done) {
   const l = lamp.getBoundingClientRect();
   gsap.set(panel, { transformOrigin: `${l.left + l.width / 2 - p.left}px ${l.top + l.height / 2 - p.top}px`, force3D: true });
   const tl = gsap.timeline({ onComplete: () => { if (dir === 'in') gsap.set(panel, { clearProps: 'transform,opacity,transformOrigin,willChange' }); done?.(); } }); // going in, it stays shrunk and clear until React hides it, so it never flashes back to full size
+  // One continuous motion, not stages: width, height, lean and fade run side by side with their own eases, so nothing stops and restarts.
+  // Height leads and width follows, which is what gives the pinched, pouring shape of a genie.
   if (dir === 'out') {
-    tl.to(panel, { scaleX: 0.62, scaleY: 0.82, skewX: -4, duration: 0.09, ease: 'power1.in' })
-      .to(panel, { scaleX: 0.12, scaleY: 0.32, skewX: -9, opacity: 0.9, duration: 0.08, ease: 'power2.in' })
-      .to(panel, { scaleX: 0.03, scaleY: 0.05, skewX: 0, opacity: 0, duration: 0.05, ease: 'power2.in' });
+    tl.to(panel, { scaleY: 0.05, duration: 0.26, ease: 'power3.in' }, 0)
+      .to(panel, { scaleX: 0.03, duration: 0.22, ease: 'power2.in' }, 0)
+      .to(panel, { skewX: -8, duration: 0.26, ease: 'power1.in' }, 0)
+      .to(panel, { opacity: 0, duration: 0.1, ease: 'none' }, 0.16);
   } else {
-    gsap.set(panel, { scaleX: 0.03, scaleY: 0.05, skewX: 0, opacity: 0 });
-    tl.to(panel, { scaleX: 0.12, scaleY: 0.32, skewX: 9, opacity: 0.9, duration: 0.05, ease: 'power2.out' }, 0.02)
-      .to(panel, { scaleX: 0.62, scaleY: 0.82, skewX: 4, opacity: 1, duration: 0.08, ease: 'power2.out' })
-      .to(panel, { scaleX: 1, scaleY: 1, skewX: 0, duration: 0.12, ease: 'power3.out' });
+    gsap.set(panel, { scaleX: 0.03, scaleY: 0.05, skewX: 9, opacity: 0 });
+    tl.to(panel, { opacity: 1, duration: 0.08, ease: 'none' }, 0.02)
+      .to(panel, { scaleY: 1, duration: 0.3, ease: 'power3.out' }, 0.02)
+      .to(panel, { scaleX: 1, duration: 0.34, ease: 'power2.out' }, 0.02)
+      .to(panel, { skewX: 0, duration: 0.3, ease: 'power2.out' }, 0.02);
   }
 }
 const phoneish = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px)').matches;
