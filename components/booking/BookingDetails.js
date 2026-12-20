@@ -119,6 +119,14 @@ export default function BookingDetails({
         })()}
       </ShineCard>
 
+      {/* The note, right under who and where, in full: it is what the desk most needs to read. Nothing here without a note. */}
+      {b.notes?.trim() && (
+        <section aria-label="Note" className="flex items-start gap-3 rounded-lg border border-line bg-surface-2 p-4">
+          <Note size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted dark:text-ink/70" />
+          <p className="min-w-0 whitespace-pre-wrap text-base [overflow-wrap:anywhere]">{b.notes.trim()}</p>
+        </section>
+      )}
+
       {/* When: the two moments that matter most, large, with the length of the stay inside the same card. */}
       <section aria-label="Dates" className="overflow-hidden rounded-lg border border-line bg-surface">
         <div className="grid grid-cols-2 divide-x divide-line">
@@ -129,7 +137,6 @@ export default function BookingDetails({
       </section>
 
       <ul className="space-y-2 px-1 text-base">
-        {b.notes && <Line icon={Note}>{b.notes}</Line>}
         {b.created_at && (
           <Line icon={Clock}>
             <span title={new Date(b.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}>

@@ -1,5 +1,6 @@
 import { CaretRight, Bed, Buildings, CalendarBlank, Clock, ListBullets, Phone, Tag, TextAa, Users, X, Check, Trash } from '@phosphor-icons/react';
 import StatusBadge from '../StatusBadge';
+import NoteLine from '../NoteLine';
 import HoldButton from '../HoldButton';
 import RoomChips from '../RoomChips';
 import { FoldSection } from '../FilterParts';
@@ -120,6 +121,7 @@ export default function SelectionPanel({
                         {contact && <span className="flex items-center gap-2"><Phone size={15} aria-hidden="true" className="shrink-0 text-muted" />{contact}</span>}
                         {b.organization && <span className="flex items-center gap-2"><Buildings size={15} aria-hidden="true" className="shrink-0 text-muted" />{b.organization}</span>}
                       </span>
+                      <NoteLine tinted className="mt-2">{b.notes}</NoteLine>
                     </button>
                     <button
                       type="button"
