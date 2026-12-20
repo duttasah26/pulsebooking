@@ -20,7 +20,7 @@ export default function BookingSheet({ onClose: closeNow, editing: editingProp, 
 
   return (
     <Sheet
-      title={existing ? props.booking.name : 'New Booking'}
+      title={existing ? (editing && props.booking.name ? `Editing "${props.booking.name}"` : props.booking.name) : 'New Booking'}
       onClose={onClose}
       leaving={leaving}
       locked={!existing}
