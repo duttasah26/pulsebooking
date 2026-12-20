@@ -111,16 +111,16 @@
   --line: #2b2723;
   --ink: #efeae2;
   --muted: #aaa196;        /* 6.5:1 on --surface */
-  --accent: #2b8a66;       /* white on it 5.6:1; calmer than light mode's green so it sits in the dark instead of glowing */
+  --accent: #267a5b;       /* white on it 5.2:1; calmer than light mode's green so it sits in the dark instead of glowing */
   --accent-strong: #7bd6b0; /* green words on a green tint */
   --accent-ink: #ffffff;
   --accent-soft: rgb(82 190 140 / 0.17);
   --accent-text: #6ccaa2;
-  --accent-hover: #35a077;
+  --accent-hover: #227456;  /* white on it 5.7:1 */
   --ok: #3fb8a5;
   --ok-soft: rgb(70 200 185 / 0.15);
   --ok-text: #62d3c1;
-  --accent-press: #2b8a66;
+  --accent-press: #1f6b50;  /* white on it 6.4:1 */
   --chrome: #211e1b;
   --chrome-line: #2b2723;
   --grid-line: #332e29;
