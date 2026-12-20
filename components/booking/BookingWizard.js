@@ -306,7 +306,6 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
   }, 0);
   const totalGuests = (Number(f.adults) || 0) + (Number(f.children) || 0);
   useDockInfo([guestName, `Step ${step + 1} of ${STEPS.length}`].filter(Boolean).join(' · '));
-  const saving = f.busy || f.unconfirmed;
   const confirmLabel = f.isHold ? 'Place Hold' : totalRooms > 1 ? `Confirm ${totalRooms} Rooms` : 'Confirm Booking';
 
   return (
@@ -497,8 +496,8 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
             Next: {STEPS[step + 1]} <ArrowRight className="ico-right" size={18} aria-hidden="true" />
           </button>
         ) : (
-          <button key="confirm" type="submit" className="btn btn-lg btn-primary flex-1" disabled={saving || f.saved}>
-            {f.saved ? <><Check size={22} weight="bold" aria-hidden="true" />Saved</> : saving ? 'Saving…' : <>{f.isHold ? <Clock size={22} weight="fill" aria-hidden="true" /> : <CheckCircle size={22} weight="fill" aria-hidden="true" />}{confirmLabel}</>}
+          <button key="confirm" type="submit" className="btn btn-lg btn-primary flex-1" disabled={f.busy}>
+            {f.busy ? 'Saving…' : <>{f.isHold ? <Clock size={22} weight="fill" aria-hidden="true" /> : <CheckCircle size={22} weight="fill" aria-hidden="true" />}{confirmLabel}</>}
           </button>
         )}
       </div>

@@ -33,7 +33,7 @@ const readDraft = () => {
 /*
   All the state and actions behind the booking form (the form components only draw it).
     create: mode="create", defaults = { roomIds, checkIn, checkOut, color?, guest? }. Several rooms can be booked at once.
-    edit:   mode="edit", booking = a row from /api/bookings. The booking details card edits one field at a time through useFieldEdit, which calls submit(false, undefined, snapshot, true).
+    edit:   mode="edit", booking = a row from /api/bookings.
   isBusy(roomId, date, ignoreBookingId) says whether a room is taken that night, so taken rooms and nights are greyed out.
   onSaved(message?, entry?) refreshes the caller's data; entry ({ label, undo, redo }) is the saved change, for the page's Undo. onDone() runs after a save; onRemoved() after a delete (defaults to onDone).
   group: for a hold made of several rooms, all of its bookings. Saving applies to every room; deleting removes them all.
@@ -189,20 +189,15 @@ export function useBookingForm({
     setOrganization(value);
   };
 
-  // The form's values as they are now. A single-field edit from the details card passes `overrides` (a full snapshot of the booking with
-  // the one changed field), so it saves without going through the form's own state; `quick` skips the saved pause and returns to the caller.
-  const current = () => ({ roomIds, checkIn, checkOut, checkInTime, checkOutTime, status, channel, ratePlan, adults, children, notes, color, organization, label, guestChoice, typedGuest, away, extraStays });
-  const submit = async (asHold, forceStatus, overrides, quick) => {
+  const submit = async (asHold, forceStatus) => {
     setError('');
-    const { roomIds, checkIn, checkOut, checkInTime, checkOutTime, status, channel, ratePlan, adults, children, notes, color, organization, label, guestChoice, typedGuest, away, extraStays } = { ...current(), ...overrides };
-    const nights = checkIn && checkOut ? diffDays(checkIn, checkOut) : 0;
     if (roomIds.length === 0) return setError('Choose at least one room.');
     if (nights < 1) return setError('Check-out must be after check-in.');
     if (away && !(away.from > checkIn && away.to > away.from && away.to < checkOut)) {
       return setError('The break must start after check-in and end before check-out, and the guest must be away at least one night.');
     }
     const finalStatus = forceStatus ?? (asHold ? 'on_hold' : status);
-    if (finalStatus !== 'on_hold' && !guestChoice && !(edit && booking.guest_id)) {
+    if (finalStatus !== 'on_hold' && !guestChoice) {
       return setError('Please add the guest’s name first. A name is enough. To keep the room without a name, press Hold instead.');
     }
 
@@ -303,22 +298,19 @@ export function useBookingForm({
         onSaved(away ? 'Booking created in two parts' : finalStatus === 'on_hold' ? 'Hold placed' : extraBodies.length ? `${made.length} bookings created` : roomIds.length > 1 ? `${roomIds.length} rooms booked` : 'Booking created', entry);
       }
       if (!edit) clearBookingDraft();
-      if (edit && !quick) {
+      if (edit) {
         setSaved(true);
         await new Promise((resolve) => { setTimeout(resolve, 900); });
       }
-      if (quick) setBusy(false);
       onDone();
-      return true;
     } catch (err) {
       setError(err.message);
       setBusy(false);
-      return false;
     }
   };
 
   return {
-    edit, saved, booking, targets, clearError: () => setError(''), unconfirmed, isHold, isHoldEdit, initialGuest, error: error || removeError, busy: busy || removing,
+    edit, saved, booking, targets, unconfirmed, isHold, isHoldEdit, initialGuest, error: error || removeError, busy: busy || removing,
     roomIds, setRoomIds, toggleRoom, roomTaken, nightBusy,
     checkIn, checkOut, nights, setDates: (a, b) => { setCheckIn(a); setCheckOut(b); },
     setAdults: (v) => { adultsTouched.current = true; setAdults(v); },
