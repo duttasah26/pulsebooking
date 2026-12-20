@@ -89,7 +89,7 @@ export default function CalendarToolbar({
       >
         {/* A small phone held sideways, or one under 360px wide, has no width for the arrows beside the New Booking button:
             swiping this row steps the days instead. */}
-        <div role="group" aria-label="Move through the days" className={`flex shrink-0 items-center gap-1 max-md:order-3 ${phone ? 'short:max-[699px]:[&>button:not(:nth-child(2))]:hidden max-[359px]:[&>button:not(:nth-child(2))]:hidden' : ''}`}>
+        <div role="group" aria-label="Move through the days" className={`flex shrink-0 items-center gap-1 ${phone ? 'short:max-[699px]:[&>button:not(:nth-child(2))]:hidden max-[359px]:[&>button:not(:nth-child(2))]:hidden' : ''}`}>
           <button type="button" className="btn btn-icon shrink-0" onClick={() => step(-1)} aria-label="Previous">
             <CaretLeft className="ico-left" size={18} />
           </button>
@@ -98,7 +98,7 @@ export default function CalendarToolbar({
             <CaretRight className="ico-right" size={18} />
           </button>
         </div>
-        <div className="relative shrink-0 max-md:order-4">
+        <div className="relative shrink-0">
           <button
             type="button"
             className={`btn min-w-11 gap-2 px-3 short:px-2 ${rangeOpen ? 'btn-on' : ''}`}
@@ -115,13 +115,13 @@ export default function CalendarToolbar({
           {rangeOpen && <RangePopover date={date} span={span} onShow={show} onClose={() => setRangeOpen(false)} />}
         </div>
         {phone && onNew && (
-          <button type="button" className="btn btn-primary ml-auto shrink-0 max-md:order-2 short:hidden" onClick={onNew} title="New booking">
+          <button type="button" className="btn btn-primary ml-auto shrink-0 short:hidden" onClick={onNew} title="New booking">
             <Plus className="ico-turn" size={20} aria-hidden="true" /> New Booking
           </button>
         )}
-        <div className={`flex min-w-0 flex-1 basis-48 items-center gap-2 max-md:order-1 max-md:basis-0 md:mx-2 short:flex-none short:basis-auto ${phone ? 'short:sr-only' : ''}`}>
+        <div className={`flex min-w-0 flex-1 basis-48 items-center gap-2 max-md:basis-full md:mx-2 short:flex-none short:basis-auto ${phone ? 'short:sr-only' : ''}`}>
           <div className="min-w-0 flex-1">
-            <h1 className="min-w-0 text-[1.375rem] max-md:truncate max-md:text-lg font-bold leading-tight tracking-[-0.015em] @[44rem]:text-[1.75rem] short:max-w-36 short:truncate short:text-base">{bits ? <bits.TitleSwap text={title} dir={stepDir.current} /> : title}</h1>
+            <h1 className="min-w-0 text-[1.375rem] font-bold leading-tight tracking-[-0.015em] @[44rem]:text-[1.75rem] short:max-w-36 short:truncate short:text-base">{bits ? <bits.TitleSwap text={title} dir={stepDir.current} /> : title}</h1>
             {summary && <div className="mt-0.5 md:hidden">{summary}</div>}
           </div>
         </div>
