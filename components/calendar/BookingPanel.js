@@ -104,7 +104,6 @@ export default function BookingPanel({
   if (!panel && !blank) return null;
   const actions = (
     <>
-      {panel && !panel.editing && <EditButton onClick={() => setEditing(true)} disabled={panelBooking.id < 0} />}
       {panel && !panel.editing && <PinButton booking={panelBooking} />}
     </>
   );

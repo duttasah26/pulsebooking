@@ -10,7 +10,6 @@ import StatusBadge from '../StatusBadge';
 import Count from '../Count';
 import { useSettings } from '../SettingsProvider';
 import { useDockInfo } from '../Sheet';
-import RoomChips from '../RoomChips';
 import RoomPicker from './RoomPicker';
 import StatusPicker from './StatusPicker';
 import ColorPicker from './ColorPicker';
@@ -18,8 +17,7 @@ import { Card, Moment, MomentPair, Stepper } from './formParts';
 import MoreOptions from './MoreOptions';
 import { RATE_PLANS } from './bookingOptions';
 import { clearBookingDraft, useBookingForm } from './useBookingForm';
-import { useEditGhost } from './useEditGhost';
-import { colorFor, resolveColor, roomShade, statusColor } from '../../lib/colors';
+import { resolveColor, roomShade, statusColor } from '../../lib/colors';
 import { addDays, diffDays, fmtShort, nightsLabel } from '../../lib/dates';
 
 const STEPS = ['Guest', 'Room', 'Review']; // never "Confirm": only the button that saves says that
@@ -28,7 +26,7 @@ const STEPS = ['Guest', 'Room', 'Review']; // never "Confirm": only the button t
 const ASKS = [
   { title: 'Who is staying?', help: '' },
   { title: 'Which room, and which days?', help: '' },
-  { title: 'Check and confirm', help: '', editTitle: 'Check and save' },
+  { title: 'Check and confirm', help: '' },
 ];
 
 // One room of the booking as a single quiet line: its number and its nights, with a caret that opens the check-in and check-out (dates and
@@ -112,7 +110,7 @@ function StepList({ step, done, onGo }) {
 }
 
 /*
-  A new booking, or (mode="edit") an existing booking or hold with its values filled in, in three steps: 1) the guest, 2) rooms and dates, 3) the rest of the options and a final box with every
+  A new booking in three steps: 1) the guest, 2) rooms and dates, 3) the rest of the options and a final box with every
   detail to check before confirming. Steps can be filled in any order (tap a step at the top, or use Back and Next);
   everything is checked on Confirm, and a step not filled in shows an exclamation mark instead of its number. All three steps stay mounted (hidden when not current), so nothing typed is lost
   when you go back. After a save the wizard starts over (a new key) unless the caller closes it.
@@ -121,7 +119,6 @@ function StepList({ step, done, onGo }) {
 // Clear also throws the saved draft away, or the old guest, rooms and days would come straight back.
 export default function BookingWizard({ onDone, ...props }) {
   const [round, setRound] = useState(0);
-  if (props.mode === 'edit') return <Steps {...props} onDone={onDone} />; // an edit closes after saving: no fresh start
   const restart = () => setRound((n) => n + 1);
   return <Steps key={round} {...props} onClear={() => { clearBookingDraft(); onDone?.(); restart(); }} onDone={() => { onDone?.(); restart(); }} />;
 }
@@ -129,15 +126,12 @@ export default function BookingWizard({ onDone, ...props }) {
 function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
   const f = useBookingForm(rest);
   const { settings } = useSettings();
-  const edit = f.edit;
-  const several = edit && f.targets.length > 1; // rooms booked together: days and times apply to all of them
-  useEditGhost(f, edit ? onPreview : undefined);
   const [step, setStep] = useState(0);
   const [reached, setReached] = useState(0); // furthest step seen: the ghost stays on the calendar once the dates step was reached
 
   const guest = f.guestChoice?.guest ?? f.guestChoice?.newGuest ?? null;
   const takenRoom = f.roomIds.map((id) => rooms.find((r) => r.id === id)).find((r) => r && f.roomTaken(r.id));
-  const guestProblem = !guest && !f.typedGuest.trim() && !(f.isHold && (edit || f.label.trim() || f.organization.trim())) ? 'Please type the guest’s name first (step 1).' : '';
+  const guestProblem = !guest && !f.typedGuest.trim() && !(f.isHold && (f.label.trim() || f.organization.trim())) ? 'Please type the guest’s name first (step 1).' : '';
   const stayProblem =
     f.roomIds.length === 0 ? 'Please tap at least one room (step 2).'
     : !f.checkIn || !f.checkOut ? 'Please pick the check-in day and the check-out day (step 2).'
@@ -210,7 +204,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
   }, [drawn?.n]);
   // Room by room: every room of the booking can have its own days. The calendar edits the room chosen above it.
   const nightsIn = (x) => { const out = []; for (let d = x.checkIn; d < x.checkOut; d = addDays(d, 1)) out.push(d); return out; };
-  const allIds = several ? f.targets.map((t) => t.room_id) : [...new Set([...f.roomIds, ...f.extraStays.map((x) => x.roomIds[0])])];
+  const allIds = [...new Set([...f.roomIds, ...f.extraStays.map((x) => x.roomIds[0])])];
   const [chosenRoom, setChosenRoom] = useState(null);
   const activeId = allIds.includes(chosenRoom) ? chosenRoom : allIds[0];
   // With several rooms, the days and times apply to ALL of them (a group booking) until one room is picked to differ.
@@ -276,7 +270,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
     } else f.setExtraStays((list) => list.filter((x) => x.roomIds[0] !== id));
   };
   const busyFor = (id, from, to) => nightsIn({ checkIn: from, checkOut: to }).some((d) => rest.isBusy?.(id, d));
-  const activeTaken = (id) => (edit ? f.roomTaken(id) : busyFor(id, activeStay.checkIn, activeStay.checkOut));
+  const activeTaken = (id) => busyFor(id, activeStay.checkIn, activeStay.checkOut);
   const roomsOf = (ids) => ids.map((id) => rooms.find((r) => r.id === id)?.number).filter(Boolean).sort().join(', ');
   const extraRooms = f.extraStays.reduce((total, s) => total + s.roomIds.length, 0);
 
@@ -288,7 +282,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
     f.submit(false);
   };
 
-  const tone = edit ? colorFor({ ...f.booking, color: f.color, status: f.status }, settings) : resolveColor(f.color) ?? resolveColor(guest?.color) ?? statusColor(f.status, settings);
+  const tone = resolveColor(f.color) ?? resolveColor(guest?.color) ?? statusColor(f.status, settings);
   const roomNumbers = f.roomIds.map((id) => rooms.find((r) => r.id === id)?.number).filter(Boolean).sort();
   const times = [f.checkInTime && `in ${formatTime(f.checkInTime)}`, f.checkOutTime && `out ${formatTime(f.checkOutTime)}`].filter(Boolean);
   const guestName = guest?.name ?? (f.typedGuest.trim() || null);
@@ -296,7 +290,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
   // Ghost of this booking on the main calendar once the rooms and dates step has been reached.
   const previewKey = `${f.extraStays.map((s) => `${s.roomIds.join('.')}@${s.checkIn}@${s.checkOut}`).join(';')}#${f.roomIds.join(',')}|${f.checkIn}|${f.checkOut}|${f.checkInTime}|${f.checkOutTime}|${tone.border}|${guestName ?? ''}`;
   useEffect(() => {
-    if (!onPreview || edit) return;
+    if (!onPreview) return;
     onPreview(reached >= 1 && f.nights >= 1 ? { stays: [{ roomIds: f.roomIds, checkIn: f.checkIn, checkOut: f.checkOut }, ...f.extraStays], roomIds: f.roomIds, checkIn: f.checkIn, checkOut: f.checkOut, checkInTime: f.checkInTime, checkOutTime: f.checkOutTime, tone, name: guestName } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reached, previewKey]);
@@ -313,8 +307,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
   const totalGuests = (Number(f.adults) || 0) + (Number(f.children) || 0);
   useDockInfo([guestName, `Step ${step + 1} of ${STEPS.length}`].filter(Boolean).join(' · '));
   const saving = f.busy || f.unconfirmed;
-  // Editing: a hold is kept or turned into a booking by the status chosen on the last step; any other booking is saved.
-  const confirmLabel = edit ? (f.isHoldEdit ? (f.isHold ? 'Keep On Hold' : 'Confirm Booking') : 'Save Changes') : f.isHold ? 'Place Hold' : totalRooms > 1 ? `Confirm ${totalRooms} Rooms` : 'Confirm Booking';
+  const confirmLabel = f.isHold ? 'Place Hold' : totalRooms > 1 ? `Confirm ${totalRooms} Rooms` : 'Confirm Booking';
 
   return (
     <form
@@ -328,7 +321,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
       <StepList step={step} done={done} onGo={go} />
 
       <div>
-        <h2 className="t-title">{edit && ASKS[step].editTitle ? ASKS[step].editTitle : ASKS[step].title}</h2>
+        <h2 className="t-title">{ASKS[step].title}</h2>
         {ASKS[step].help && <p className="t-footnote mt-2">{ASKS[step].help}</p>}
       </div>
 
@@ -337,7 +330,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
       {/* Step 1: the guest (and organization). */}
       <div className={`space-y-4 ${step === 0 ? 'animate-step' : 'hidden'}`}>
         <Card icon={User} title="Guest">
-          <GuestPicker initial={f.initialGuest} onChange={f.setGuestChoice} onQuery={f.setTypedGuest} tone={edit ? tone : undefined} />
+          <GuestPicker initial={f.initialGuest} onChange={f.setGuestChoice} onQuery={f.setTypedGuest} />
         </Card>
         <Card icon={Buildings} title="Company or group (optional)">
           <CompanyPicker value={f.organization} onChange={f.editOrganization} companies={f.companies} />
@@ -347,7 +340,6 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
             <Stepper icon={Users} label="Adults" value={f.adults} min={1} onChange={f.setAdults} />
             <Stepper icon={Baby} label="Children" value={f.children} onChange={f.setChildren} />
           </div>
-          {several && <p className="text-base text-muted">The total for all {f.targets.length} rooms, shared out between them.</p>}
         </Card>
         <Card icon={Palette} title="Colour on the calendar (optional)">
           <ColorPicker id="b-color-label" label="Colour" hideLabel color={f.color} onChange={f.setColor} />
@@ -356,15 +348,11 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
 
       {/* Step 2: rooms, dates and times. */}
       <div className={`space-y-4 ${step === 1 ? 'animate-step' : 'hidden'}`}>
-        {several ? (
-          <RoomChips numbers={f.targets.map((t) => t.room_number)} note={<p className="mt-2 text-base text-muted">Changes here apply to all of these rooms.</p>} />
-        ) : (
-          <Card icon={Bed} title={allIds.length > 1 ? `Rooms (${allIds.length} chosen)` : 'Room'}>
-            <RoomPicker rooms={rooms} roomIds={allIds} roomTaken={activeTaken} onToggle={edit ? (id) => f.setRoomIds([id]) : toggleAny} />
-          </Card>
-        )}
+        <Card icon={Bed} title={allIds.length > 1 ? `Rooms (${allIds.length} chosen)` : 'Room'}>
+          <RoomPicker rooms={rooms} roomIds={allIds} roomTaken={activeTaken} onToggle={toggleAny} />
+        </Card>
         <Card icon={CalendarBlank} title="Days">
-          {allIds.length > 1 && !edit && (
+          {allIds.length > 1 && (
             <div role="group" aria-label="Choose the room these days are for" className="space-y-1">
               <p className="text-base font-medium">Days for</p>
               <div className="flex flex-wrap gap-1">
@@ -394,17 +382,17 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
             checkIn={activeStay.checkIn}
             checkOut={activeStay.checkOut}
             onChange={(a, b) => setRoomDates(activeId, a, b)}
-            isBusy={(d) => edit ? Boolean(f.nightBusy(d)) : (forAll ? allIds : [activeId]).some((id) => rest.isBusy?.(id, d))}
+            isBusy={(d) => (forAll ? allIds : [activeId]).some((id) => rest.isBusy?.(id, d))}
           />
         </Card>
         <div>
-          {allIds.length > 1 && !edit && <p className="mb-1 text-base font-medium">{forAll ? 'Times for all rooms' : `Times for Room ${numberOf(activeId)}`}</p>}
+          {allIds.length > 1 && <p className="mb-1 text-base font-medium">{forAll ? 'Times for all rooms' : `Times for Room ${numberOf(activeId)}`}</p>}
           <MomentPair>
             <Moment icon={SignIn} tone="text-ok-text" label="Check-in" id="b-in" time={timeIn} onTime={(v) => setRoomTimes(activeId, { checkInTime: v })} />
             <Moment icon={SignOut} tone="text-danger" label="Check-out" id="b-out" time={timeOut} onTime={(v) => setRoomTimes(activeId, { checkOutTime: v })} />
           </MomentPair>
         </div>
-        {f.nights >= 3 && !edit && (
+        {f.nights >= 3 && (
           <Card icon={Suitcase} title="Going away for a few days?">
             {f.away ? (
               <>
@@ -433,13 +421,11 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
 
       {/* Step 3: the box with everything to check, then the more options. */}
       <div className={`space-y-4 ${step === 2 ? 'animate-step' : 'hidden'}`}>
-        <Card icon={Tag} title={edit ? 'Status' : 'Book it, or only hold the room?'}>
-          <StatusPicker value={f.status} onChange={f.setStatus} hideLabel only={!edit || f.isHoldEdit ? ['confirmed', 'on_hold'] : undefined} />
-          {!edit && (
-            <p className="t-footnote">
-              <strong>Confirmed</strong> is a real booking. <strong>On hold</strong> keeps the room for now, until the guest is sure.
-            </p>
-          )}
+        <Card icon={Tag} title="Book it, or only hold the room?">
+          <StatusPicker value={f.status} onChange={f.setStatus} hideLabel only={['confirmed', 'on_hold']} />
+          <p className="t-footnote">
+            <strong>Confirmed</strong> is a real booking. <strong>On hold</strong> keeps the room for now, until the guest is sure.
+          </p>
         </Card>
         {f.isHold && (
           <div>
