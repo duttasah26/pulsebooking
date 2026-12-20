@@ -31,7 +31,7 @@ async function playGenie(panel, lamp, dir, done) {
   const l = lamp.getBoundingClientRect();
   gsap.killTweensOf(panel);
   gsap.set(panel, { transformOrigin: `${l.left + l.width / 2 - p.left}px ${l.top + l.height / 2 - p.top}px`, force3D: true });
-  const tl = gsap.timeline({ onComplete: () => { gsap.set(panel, { clearProps: 'transform,opacity,transformOrigin,willChange' }); done?.(); } });
+  const tl = gsap.timeline({ onComplete: () => { if (dir === 'in') gsap.set(panel, { clearProps: 'transform,opacity,transformOrigin,willChange' }); done?.(); } }); // going in, it stays shrunk and clear until React hides it, so it never flashes back to full size
   if (dir === 'out') {
     tl.to(panel, { scaleX: 0.62, scaleY: 0.82, skewX: -4, duration: 0.09, ease: 'power1.in' })
       .to(panel, { scaleX: 0.12, scaleY: 0.32, skewX: -9, opacity: 0.9, duration: 0.08, ease: 'power2.in' })
