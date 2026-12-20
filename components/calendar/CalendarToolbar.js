@@ -115,8 +115,8 @@ export default function CalendarToolbar({
           {rangeOpen && <RangePopover date={date} span={span} onShow={show} onClose={() => setRangeOpen(false)} />}
         </div>
         {phone && onNew && (
-          <button type="button" className="btn btn-primary ml-auto shrink-0 short:hidden" onClick={onNew} title="New booking">
-            <Plus className="ico-turn" size={20} aria-hidden="true" /> New Booking
+          <button type="button" className="btn btn-primary btn-icon ml-auto shrink-0 short:hidden" onClick={onNew} aria-label="New booking" title="New booking">
+            <Plus className="ico-turn" size={20} aria-hidden="true" />
           </button>
         )}
         <div className={`flex min-w-0 flex-1 basis-48 items-center gap-2 max-md:basis-full md:mx-2 short:flex-none short:basis-auto ${phone ? 'short:sr-only' : ''}`}>
