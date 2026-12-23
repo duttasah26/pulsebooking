@@ -73,7 +73,7 @@ export function DayLabel({ d, i, isToday, spot = false, onPick }) {
 
 // Room header (month sheet) or room label (timeline): a box in its floor's colour (set in Settings). While a hold is
 // open it is also a button that puts the room on the hold or takes it off: that is how rooms that are not next to each
-// other are picked; a room on the hold shows a dark outline.
+// other are picked; a room on the hold is filled stronger.
 export function RoomHead({ room, r, rows, active, onToggle, onPick, spot = false, compact = false }) {
   const { settings } = useSettings();
   const tone = roomShade(room, settings);
@@ -84,7 +84,7 @@ export function RoomHead({ room, r, rows, active, onToggle, onPick, spot = false
     ...(rows ? { gridRow: r + 2, gridColumn: 1 } : { gridRow: 1, gridColumn: r + 2 }),
     backgroundColor: tone.fill,
     borderColor: tone.edge,
-    ...(active ? { boxShadow: 'inset 0 0 0 2px var(--ink)' } : {}),
+    ...(active ? { backgroundColor: `color-mix(in srgb, ${tone.edge} 40%, ${tone.fill})` } : {}), // the open booking's room, or a room on the hold: a stronger fill, no border
     ...(spot ? { filter: 'brightness(0.9) saturate(1.2)' } : {}), // the clicked cell's room, a touch deeper: a highlight, not a border
   };
   if (!onToggle && onPick) {

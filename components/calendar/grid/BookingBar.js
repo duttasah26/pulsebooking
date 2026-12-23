@@ -21,17 +21,6 @@ function watchSize(el, onSize) {
   };
 }
 
-// A picked booking: its edge itself becomes a dashed line in the bar's own edge colour, the dashes drifting slowly round
-// the bar (no solid border and no black outline while it is picked). The drift
-// stops with reduced motion; the dashes stay.
-function MarchingDashes({ color }) {
-  return (
-    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full overflow-visible">
-      <rect x="1" y="1" rx="7" style={{ width: 'calc(100% - 2px)', height: 'calc(100% - 2px)' }} fill="none" stroke={color} strokeWidth="2" strokeDasharray="6 5" />
-    </svg>
-  );
-}
-
 // One booking drawn over the grid. Colour: the booking's own, else its guest's, else its status (on hold yellow,
 // confirmed green). A hold is hatched with a dashed border and carries its own remove button, so it is a group of two
 // buttons (the second, an X, cancels it); any other booking is a single button. In select mode every bar is one button that ticks it for bulk delete.
@@ -58,6 +47,14 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
     }, 500);
   };
   const pressEnd = () => clearTimeout(press.current.timer);
+  // A click makes the bar squash and spring back (the class is taken off and put on again so every click plays it). Not from the
+  // keyboard (detail 0). What marks a chosen bar is a data attribute, so choosing it never rewrites the classes and cuts the spring off.
+  const boing = (el, e) => {
+    if (!el || !e.detail) return;
+    el.classList.remove('animate-boing');
+    void el.offsetWidth;
+    el.classList.add('animate-boing');
+  };
   const pressProps = {
     onPointerDown: (e) => (movable ? onMoveStart(e, b, 'move') : pressStart(e)),
     onPointerUp: pressEnd,
@@ -71,6 +68,11 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
       }
     },
     onContextMenu: (e) => e.preventDefault(),
+    // A mouse or finger never leaves focus on a bar, so no focus ring appears, not even when a panel closes. The keyboard still does.
+    onMouseDown: (e) => {
+      e.preventDefault();
+      document.activeElement?.blur?.();
+    },
   };
   // The bar's real size, so the details can be fitted to it.
   const rootRef = useRef(null);
@@ -86,7 +88,11 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
   const times = [b.check_in_time && `in ${b.check_in_time}`, b.check_out_time && `out ${b.check_out_time}`].filter(Boolean).join(', ');
   const label = `${b.name}, Room ${b.room_number}, ${fmtShort(b.check_in)} to ${fmtShort(b.check_out)}${times ? `, ${times}` : ''}`;
 
-  const shape = `${faded ? 'opacity-40 ' : ''}[&[data-cut]_svg]:hidden animate-bar-in @container relative z-[1] flex min-w-0 ${rows ? 'items-center' : 'items-start py-1'} gap-1 overflow-clip rounded-lg border text-left ${size.h === 0 || size.h >= 26 ? (large ? 'text-base' : phone ? (rows ? 'text-sm font-semibold' : 'text-[13px] leading-4 font-semibold') : 'text-sm') : size.h >= 14 ? 'text-[13px] leading-[1.25]' : 'text-[11px] leading-none'} font-medium ${finished ? 'text-ink/75 saturate-[0.6]' : 'text-ink'} ${
+  // Open or picked: the bar itself, filled stronger in its own colour (in dark a pale tint of it, with dark words). No outline, no
+  // ring, no change of size. A custom colour can be very dark, so it is strengthened less to keep its name readable.
+  const chosen = active || picked;
+  const custom = c.key?.startsWith('#');
+  const shape = `data-[chosen]:bg-(--chosen) dark:data-[chosen]:bg-(--chosen-dark) dark:data-[chosen]:!text-canvas ${faded ? 'opacity-40 ' : ''}[&[data-cut]_svg]:hidden animate-bar-in @container relative z-[1] flex min-w-0 ${rows ? 'items-center' : 'items-start py-1'} gap-1 overflow-clip rounded-lg border text-left ${size.h === 0 || size.h >= 26 ? (large ? 'text-base' : phone ? (rows ? 'text-sm font-semibold' : 'text-[13px] leading-4 font-semibold') : 'text-sm') : size.h >= 14 ? 'text-[13px] leading-[1.25]' : 'text-[11px] leading-none'} font-medium ${finished ? 'text-ink/75 saturate-[0.6] data-[chosen]:text-ink data-[chosen]:saturate-100' : 'text-ink'} ${
     hold ? 'border-dashed' : ''
   } ${
     g.cutStart ? (rows ? 'rounded-l-none border-l-0' : 'rounded-t-none border-t-0') : ''
@@ -96,11 +102,11 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
     ...placement,
     ...g.margin,
     // A finished stay is clearly faded: its colour washed toward the page, less saturated, its text at 75% (still above 5:1).
-    backgroundColor: finished ? `color-mix(in srgb, ${c.bg} 35%, var(--surface))` : c.bg,
-    borderColor: picked ? 'transparent' : finished ? `color-mix(in srgb, ${c.border} 40%, var(--surface))` : c.border, // a picked bar's edge is the moving dashes
+    ...(chosen
+      ? { '--chosen': `color-mix(in srgb, ${c.border} ${custom ? 20 : 40}%, ${c.bg})`, '--chosen-dark': `color-mix(in srgb, ${c.border} 55%, var(--ink))` }
+      : { backgroundColor: finished ? `color-mix(in srgb, ${c.bg} 35%, var(--surface))` : c.bg }),
+    borderColor: finished && !chosen ? `color-mix(in srgb, ${c.border} 40%, var(--surface))` : c.border,
     boxShadow: '0 0 0 1.5px var(--surface)',
-    outline: active && !picked ? '2px solid var(--ink)' : '2px solid transparent', // stays while its sheet is open, then fades
-    outlineOffset: '1px',
     ...(resizing ? { outline: '3px solid var(--accent)', outlineOffset: '1px' } : {}),
     // A finished stay is also struck through: thin light diagonal lines across it.
     ...(finished ? { backgroundImage: 'repeating-linear-gradient(45deg, transparent 0 6px, rgb(var(--ink-rgb) / 0.16) 6px 7px)' } : {}),
@@ -125,7 +131,6 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
   const tick = b.status === 'confirmed' && <Check size={14} weight="bold" aria-label="Confirmed" className="ml-1 inline-block shrink-0 align-[-2px] text-ok-text" />;
   const content = (
     <>
-      {picked && <MarchingDashes color={c.border} />}
       {pinned && <PushPin size={11} weight="fill" aria-label="Pinned" className="pointer-events-none absolute right-1 top-1 hidden text-ink/60 @min-[56px]:block" />}
       {b.status === 'checked_in' && <SignIn size={14} weight="bold" className="hidden shrink-0 @min-[70px]:block" />}
       {hold && <Clock size={14} className="hidden shrink-0 @min-[70px]:block" />}
@@ -159,15 +164,16 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
       <button
         type="button"
         data-bid={b.id}
+        data-chosen={chosen || undefined}
         data-movable={movable ? '' : undefined}
-        onClick={(e) => (selectMode || e.ctrlKey || e.shiftKey || e.metaKey ? onPick(b) : onOpen(b))}
+        onClick={(e) => { boing(e.currentTarget, e); return selectMode || e.ctrlKey || e.shiftKey || e.metaKey ? onPick(b) : onOpen(b); }}
         onDoubleClick={() => onOpenGroup?.(b)}
         aria-pressed={selectMode ? Boolean(picked) : undefined}
         title={label}
         aria-label={`${label}, ${b.status.replace('_', ' ')}`}
         {...pressProps}
         ref={rootRef}
-        className={`${shape} ${phone && !rows ? '!px-1' : '@min-[70px]:px-2'} px-1 transition-[filter,outline-color] duration-[400ms] active:duration-0 active:brightness-[0.92] hover:brightness-[0.97] ${movable ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
+        className={`${shape} ${phone && !rows ? '!px-1' : '@min-[70px]:px-2'} px-1 transition-[filter,background-color] duration-[400ms] active:duration-0 active:brightness-[0.92] hover:brightness-[0.97] ${movable ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
         style={style}
       >
         {content}
@@ -176,10 +182,10 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
   }
 
   return (
-    <div ref={rootRef} role="group" data-bid={b.id} data-movable={movable ? '' : undefined} aria-label={`${label}, on hold`} className={`${shape} transition-[filter,outline-color] duration-[400ms] has-[:active]:duration-0 has-[:active]:brightness-[0.92] pl-1 pr-0.5 @min-[70px]:pl-2`} style={style}>
+    <div ref={rootRef} role="group" data-bid={b.id} data-chosen={chosen || undefined} data-movable={movable ? '' : undefined} aria-label={`${label}, on hold`} className={`${shape} transition-[filter,background-color] duration-[400ms] has-[:active]:duration-0 has-[:active]:brightness-[0.92] pl-1 pr-0.5 @min-[70px]:pl-2`} style={style}>
       <button
         type="button"
-        onClick={(e) => (e.ctrlKey || e.shiftKey || e.metaKey ? onPick(b) : onOpen(b))}
+        onClick={(e) => { boing(rootRef.current, e); return e.ctrlKey || e.shiftKey || e.metaKey ? onPick(b) : onOpen(b); }}
         onDoubleClick={() => onOpenGroup?.(b)}
         {...pressProps}
         title={label}
