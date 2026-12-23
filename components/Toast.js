@@ -10,12 +10,14 @@ const SHOW_FOR = 8000; // a message stays this long, or until it is cleared with
 // show({ message, actionLabel?, onAction?, duration?, important? })
 //
 // The screen already shows what you did (a hold appears, a booking changes colour), so plain confirmations like "Hold placed"
-// are NOT shown. What is shown, in one small pill at the bottom left (clear of the right-hand panel's buttons):
+// are NOT shown. What is shown, in one small bar at the bottom centre (clear of the right-hand panel's buttons):
 //   - problems (a call with no duration and no action, which is how every error is sent),
 //   - messages marked important: the ones that explain why nothing happened ("Room 104 is already booked on those dates"), and
 //   - messages with an Undo (an actionLabel), EXCEPT where Undo is already on screen: the calendar page with its tool pane (a wide
 //     screen, or a phone held sideways), which also has Ctrl+Z. On every other page, and on an upright phone (which has no tool
 //     pane), the Undo message is the only way back, so it is shown.
+// From tablets up the width comes from the window (100vw), so the gaps match even where the page keeps room for a scrollbar.
+// A message can be flicked away sideways with a finger. One with an Undo has a line along its foot that runs out with the time left.
 export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null);
   const { pathname } = useRouter();
@@ -39,14 +41,54 @@ export function ToastProvider({ children }) {
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // Flick away: the pill follows the finger sideways; past 80px, or thrown, it goes, otherwise it springs back.
+  const swipe = useRef(null);
+  const down = (e) => {
+    if (e.pointerType === 'mouse' || e.target.closest('button')) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    swipe.current = { from: e.clientX, x: e.clientX, t: e.timeStamp, speed: 0 };
+  };
+  const move = (e) => {
+    const s = swipe.current;
+    if (!s) return;
+    s.speed = (e.clientX - s.x) / Math.max(1, e.timeStamp - s.t);
+    s.x = e.clientX;
+    s.t = e.timeStamp;
+    const dx = e.clientX - s.from;
+    e.currentTarget.style.transition = 'none';
+    e.currentTarget.style.translate = `${dx}px 0`;
+    e.currentTarget.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 240));
+  };
+  const up = (e) => {
+    const s = swipe.current;
+    if (!s) return;
+    swipe.current = null;
+    const el = e.currentTarget;
+    const dx = s.x - s.from;
+    el.style.transition = 'translate var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out)';
+    if (e.type === 'pointerup' && (Math.abs(dx) > 80 || (Math.abs(dx) > 24 && Math.abs(s.speed) > 0.5))) {
+      el.style.translate = `${Math.sign(dx) * 110}vw 0`;
+      el.style.opacity = '0';
+      const id = toast.id;
+      setTimeout(() => setToast((t) => (t?.id === id ? null : t)), 200);
+    } else {
+      el.style.translate = el.style.opacity = '';
+    }
+  };
+  // The time left to undo, as a line that runs out.
+  const drain = useCallback((el) => {
+    el?.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: SHOW_FOR, fill: 'forwards' });
+  }, []);
+
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-[calc(var(--tabbar)+var(--app-bottom)+1.5rem)] left-3 right-3 z-50 flex justify-start md:bottom-4 lg:left-24 lg:right-[26rem]">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-[calc(var(--tabbar)+var(--app-bottom)+1.5rem)] left-4 right-4 z-50 flex justify-center md:bottom-4 md:right-auto md:w-[calc(100vw-2rem)] lg:left-24 lg:w-[calc(100vw-32rem)] xl:left-[26rem] xl:w-[calc(100vw-52rem)]">
         {toast && (
-          <div className="pointer-events-auto flex min-h-12 max-w-full items-center gap-3 rounded-lg bg-bar py-2 pl-4 pr-2 text-[0.9375rem] text-on-ink shadow-lg">
+          <div key={toast.id} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className="pointer-events-auto relative flex min-h-12 w-full max-w-full touch-none items-center gap-3 overflow-hidden rounded-lg bg-bar py-2 pl-4 pr-2 text-[0.9375rem] text-on-ink shadow-lg animate-fade md:w-auto md:min-w-80">
+            {toast.actionLabel && <span ref={drain} aria-hidden="true" data-toast-time className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-on-ink-ok motion-reduce:hidden" />}
             {!toast.actionLabel && <WarningCircle size={20} weight="fill" aria-hidden="true" className="shrink-0 text-on-ink-warn" />}
-            <span key={toast.id} className="min-w-0 animate-bar-in">{toast.message}</span>
+            <span className="min-w-0 flex-1 animate-bar-in">{toast.message}</span>
             {toast.actionLabel && (
               <button type="button" className="btn btn-sm btn-inverse btn-quiet shrink-0 font-semibold text-on-ink-ok" onClick={() => { toast.onAction?.(); clear(); }}>
                 {toast.actionLabel}

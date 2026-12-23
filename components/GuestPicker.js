@@ -13,12 +13,14 @@ const contact = (g) => [g.phone, g.email].filter(Boolean).join(', ');
   Names are not unique, so matches show phone / email and the last stay.
   onChange receives { guestId, guest } for an existing guest, { newGuest: {name, phone, email, organization, color} } for a new one,
   or null while nothing valid is chosen.
+  restore: what a saved draft of a new booking held, { choice, typed }; give the picker a new key when it arrives.
 */
-export default function GuestPicker({ initial, onChange, onQuery, tone }) {
-  const [selected, setSelected] = useState(initial ?? null);
-  const [query, setQuery] = useState('');
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({ name: '', phone: '', email: '', organization: '', color: null });
+export default function GuestPicker({ initial, restore, onChange, onQuery, tone }) {
+  const back = restore?.choice;
+  const [selected, setSelected] = useState(back?.guest ?? initial ?? null);
+  const [query, setQuery] = useState(back ? '' : restore?.typed ?? '');
+  const [adding, setAdding] = useState(Boolean(back?.newGuest));
+  const [draft, setDraft] = useState({ name: '', phone: '', email: '', organization: '', color: null, ...back?.newGuest });
 
   const debounced = useDebounced(query.trim());
   const search = useApi(!selected && !adding && debounced.length >= 2 ? `/api/guests?q=${encodeURIComponent(debounced)}` : null);
@@ -40,7 +42,7 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
 
   if (selected) {
     return (
-      <div>
+      <div className="animate-fade">
         <FieldLabel icon={User} as="span" hidden>Guest</FieldLabel>
         <div
           className="flex items-center gap-3 rounded-lg bg-surface p-4"
@@ -50,7 +52,8 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-[1.0625rem] font-semibold">{selected.name}</p>
             <p className="truncate text-[0.9375rem] text-muted">
-              {[contact(selected) || 'No phone or email', selected.organization].filter(Boolean).join(', ')}
+              {/* A guest brought back from a draft carries no phone or email at all (undefined): nothing is claimed about them. */}
+              {[contact(selected) || (selected.phone === undefined ? '' : 'No phone or email'), selected.organization].filter(Boolean).join(', ')}
             </p>
           </div>
           <button type="button" className="btn" onClick={() => { setSelected(null); setQuery(''); }}>
@@ -68,7 +71,7 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
         <FieldLabel icon={User} as="legend">New Guest</FieldLabel>
         <div>
           <FieldLabel icon={User} htmlFor="ng-name">Name</FieldLabel>
-          <input id="ng-name" name="guest-name" className="field" value={draft.name} onChange={set('name')} autoComplete="off" autoFocus />
+          <input id="ng-name" name="guest-name" className="field" value={draft.name} onChange={set('name')} autoComplete="off" autoFocus={!restore} />
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -91,7 +94,7 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
           color={draft.color}
           onChange={(color) => setDraft({ ...draft, color })}
         />
-        <button type="button" className="btn" onClick={() => { setAdding(false); setQuery(draft.name); }}>
+        <button type="button" className="btn btn-quiet" onClick={() => { setAdding(false); setQuery(draft.name); }}>
           Back to Search
         </button>
       </fieldset>
@@ -139,7 +142,7 @@ export default function GuestPicker({ initial, onChange, onQuery, tone }) {
           <div className="sticky bottom-[4.75rem] z-10 bg-surface pb-1 pt-1">
           <button
             type="button"
-            className="btn btn-block btn-primary"
+            className="btn btn-block btn-soft"
             onClick={() => { setAdding(true); setDraft({ name: query.trim(), phone: '', email: '', organization: '', color: null }); }}
           >
             <Plus className="ico-turn" size={18} weight="bold" aria-hidden="true" /> Add &ldquo;{query.trim()}&rdquo; as a New Guest

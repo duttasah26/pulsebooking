@@ -87,6 +87,7 @@ export function useBookingForm({
   // More stays saved with this one, as one group under the same guest: [{ roomIds, checkIn, checkOut }] (new bookings only).
   const [extraStays, setExtraStays] = useState([]);
   const [error, setError] = useState('');
+  const [restoredGuest, setRestoredGuest] = useState(null); // the guest a draft held, for the guest field to show again
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false); // it went through: the save button says so for a moment before the form closes
   const orgTouched = useRef(edit);
@@ -140,6 +141,7 @@ export function useBookingForm({
     if (d.label) setLabel(d.label);
     if (d.guestChoice) setGuestChoice(d.guestChoice);
     if (d.typedGuest) setTypedGuest(d.typedGuest);
+    if (d.guestChoice || d.typedGuest) setRestoredGuest({ choice: d.guestChoice, typed: d.typedGuest });
     if (Array.isArray(d.extraStays)) setExtraStays(d.extraStays);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -341,7 +343,7 @@ export function useBookingForm({
   };
 
   return {
-    edit, saved, booking, targets, unconfirmed, isHold, isHoldEdit, initialGuest, error: error || removeError, busy: busy || removing,
+    edit, saved, restoredGuest, booking, targets, unconfirmed, isHold, isHoldEdit, initialGuest, error: error || removeError, busy: busy || removing,
     roomIds, setRoomIds, toggleRoom, roomTaken, nightBusy,
     checkIn, checkOut, nights, setDates: (a, b) => { setCheckIn(a); setCheckOut(b); },
     setAdults: (v) => { adultsTouched.current = true; setAdults(v); },

@@ -1,5 +1,6 @@
 import { Eyedropper, Palette } from '@phosphor-icons/react';
 import FieldLabel from '../FieldLabel';
+import { GlideRing, useGlide } from './formParts';
 import { BOOKING_SWATCHES, COLORS, isCustomColor } from '../../lib/colors';
 
 /*
@@ -13,17 +14,20 @@ export default function ColorPicker({
 }) {
   const custom = isCustomColor(color);
   const keys = color && !custom && !swatches.includes(color) ? [...swatches, color] : swatches;
+  const [box, ring] = useGlide();
   const list = keys.map((k) => COLORS.find((c) => c.key === k)).filter(Boolean);
 
   return (
     <div>
       <FieldLabel as="span" icon={Palette} id={id} hidden={hideLabel}>{label}</FieldLabel>
-      <div role="group" aria-labelledby={id} className="flex flex-wrap items-center gap-2">
+      <div ref={box} role="group" aria-labelledby={id} className="relative flex flex-wrap items-center gap-2">
+        <GlideRing ring={ring} />
         <button
           type="button"
           aria-pressed={color === null}
+          data-picked={color === null ? '' : undefined}
           onClick={() => onChange(null)}
-          className={`btn px-3 sm:px-4 ${color === null ? 'font-semibold ring-2 ring-ink ring-offset-2' : ''}`}
+          className={`btn px-3 sm:px-4 ${color === null ? 'font-semibold' : ''}`}
         >
           {autoLabel}
         </button>
@@ -36,8 +40,9 @@ export default function ColorPicker({
             aria-label={c.name}
             title={c.name}
             aria-pressed={color === c.key}
+            data-picked={color === c.key ? '' : undefined}
             onClick={() => onChange(c.key)}
-            className={`cell grid aspect-square w-full place-items-center rounded-lg border transition-shadow duration-150 sm:size-11 ${color === c.key ? 'ring-2 ring-ink ring-offset-2' : ''}`}
+            className="cell grid aspect-square w-full place-items-center rounded-lg border sm:size-11"
             style={{ backgroundColor: c.bg, borderColor: c.border }}
           >
           </button>
@@ -46,7 +51,8 @@ export default function ColorPicker({
         {/* Any colour: the native colour picker sits invisibly over this swatch. */}
         <label
           title="Pick any colour"
-          className={`cell relative flex h-11 cursor-pointer items-center gap-1 rounded-lg border px-3 text-base font-medium focus-within:outline-2 focus-within:outline-accent ${custom ? 'border-transparent ring-2 ring-ink ring-offset-2' : 'border-transparent bg-tint'}`}
+          data-picked={custom ? '' : undefined}
+          className={`cell relative flex h-11 cursor-pointer items-center gap-1 rounded-lg border border-transparent px-3 text-base font-medium focus-within:outline-2 focus-within:outline-accent ${custom ? '' : 'bg-tint'}`}
           style={custom ? { backgroundColor: `color-mix(in srgb, ${color} calc(28% + (100% - var(--tone-light, 100%)) * -0.06), var(--surface))` } : undefined}
         >
           <Eyedropper size={16} aria-hidden="true" />
