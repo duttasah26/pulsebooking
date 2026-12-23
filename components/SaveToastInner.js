@@ -8,7 +8,7 @@ import TextMorph from './TextMorph';
 // changes from Save to Saving to Saved with a drawn check. Nothing changes size or moves. Full-size buttons and 16px text: it is the
 // action that ends a form.
 //   state: 'initial' | 'loading' | 'success'    text: what the bar says    onReset, resetText, resetClass: the other button (leave onReset out to hide it)
-//   onSave, saveText: the green button; with saveType="submit" and form="id" it submits a form    saveDisabled: dim the green button
+//   onSave, saveText: the green button; with saveType="submit" and form="id" it submits a form    saveDisabled: the button cannot be pressed (dimmed unless saveClass says otherwise)
 export default function SaveToast({
   state = 'initial', text = 'Unsaved changes', loadingText = 'Saving', successText = 'Saved',
   onReset, resetText = 'Reset', resetClass = 'btn-quiet', onSave, saveText = 'Save', saveClass = 'btn-primary', saveType = 'button', form, saveDisabled = false, resetDisabled = false, className = '',
