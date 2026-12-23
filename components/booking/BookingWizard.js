@@ -134,7 +134,11 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
 
   const guest = f.guestChoice?.guest ?? f.guestChoice?.newGuest ?? null;
   const takenRoom = f.roomIds.map((id) => rooms.find((r) => r.id === id)).find((r) => r && f.roomTaken(r.id));
-  const guestProblem = !guest && !f.typedGuest.trim() && !(f.isHold && (f.label.trim() || f.organization.trim())) ? 'Please type the guest’s name first (step 1).' : '';
+  // A booking needs a guest who is chosen from the list or filled in as new: words left in the search box are not one (Confirm would
+  // refuse them). A hold can go on a typed name, a label or a company.
+  const typed = f.typedGuest.trim();
+  const guestProblem = f.guestChoice || (f.isHold && (typed || f.label.trim() || f.organization.trim())) ? ''
+    : typed ? 'Choose the guest in the list, or add them as new (step 1).' : 'Please type the guest’s name first (step 1).';
   const stayProblem =
     f.roomIds.length === 0 ? 'Please tap at least one room (step 2).'
     : !f.checkIn || !f.checkOut ? 'Please pick the check-in day and the check-out day (step 2).'
@@ -369,6 +373,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
           <div className="card">
             <GuestPicker key={f.restoredGuest ? 'draft' : 'blank'} initial={f.initialGuest} restore={f.restoredGuest} onChange={f.setGuestChoice} onQuery={f.setTypedGuest} />
           </div>
+          {hint && guestProblem && <p role="alert" className="mt-2 px-1 text-base font-semibold text-danger">{guestProblem}</p>}
         </div>
         <Card icon={Users} title="How many people?">
           <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
@@ -527,7 +532,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
       </div>
 
       <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-line bg-surface px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 lg:pb-4">
-        <FooterMessage>{f.error || (hint && (guestProblem || stayProblem || extraProblem) ? hint : '')}</FooterMessage>
+        <FooterMessage>{f.error || (hint && step !== 0 && (guestProblem || stayProblem || extraProblem) ? hint : '')}</FooterMessage>
         <div className="flex gap-3">
           {step > 0 ? (
             <button type="button" className="btn btn-lg btn-quiet min-h-13" onClick={() => go(step - 1)} disabled={f.busy}>
