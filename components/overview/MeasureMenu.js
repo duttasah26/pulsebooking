@@ -5,7 +5,7 @@ import { useKeepInView } from '../../lib/useKeepInView';
 
 // The three dots on a figure (or on the chart): a small menu to choose what is counted, bookings, the number of guests, or rooms.
 // The choice is kept on this device. `className` places the button; the menu opens under it.
-export default function MeasureMenu({ label, value, onPick, className = '' }) {
+export default function MeasureMenu({ label, value, onPick, className = '', dots = '' }) {
   const [open, setOpen] = useState(false);
   // The menu lines up with the dots' right edge, moved sideways just enough to stay 16px inside the screen (a figure in the left
   // column of a phone has no room for it on either side of the dots).
@@ -45,7 +45,7 @@ export default function MeasureMenu({ label, value, onPick, className = '' }) {
     <div ref={box} className={`${className} ${open ? 'z-40' : ''}`}>
       <button
         type="button"
-        className="btn btn-icon btn-quiet size-tap! min-h-0! min-w-0! p-0! lg:size-9!"
+        className={`btn btn-icon btn-quiet size-tap! min-h-0! min-w-0! p-0! lg:size-9! ${dots}`}
         aria-label={`${label}: what to show`}
         aria-haspopup="menu"
         aria-expanded={open}
