@@ -13,7 +13,7 @@ import DrawCheck from '../DrawCheck';
 import TextMorph from '../TextMorph';
 import RollNumber from '../RollNumber';
 import { useSettings } from '../SettingsProvider';
-import RoomPicker, { chosenStyle } from './RoomPicker';
+import RoomPicker from './RoomPicker';
 import StatusPicker from './StatusPicker';
 import ColorPicker from './ColorPicker';
 import { Card, Moment, MomentPair, Stepper } from './formParts';
@@ -27,12 +27,8 @@ import { addDays, diffDays, fmtShort, nightsLabel } from '../../lib/dates';
 
 const STEPS = ['Guest', 'Room', 'Review']; // never "Confirm": only the button that saves says that
 
-// What each step asks, as a plain question with one line of help.
-const ASKS = [
-  { title: 'Who is staying?', help: '' },
-  { title: 'Which room, and which days?', help: '' },
-  { title: 'Check and confirm', help: '' },
-];
+// What each step asks.
+const ASKS = ['Who is staying?', 'Which room, and which days?', 'Check and confirm'];
 
 // One room of the booking as a single quiet line: its number and its nights, with a caret that opens the check-in and check-out (dates and
 // times). A booking of one room starts open; with several rooms they start closed, so the card stays short enough to read at a glance.
@@ -364,17 +360,15 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
       <div data-rubber className="flex flex-col gap-6">
       <StepList step={step} done={done} seen={seen} onGo={go} />
 
-      <div>
-        <h2 className="t-title">{ASKS[step].title}</h2>
-        {ASKS[step].help && <p className="t-footnote mt-2">{ASKS[step].help}</p>}
-      </div>
+      {/* Only the first step asks in words: on the others the cards already say it, so the question is for screen readers. */}
+      <h2 className={step === 0 ? 't-title' : 'sr-only'}>{ASKS[step]}</h2>
 
       {/* Step 1: who is staying and how many. What is rarely needed waits under one row. */}
       <div data-step="0" className={`space-y-4 ${step === 0 ? '' : 'hidden'}`}>
         <div data-need="guest" className={needEdge('guest')}>
-          <Card icon={User} title="Guest">
+          <div className="card">
             <GuestPicker key={f.restoredGuest ? 'draft' : 'blank'} initial={f.initialGuest} restore={f.restoredGuest} onChange={f.setGuestChoice} onQuery={f.setTypedGuest} />
-          </Card>
+          </div>
         </div>
         <Card icon={Users} title="How many people?">
           <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
@@ -431,11 +425,10 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
                       aria-pressed={!forAll && id === activeId}
                       onClick={() => setChosenRoom(id)}
                       aria-label={`Room ${numberOf(id)}`}
-                      className="btn relative px-4 font-mono font-semibold"
-                      style={!forAll && id === activeId ? chosenStyle(shade) : { backgroundColor: shade.fill, borderColor: shade.edge }}
+                      className="btn w-20 px-0 font-mono font-semibold transition-colors duration-150 ease-[ease]"
+                      style={!forAll && id === activeId ? shade.chosen : { backgroundColor: shade.fill, borderColor: shade.edge }}
                     >
                       {numberOf(id)}
-                      {!forAll && id === activeId && <DrawCheck size={12} className="absolute right-0.5 top-0.5" />}
                     </button>
                   );
                 })}
@@ -480,20 +473,8 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
         ))}
       </div>
 
-      {/* Step 3: the box with everything to check, then the more options. */}
+      {/* Step 3: the card to check, first and largest; below it confirm or hold (the card and the main button change with it), then the rest. */}
       <div data-step="2" className={`space-y-4 ${step === 2 ? '' : 'hidden'}`}>
-        <Card icon={Tag} title="Book it, or only hold the room?">
-          <StatusPicker value={f.status} onChange={f.setStatus} hideLabel only={['confirmed', 'on_hold']} />
-          <p className="t-footnote">
-            <strong>Confirmed</strong> is a real booking. <strong>On hold</strong> keeps the room for now, until the guest is sure.
-          </p>
-        </Card>
-        {f.isHold && (
-          <div>
-            <FieldLabel icon={Tag} htmlFor="b-label">Hold label (optional)</FieldLabel>
-            <input id="b-label" name="label" className="field" placeholder="For example, Sharma wedding party…" value={f.label} onChange={(e) => f.setLabel(e.target.value)} autoComplete="off" />
-          </div>
-        )}
         <section aria-label="Booking summary" className="space-y-4 rounded-lg border p-4" style={{ backgroundColor: tone.soft ?? tone.bg, borderColor: tone.border }}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -537,6 +518,14 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
           </ul>
         </section>
 
+        <StatusPicker value={f.status} onChange={f.setStatus} hideLabel only={['confirmed', 'on_hold']} name="Booking status" />
+        {f.isHold && (
+          <div>
+            <FieldLabel icon={Tag} htmlFor="b-label">Hold label (optional)</FieldLabel>
+            <input id="b-label" name="label" className="field" placeholder="For example, Sharma wedding party…" value={f.label} onChange={(e) => f.setLabel(e.target.value)} autoComplete="off" />
+          </div>
+        )}
+
         <MoreOptions f={f} hideParty hideStatus hideColor />
       </div>
 
@@ -561,7 +550,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
               Next: {STEPS[step + 1]} <ArrowRight className="ico-right" size={18} aria-hidden="true" />
             </button>
           ) : (
-            <button key="confirm" type="submit" className="btn btn-lg btn-primary min-h-13 flex-1 disabled:opacity-100" disabled={f.busy} aria-busy={f.busy && !f.saved}>
+            <button key="confirm" type="submit" className={`btn btn-lg ${f.isHold ? 'btn-hold-solid' : 'btn-primary'} min-h-13 flex-1 disabled:opacity-100`} disabled={f.busy} aria-busy={f.busy && !f.saved}>
               {f.saved ? <DrawCheck size={22} /> : f.busy ? null : f.isHold ? <Clock size={22} weight="fill" aria-hidden="true" /> : <CheckCircle size={22} weight="fill" aria-hidden="true" />}
               <TextMorph>{f.saved ? 'Saved' : f.busy ? 'Saving' : confirmLabel}</TextMorph>
             </button>

@@ -47,7 +47,8 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
   return (
     // content-visibility keeps long lists cheap: rows far off screen are not painted
     <li style={{ '--i': index }} className={`row-in [content-visibility:auto] ${roomy ? '[contain-intrinsic-size:auto_4rem]' : '[contain-intrinsic-size:auto_2.5rem]'}`}>
-      <div data-open={current ? '' : undefined} className={`flex items-stretch ${isDeleted ? '' : 'sheet-row hover:bg-surface-2'}`}>
+      {/* Open or pressed: the pale tint of the booking's own colour, never grey (over .sheet-row's ink tint). */}
+      <div data-open={current ? '' : undefined} style={{ '--row-soft': colour.soft }} className={`flex items-stretch ${isDeleted ? '' : 'sheet-row hover:bg-surface-2 data-[open]:!bg-(--row-soft) data-[open]:!shadow-none [&:active:not(:has(button:not([data-row]):active))]:!bg-(--row-soft) active:!shadow-none'}`}>
       <button
         type="button"
         data-row
