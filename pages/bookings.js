@@ -198,10 +198,10 @@ export default function Bookings() {
   const restore = async (b) => {
     try {
       await api(`/api/bookings/${b.id}/restore`, { method: 'POST' });
-      toast({ message: `Restored ${b.name}`, duration: 3000 });
+      toast({ message: `Restored ${b.name}`, duration: 3000, tone: 'done' });
       list.reload();
     } catch (err) {
-      toast({ message: `Could not restore: ${err.message}` });
+      toast({ message: `Could not restore: ${err.message}`, tone: 'problem' });
     }
   };
   // One-click hold actions. Confirming turns every room of the hold into a booking (the hold needs a guest, or a label
@@ -209,14 +209,14 @@ export default function Bookings() {
   const confirmHold = async (b) => {
     try {
       await confirmHolds([b]);
-      toast({ message: 'Hold confirmed', duration: 3000 });
+      toast({ message: 'Hold confirmed', duration: 3000, tone: 'done' });
       list.reload();
     } catch (err) {
       if (err instanceof NeedGuestError) {
         setSheet({ mode: 'edit', booking: b });
-        toast({ message: err.message, important: true });
+        toast({ message: err.message, important: true, tone: 'problem' });
       } else {
-        toast({ message: err.message });
+        toast({ message: err.message, tone: 'problem' });
       }
     }
   };
@@ -226,6 +226,8 @@ export default function Bookings() {
       list.reload();
       toast({
         message: 'Hold cancelled',
+        tone: 'info',
+        removal: true,
         actionLabel: 'Undo',
         onAction: async () => {
           await api('/api/bookings', {
@@ -239,14 +241,14 @@ export default function Bookings() {
         },
       });
     } catch (err) {
-      toast({ message: err.message });
+      toast({ message: err.message, tone: 'problem' });
     }
   };
   // The booking on the calendar: the address names the view, the days and the booking, and the calendar opens it.
   const showInCalendar = (b) => router.push({ pathname: '/', query: { view: 'timeline', date: addDays(b.check_in, -3), span: 21, open: b.id } });
   const saved = (message) => {
     list.reload();
-    if (message) toast({ message, duration: 3000 });
+    if (message) toast({ message, duration: 3000, tone: 'done' });
   };
   const newBooking = () => {
     if (restoreDraft()) return; // a form hidden into the New Booking button comes back

@@ -67,7 +67,7 @@ export default function MergeSheet({ a, b, onClose, onDone }) {
     setError('');
     try {
       const result = await api('/api/guests/merge', { method: 'POST', body: { keep_id: keepGuest.id, merge_id: other.id } });
-      toast({ message: `Merged “${result.from}” into “${keepGuest.name}”. ${result.moved} ${result.moved === 1 ? 'stay' : 'stays'} moved.`, duration: 5000 });
+      toast({ message: `Merged “${result.from}” into “${keepGuest.name}”. ${result.moved} ${result.moved === 1 ? 'stay' : 'stays'} moved.`, duration: 5000, tone: 'done' });
       onDone();
     } catch (err) {
       setError(err.message);

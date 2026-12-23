@@ -16,11 +16,11 @@ export default function DeletedGuests({ onRestored, onShowGuests }) {
   const restore = async (g) => {
     try {
       await api(`/api/guests/${g.id}/restore`, { method: 'POST' });
-      toast({ message: `${g.name} restored`, duration: 3000 });
+      toast({ message: `${g.name} restored`, duration: 3000, tone: 'done' });
       list.reload();
       onRestored?.();
     } catch (err) {
-      toast({ message: `Could not restore: ${err.message}` });
+      toast({ message: `Could not restore: ${err.message}`, tone: 'problem' });
     }
   };
 

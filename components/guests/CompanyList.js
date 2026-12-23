@@ -26,7 +26,7 @@ export default function CompanyList({ onSearchGuests, onNewGuest }) {
       await api('/api/companies', { method: 'PATCH', body: { name: open, color } });
       list.reload();
     } catch (err) {
-      toast({ message: `Could not save the colour: ${err.message}`, important: true });
+      toast({ message: `Could not save the colour: ${err.message}`, important: true, tone: 'problem' });
     }
   };
 
