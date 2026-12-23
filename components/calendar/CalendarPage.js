@@ -401,12 +401,27 @@ export default function CalendarPage() {
     router.replace({ pathname: '/', query: rest }, undefined, { shallow: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady, router.query.open, bookingList]);
+  // With a mouse the grid's day line goes to the day clicked; the Today button, and Escape with nothing else to close, send it home.
+  const mouse = useMediaQuery('(hover: hover) and (pointer: fine)');
+  const [lineDay, setLineDay] = useState(null); // null: today
+  const holding = Boolean(pending || picked.size || drawing || quickHold || touchSelect || hand); // what Escape already closes (the booking panel is not one)
+  useEffect(() => {
+    if (!lineDay) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || holding || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (document.querySelector('[role=dialog], [role=menu], [role=listbox]')) return;
+      setLineDay(null);
+    };
+    window.addEventListener('keydown', onKey, true); // first, so it sees what was open before that closes
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [lineDay, holding]);
   const gridApi = useRef(null); // the grid's glide to today
   const expectSaved = useRef(0); // until when a changed booking is one just dragged and saved here (it stamps into place)
   const [stamp, setStamp] = useState(0); // presses of the Today button: each one stamps the date
   // Today, in every view: glide there if it is loaded, else move to it; then the date stamps wherever it is drawn.
   const goToday = () => {
     tick();
+    setLineDay(null);
     setStamp((k) => k + 1);
     const glided = (view === 'timeline' || view === 'month') && gridApi.current?.();
     if (!glided) {
@@ -718,6 +733,8 @@ export default function CalendarPage() {
                   visibleDays={view === 'timeline' ? span : undefined}
                   viewStore={viewStore}
                   apiRef={gridApi}
+                  lineDay={mouse ? lineDay : null}
+                  onLineDay={mouse ? setLineDay : undefined}
                   expectRef={expectSaved}
                   phone={phone}
                   back={back}

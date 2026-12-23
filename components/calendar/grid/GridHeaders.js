@@ -31,6 +31,7 @@ export function DayHeader({ d, i, isToday, spot = false, onPick, narrow = false,
   const Tag = onPick ? 'button' : 'div';
   return (
     <Tag
+      data-day={d}
       type={onPick ? 'button' : undefined}
       onClick={onPick}
       title={onPick ? 'Highlight this day' : undefined}

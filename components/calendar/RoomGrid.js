@@ -52,13 +52,15 @@ const MAX_ROW_PX = 240;
 export default function RoomGrid({
   rooms, days, bookings, orientation, onCreate, onOpen, onDelete, onToggleRoom, activeIds, activeRoomIds, zoom = 1,
   holdEnabled = true, picked, onPick, onView, preview, visibleDays, onNeedMore, onShift, isBusy, pending, onPending, linkedFor, widthScale = 1, onWidthScale, homeKey, lead = 0, anchorDate, onNeedBack, onOpenGroup, tapToPick = false, touchUi = false, onZoom, pan = false, drawing = false, onRemoveDraft, extraReserve = 0, onBlank, spot = null, hideDone = false,
-  phone = false, back = 0, viewStore, apiRef, expectRef,
+  phone = false, back = 0, viewStore, apiRef, expectRef, lineDay = null, onLineDay,
 }) {
   const rows = orientation === 'rows';
   const n = days.length;
   const start = days[0];
   const todayStr = today();
-  const todayAt = days.indexOf(todayStr);
+  // The thin day line: on today, or (with a mouse) on the day last clicked.
+  const lineDate = lineDay ?? todayStr;
+  const lineAt = days.indexOf(lineDate);
   const scrollRef = useRef(null);
   const gridRef = useRef(null);
   const canPick = !holdEnabled && !pan && Boolean(onBlank); // Open and Select: a date or a room number is a button that highlights its column or row
@@ -552,6 +554,51 @@ export default function RoomGrid({
     el.animate([{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' }).finished.then(() => el.remove(), () => el.remove());
   };
 
+  // A real click anywhere in the timeline moves the day line to the day under the pointer (a bar gives the day clicked, not its first
+  // day). A drag, a swept range or a pan is not a click, and the room labels are not a day. The click still does all it did before.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!rows || !grid || !onLineDay) return undefined;
+    let from = null;
+    const down = (e) => { from = { x: e.clientX, y: e.clientY }; };
+    const click = (e) => {
+      if (!e.detail || (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 4)) return; // e.detail 0: the keyboard
+      if (e.target.closest('[data-hdr=room]')) return;
+      const edge = scrollRef.current.getBoundingClientRect().left + LABEL * zoom;
+      if (e.clientX < edge) return;
+      for (const head of grid.querySelectorAll('[data-day]')) {
+        const r = head.getBoundingClientRect();
+        if (e.clientX >= r.left && e.clientX < r.right) return onLineDay(head.dataset.day);
+      }
+      return undefined;
+    };
+    grid.addEventListener('pointerdown', down, true);
+    grid.addEventListener('click', click, true);
+    return () => {
+      grid.removeEventListener('pointerdown', down, true);
+      grid.removeEventListener('click', click, true);
+    };
+  }, [rows, onLineDay, zoom]);
+  // The line slides from where it is (even part way through a slide) to the new day. Only a change of day slides: zoom and more
+  // loaded days just redraw it where its day now is.
+  const lineRef = useRef(null);
+  const lineWas = useRef(null);
+  useLayoutEffect(() => {
+    const el = lineRef.current;
+    if (!el) {
+      lineWas.current = null;
+      return;
+    }
+    const x = el.offsetLeft;
+    const was = lineWas.current;
+    lineWas.current = { day: lineDate, x };
+    if (!was || was.day === lineDate) return;
+    const shift = was.x + new DOMMatrixReadOnly(getComputedStyle(el).transform).m41 - x;
+    el.getAnimations().forEach((a) => a.cancel());
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.animate([{ transform: `translateX(${shift}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' }); // --ease-in-out
+  });
+
   // While two fingers zoom, a small label says how many days are in view, and fades 600ms after they stop changing it.
   const [zoomNote, setZoomNote] = useState(false);
   const noteTimer = useRef(0);
@@ -660,10 +707,11 @@ export default function RoomGrid({
             )),
           )}
 
-          {/* Today: one pale 1px line (whatever the zoom), in the stamp's own green, under the green stamp in the header, over the cells and behind the bars (z-[1]). It takes no taps and
+          {/* The day line: one pale 1px line (whatever the zoom) in the stamp's own green, under today's stamp, or under the day last
+              clicked with a mouse (it slides there). Over the cells and behind the bars (z-[1]). It takes no taps and
               scrolls with its day. The month sheet runs its days downwards, so it has the stamp alone. */}
-          {rows && todayAt >= 0 && todayAt < n && (
-            <div data-today-line aria-hidden="true" className="pointer-events-none relative justify-self-center bg-[color-mix(in_srgb,var(--accent)_38%,transparent)] dark:bg-[color-mix(in_srgb,var(--accent)_70%,transparent)]" style={{ gridRow: '2 / -1', gridColumn: todayAt + 2, width: 1 / zoom }} />
+          {rows && lineAt >= 0 && lineAt < n && (
+            <div ref={lineRef} data-day-line={lineDate} aria-hidden="true" className="pointer-events-none relative justify-self-center bg-[color-mix(in_srgb,var(--accent)_38%,transparent)] dark:bg-[color-mix(in_srgb,var(--accent)_70%,transparent)]" style={{ gridRow: '2 / -1', gridColumn: lineAt + 2, width: 1 / zoom }} />
           )}
 
           {bars.map(({ b, r, g }) => (
