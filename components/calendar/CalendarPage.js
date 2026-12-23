@@ -137,7 +137,7 @@ export default function CalendarPage() {
   const groupCount = !panel?.grouped && fullGroup && fullGroup.length > 1 ? fullGroup.length : 0;
   const showGroup = () => setPanel((p) => (p ? { ...p, grouped: true } : p));
 
-  const history = useHistory({ onError: (err) => toast({ message: err.message }) });
+  const history = useHistory({ onError: (err) => toast({ message: err.message, tone: 'problem' }) });
   const { placeHold, removeMany, removeBooking, toggleRoom, confirmHold, putOnHold, resizeBookings, renameBookings, editMany } = useHoldActions({
     data, panelState: { panel, setPanel, panelBooking, group: fullGroup, wide }, rooms: roomList, toast, history,
   });
@@ -219,6 +219,7 @@ export default function CalendarPage() {
       const wasPicked = picked.size ? new Set(picked) : new Set(dropped.items.map((i) => i.original.id));
       toast({
         message: 'Change not saved',
+        tone: 'info',
         actionLabel: 'Undo',
         important: true,
         onAction: () => {
@@ -444,10 +445,11 @@ export default function CalendarPage() {
   const reload = (message, entry) => {
     bookings.reload();
     if (entry) history.push(entry); // a save from the form is undoable too
+    const tone = message === 'Hold placed' ? 'hold' : 'done'; // the form sends the words only
     if (entry && message) {
-      toast({ message, actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+      toast({ message, tone, actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
       if (!message.startsWith('Hold')) success(); // holds from the grid get their haptic in useHoldActions; a saved booking gets one here
-    } else if (message) toast({ message, duration: 3000 });
+    } else if (message) toast({ message, tone, duration: 3000 });
   };
 
   // Arrivals, departures and stays beside the title. They follow what you clicked: nothing is Today; a date is that day; a room is that
