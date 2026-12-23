@@ -87,7 +87,7 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
       const upright = window.innerWidth < 768 && window.innerHeight > 500; // an upright phone shows counts, not dots, and no legend
       const legend = upright ? 16 : window.innerWidth < 640 ? 88 : 64; // the legend under the grid, and the padding
       const tabbar = document.querySelector('[data-tabbar]')?.offsetHeight ?? 0; // the phone tab bar (0 where it is hidden)
-      const left = window.innerHeight - top - legend - tabbar - 12;
+      const left = window.innerHeight - top - legend - tabbar - (tabbar ? 24 : 12); // 24: New Booking stands above the tab bar
       setCellH(Math.max(44, Math.floor((left - (rows - 1) * 8) / rows)));
     };
     measure();
