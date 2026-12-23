@@ -71,8 +71,11 @@ export default function HotelFront({ phase, arriving, className }) {
       <path className="hf-glass" d="M40 198h24v26H40ZM86 198h24v26H86ZM210 198h24v26h-24ZM256 198h24v26h-24Z" />
       <path className="hf-sill" d="M51 198h2v26h-2ZM97 198h2v26h-2ZM221 198h2v26h-2ZM267 198h2v26h-2ZM37 224h30v3H37ZM83 224h30v3H83ZM207 224h30v3h-30ZM253 224h30v3h-30Z" />
       <path className="hf-trim" d="M143 232v-17a17 17 0 0 1 34 0v17Z" />
+      {/* The doorway: warm light behind two leaves, which swing open (narrow to their hinges) when the sign-in works. */}
       <path className="hf-door" d="M147 232v-17a13 13 0 0 1 26 0v17Z" />
-      <path className="hf-bar" d="M160 202v30" />
+      <path className="hf-leaf-door hf-left" d="M147 232v-17a13 13 0 0 1 13-13v30Z" />
+      <path className="hf-leaf-door hf-right" d="M160 202a13 13 0 0 1 13 13v17h-13Z" />
+      <path className="hf-bar hf-split" d="M160 202v30" />
       <path className="hf-gold" d="M137 191h46l5 7h-56Z" />
       <path className="hf-gold" d="M125 202l3-3 3 3v9h-6ZM189 202l3-3 3 3v9h-6Z" />
       <path className="hf-leaf" d="M121 224a7 8 0 0 1 14 0ZM185 224a7 8 0 0 1 14 0Z" />

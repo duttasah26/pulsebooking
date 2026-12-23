@@ -1,6 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import DrawCheck from './DrawCheck';
 
+// A word that rolls: the old one goes up and out as the new one comes in from below (.word-in and .word-out, styles/globals.css).
+// Gives [key, word, class] for each face to draw in one grid cell. The sign-in button uses it too.
+export function useRoll(value) {
+  const [roll, setRoll] = useState({ now: value, was: null, n: 0 });
+  if (value !== roll.now) setRoll({ now: value, was: roll.now, n: roll.n + 1 });
+  // The word on its way out is kept under the same key, so it is the same element leaving (and a tick is not drawn again).
+  return [roll.was && [roll.n - 1, roll.was, 'word-out'], [roll.n, roll.now, roll.n ? 'word-in' : '']].filter(Boolean);
+}
+
 // The one save button. With nothing changed it is off. It never changes size or place: its word rolls (Save, Saving, Saved; .word-in and
 // .word-out in styles/globals.css, 200 and 150ms) and Saved draws its tick once (250ms) beside the word, the two centred as one.
 // Saying when: `state` is what is true now; the button decides what is worth showing.
@@ -45,10 +54,7 @@ export default function SaveButton({ state = 'idle', words, changed = true, disa
     return () => clearTimeout(t);
   }, [shown, state]);
 
-  // The word on its way out is kept under the same key, so it is the same element leaving and its tick is not drawn again.
-  const [roll, setRoll] = useState({ now: shown, was: null, n: 0 });
-  if (shown !== roll.now) setRoll({ now: shown, was: roll.now, n: roll.n + 1 });
-  const faces = [roll.was && [roll.n - 1, roll.was, 'word-out'], [roll.n, roll.now, roll.n ? 'word-in' : '']].filter(Boolean);
+  const faces = useRoll(shown);
 
   return (
     <button

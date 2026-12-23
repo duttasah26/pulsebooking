@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { Envelope, Eye, EyeSlash, LockSimple, WarningCircle } from '@phosphor-icons/react';
 import { api } from '../../lib/useApi';
 import { success } from '../../lib/haptics';
-import TextMorph from '../TextMorph';
+import { useRoll } from '../SaveButton';
 
 // Only ever go back to a page inside this app.
 const safeNext = (next) => (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/');
@@ -13,7 +13,8 @@ const BOX = 'group flex h-12 items-center gap-2 rounded-lg border border-field-l
 const INPUT = 'h-full min-w-0 flex-1 rounded-lg bg-transparent pr-3 text-base text-ink outline-none placeholder:text-muted';
 const LABEL = 'text-[0.9375rem] font-semibold';
 
-// The sign-in form. `onPhase` tells the page what is happening (busy, done, error, idle) so the building can answer.
+// The sign-in form. `onPhase` tells the page what is happening (busy, done, error, idle) so the building can answer; with 'done' it
+// also says where to go.
 export default function SignInForm({ onPhase }) {
   const router = useRouter();
   const [name, setName] = useState('');
@@ -22,12 +23,14 @@ export default function SignInForm({ onPhase }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false); // signed in, about to open the app
-  const [wrong, setWrong] = useState(false); // the server said no: shake once
   const [show, setShow] = useState(false);
   const [configured, setConfigured] = useState(true);
   const [caps, setCaps] = useState(false); // Caps Lock is on while typing the password
+  const sending = useRef(false); // set at once: a second press in the same instant sends nothing
   const nameBox = useRef(null);
   const passBox = useRef(null);
+  const word = done ? 'Welcome' : busy ? 'Signing In' : 'Sign In';
+  const faces = useRoll(word);
 
   useEffect(() => {
     api('/api/login').then((d) => setConfigured(d.configured)).catch(() => {});
@@ -40,41 +43,38 @@ export default function SignInForm({ onPhase }) {
     set(e.target.value);
     if (!error) return;
     setError('');
-    setWrong(false);
     onPhase('idle');
   };
 
   const submit = async (e) => {
     e.preventDefault();
+    if (sending.current) return;
     setError('');
-    setWrong(false);
     if (!name.trim() || !password) {
       // Say what is missing and put the cursor there, so the fix is one keystroke away.
       setError(!name.trim() ? 'Please type your email.' : 'Please type your password.');
       (!name.trim() ? nameBox : passBox).current?.focus();
       return;
     }
+    sending.current = true;
     setBusy(true);
     onPhase('busy');
     try {
       await api('/api/login', { method: 'POST', body: { name, password, remember } });
       setDone(true);
-      onPhase('done');
       success();
-      const open = () => window.location.assign(safeNext(router.query.next)); // a full load, so every request starts with the new session
-      // A moment to see every window lit; none with reduced motion.
-      setTimeout(open, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400);
+      onPhase('done', safeNext(router.query.next)); // the page lets you in, then opens the app
     } catch (err) {
       setError(err.message);
+      sending.current = false;
       setBusy(false);
-      setWrong(true);
       onPhase('error');
       passBox.current?.select(); // a wrong password is the usual reason: select it so typing replaces it
     }
   };
 
   return (
-    <form onSubmit={submit} className={`flex w-full max-w-[25rem] flex-col gap-3 ${wrong ? 'shake-once' : ''}`} noValidate>
+    <form onSubmit={submit} className="flex w-full max-w-[25rem] flex-col gap-3" noValidate>
       <h1 className="sr-only">Sign in</h1>
 
       {!configured && (
@@ -113,9 +113,14 @@ export default function SignInForm({ onPhase }) {
       {error && <p id="login-error" key={error} role="alert" className="animate-fade rounded-lg bg-danger-soft px-4 py-3 text-base font-medium text-danger">{error}</p>}
 
       <button type="submit" className="btn btn-block btn-gold" disabled={busy}>
-        <TextMorph>{done ? 'Welcome' : busy ? 'Signing in' : 'Sign In'}</TextMorph>
+        <span className="grid place-items-center">
+          {faces.map(([key, text, motion]) => (
+            <span key={key} aria-hidden="true" className={`[grid-area:1/1] ${motion}`}>{text}</span>
+          ))}
+          <span className="sr-only">{word}</span>
+        </span>
       </button>
-      <span role="status" className="sr-only">{done ? 'Welcome' : busy ? 'Signing in' : ''}</span>
+      <span role="status" className="sr-only">{busy ? word : ''}</span>
     </form>
   );
 }
