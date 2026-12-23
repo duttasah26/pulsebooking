@@ -78,10 +78,12 @@ hairline edges. **One accent, ledger green `#1d6b50`** (white on it 6.4:1): the 
 tab bar, check-in. Never decoration. Golden and peru accents were rejected and must not return, except the gold Sign In button (the user's choice, dark text on the logo's gold). A focused field has a dark 2px edge, not a green ring.
 
 - **Ink means "this one is on."** A tool that is on, the chosen filter, the chosen settings tab, the selection bar under the
-  calendar and the mode banner are solid ink with white words. Selection inside a picker (a colour, a status, a room) is a
+  calendar and the mode banner are solid ink with white words. Selection inside the colour picker is a
   2px ink ring with a gap.
+- **A chosen thing fills with its own colour, brighter** (a room, a status, an open or picked booking, the ends of a stay):
+  the `chosen` colour from `lib/colors.js`, with dark words in both themes. No darkened fill, no ring, no tick.
 - **Straw yellow means on hold, and nothing else**: the hold status, the On Hold tool and its banner, Keep On Hold.
-  Always with a dashed edge, so it reads without colour.
+  A dashed edge, so it reads without colour; only the main button that places or saves a hold is solid yellow (`btn-hold-solid`).
 - **Brick red means leaving, delete or cancel**; errors sit on `danger-soft` with brick words, no thick border.
 - Tools have no colours of their own. Notices that are not errors (possible duplicates, an unsaved change) are white or
   `surface-2`, never yellow.
@@ -152,10 +154,12 @@ Scale: 4, 8, 12, 16, 24, 32, 48, 64 px (tokens `--space-*`). One screen edge mar
   matters more. Styles: `btn` (a 6% ink tint that deepens on hover and press), `btn-primary` (green, at most one per
   view, never destructive), `btn-quiet` (no fill: Cancel, Back, Clear), `btn-danger` (brick on a brick tint: delete,
   cancel a stay), `btn-hold` (straw with a dashed edge: put on hold, keep on hold), `btn-on` (solid ink: a chosen
-  filter, tab or tool), `btn-inverse` (on an ink bar). Forms keep 44px and 16px type on every screen. Nothing shrinks
+  filter, tab or tool), `btn-soft` (green words on a green tint: a helpful second action), `btn-inverse` (on an ink bar). Forms keep 44px and 16px type on every screen.
+  **Save** (`components/SaveButton.js`) is off, grey but readable, until something changes, and off again when it is put back.
+  On save its word rolls to Saved and a tick draws itself. Nothing shrinks
   or lifts when pressed; the press is shown by colour.
-- **Placement**: the way out on the left, the action on the right (Cancel, then Save View; Back, then Next). A footer
-  with a decision stacks the primary on top and the destructive one under it. An action appears once on a screen:
+- **Placement**: the way out on the left, the action on the right (Cancel, then Save View; Back, then Next). Paired
+  buttons stay side by side, on phones too (Put on Hold and Delete, Cancel and Save, Keep Editing and Discard Changes). An action appears once on a screen:
   with the panel open beside the calendar, the selection bar only counts and lets go, and Put on Hold and Delete live
   at the foot of the panel. A list never fills with green: row actions (Confirm a hold, Restore) are plain `btn-sm`.
   Search comes before Filter & Sort. Switching between a booking's details and its form starts at the top.
@@ -167,9 +171,9 @@ Scale: 4, 8, 12, 16, 24, 32, 48, 64 px (tokens `--space-*`). One screen edge mar
   forms carry a small muted icon, and Check-in and Check-out carry their symbols (green, brick), so stacked cards can be told apart.
 - **Segmented control** (`seg` and `seg-item`): a tinted track with the chosen segment raised in white. Used for the main
   navigation, the calendar views, floors, the booking steps and sort direction.
-- **Navigation**: Calendar, Bookings and Guests as a segmented control in the white header, with words always visible;
-  Settings and Account as icon buttons at the far right beside the India clock. On a phone, a five tab bar (Calendar, Bookings,
-  Guests, Overview, Settings; Account is a tab inside Settings) with filled symbols and a green label for the current tab.
+- **Navigation**: Calendar, Bookings, Guests and Overview in the header with words always visible; Settings and Account are
+  icon buttons at the far right. On a phone the tab bar is Calendar, Bookings, New Booking (a raised green plus, the main
+  action), Guests and Overview; the menu holds the rest.
   The header icons stay still on hover; only their colours change.
 - **Tools** (left column or toolbar), in three chunks: **Book** (New, On Hold), **Look** (Open, Select, Hand), **Fix**
   (Undo, Redo). Monochrome; the tool that is on is solid ink. New fills green and On Hold fills straw while on, because
@@ -193,6 +197,10 @@ Scale: 4, 8, 12, 16, 24, 32, 48, 64 px (tokens `--space-*`). One screen edge mar
   same chip as in the booking forms (`components/RoomNumber.js`); a stay in several rooms says "N rooms" and then one
   chip per floor holding that floor's count. The nights and guests stay together when the line wraps. A guest row
   starts with the guest's initials in a tinted square. The search results show bookings the same way.
+  **On a phone** a booking row keeps every fact with less noise: the room chip in a fixed 52px column at the left (or "3 rooms",
+  which opens them), the name with the status badge at the right edge (Confirmed is only its tick), then one line with the
+  dates, nights and guests. No icons, arrow or colour square; a booking's or guest's own colour is a 10px square after the
+  name. A table was tried on PC and turned down.
   The quiet form (`minimal`, used in the Overview panel): name, then the room, dates, nights and guests in small plain
   text, no status tag.
 - **Overview page** (its own tab after Guests, full screen width): a greeting with the signed-in name (the part before
@@ -212,11 +220,18 @@ Scale: 4, 8, 12, 16, 24, 32, 48, 64 px (tokens `--space-*`). One screen edge mar
   never holds a single fact on its own; the room sits in the first card, not in a card of its own.
 - **Forms**: one card per group of related fields; never a card inside a card. Errors sit at the top of the step on
   `danger-soft` and say what to do. A dropdown only for long lists (times); a handful of choices are buttons.
-- **Toast**: an ink bar at the bottom left with white words and a light green Undo.
+- **Badges**: quiet. Confirmed is teal words with a tick (a solid green one was tried and was too loud); Checked in is solid green.
+- **Toast**: `tone` says what happened, by colour and icon: `done` green with a tick, `hold` yellow with a clock, `info` plain,
+  `problem` red. It never covers a button: a bar at the bottom carries `data-toast-avoid`.
+- **Edit Booking on a phone**: one sheet at full height that never changes size, four sections (Room and dates, Guests, Status,
+  More options) with their values in full, only the middle scrolls, and Cancel and Save share the foot. Closing with changes
+  asks in the same place.
+- **Sign in**: the hotel on green, and a panel only as tall as its form. Signing in lights the windows, opens the door and goes
+  through it into the calendar (under a second; a short fade with reduced motion).
 - **Sheet**: white, title in the title style, a tinted square X; rises from the bottom on phones and slides in from the
   right on wider screens; fades only with reduced motion. Focus moves in, stays in, and goes back when it closes.
-- **Motion**: sheets, docks and steps arrive with a short rise or fade; nothing loops, shakes or shimmers. The only bounce is the one quick tap answer on an icon (see Motion, loading and pickers).
-  Picked bookings have a still dashed edge. Reduced motion keeps only fades.
+- **Motion**: sheets, docks and steps arrive with a short rise or fade; nothing loops or shakes (only loading placeholders and the assistant's Thinking text shimmer). The only bounce is the one quick tap answer on an icon (see Motion, loading and pickers).
+  Reduced motion keeps only fades.
 - **Behaviour** (unchanged by the redesign): booking bars say more the more room they have and never cut a word in half;
   editing draws a dashed ghost bar at the new place; Undo is the tool pane button and Ctrl+Z on the calendar at desktop
   width, a toast elsewhere; keys T, N, Esc and Ctrl+Z; two taps place a hold; a hold is never created twice by accident.
@@ -224,11 +239,11 @@ Scale: 4, 8, 12, 16, 24, 32, 48, 64 px (tokens `--space-*`). One screen edge mar
 ## Motion, loading and pickers
 
 - Motion is short and ease-out (`--ease-out`), with a reduced-motion path for each piece: fades stay, movement goes. Menus and calendars that drop from a button use `.popover-in`. Light and dark switch with one 700ms cross-fade (View Transitions), never part by part.
-- A tapped icon (pin, theme, bell) answers with one quick 220ms bounce and nothing else. Haptics only on a switch, a save success, and a hold placed or confirmed. On phones a tapped booking or guest row zooms into its sheet (View Transitions). No looping decoration anywhere; spinners and the top progress bar remain.
+- A tapped icon (pin, theme, bell) answers with one quick 220ms bounce and nothing else. Haptics only on a switch, a save success, and a hold placed or confirmed. No looping decoration anywhere; spinners and the top progress bar remain.
 - Icons answer the pointer with a small movement of the whole icon (`.ico-pop` lifts, `.ico-spin` for the cog, `.ico-sun` and `.ico-moon`, `.ico-turn` for plus, `.ico-right` and `.ico-left` for arrows and carets); other icons in a button grow a little. Cancel and close (X) icons and the number steppers do **not** animate. Cards that lean toward the pointer (the Overview figures) follow it closely and ease back slowly.
-- Loading shows **the real layout in placeholders**, not a generic block: `.skeleton` (a static flat block, no travelling band; the assistant's "Thinking…" is flat text too), the same sizes as what will load, so nothing moves when the data arrives. On the Overview the whole tab is placeholders. Bookings and Guests match their rows (77px) and quick filters.
-- Dates are picked on the app's own month calendar (`DateRangePicker`, `DateField`), never the browser's date box. Above the calendar a line with a magnifier takes words (`next fri`, `dec 1 to dec 5`); the day is outlined as you type and Enter picks it. A field that opens it is a calendar-icon button.
-- Choosing from known things (guests, companies) is an inline list under the field with counts, arrow keys and an "Add X as a new ..." row (`GuestPicker`, `CompanyPicker`); never a native dropdown list.
+- Loading shows **the real layout in placeholders**, not a generic block: `.skeleton` (with the shimmer band), the same sizes as what will load, so nothing moves when the data arrives. On the Overview the whole tab is placeholders. Bookings and Guests match their rows and quick filters.
+- Dates are picked on the app's own month calendar (`DateRangePicker`, `DateField`), never the browser's date box. Above the calendar a line with a magnifier takes words (`next fri`, `dec 1 to dec 5`); the day is outlined as you type and Enter picks it. The nights of a stay are one pale band between a bright check-in and a bright check-out, with no edge; today is an outline. A field that opens it is a calendar-icon button.
+- Choosing from known things (guests, companies) is an inline list under the field with counts, arrow keys and an "Add X as a new ..." row (`GuestPicker`, `CompanyPicker`); never a native dropdown list, never a "Recent" list, and the list never scrolls the form.
 - A count of nights or guests is an icon and a number with an x (`Count`): filled on white, outline on a tinted card. A booking in several rooms shows everyone and the nights of every room added up.
 
 ## Glossary
@@ -254,6 +269,8 @@ One word per idea, everywhere in the interface and the docs.
 - Don't put an icon in front of a label that already says what it is.
 - Don't animate cancel or close icons, and don't tilt icons; keep icon motion to a lift, a turn or a nudge the way the icon points.
 - Don't use dashes in UI text.
+- Don't cut a guest's name at its start: a bar that runs off the edge starts its name at the edge you can see.
+- Don't open any calendar view without today (or the linked day) in view.
 - Don't put controls on top of the calendar. Zoom, tools and Undo live outside it. The only things drawn over it are the
   confirm bar after a first tap, the booking bars' own handles, and the booking panel on wide screens (which never
   resizes the calendar).
