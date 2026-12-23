@@ -11,7 +11,7 @@ import TextMorph from './TextMorph';
 //   onSave, saveText: the green button; with saveType="submit" and form="id" it submits a form    saveDisabled: dim the green button
 export default function SaveToast({
   state = 'initial', text = 'Unsaved changes', loadingText = 'Saving', successText = 'Saved',
-  onReset, resetText = 'Reset', resetClass = 'btn-quiet', onSave, saveText = 'Save', saveType = 'button', form, saveDisabled = false, resetDisabled = false, className = '',
+  onReset, resetText = 'Reset', resetClass = 'btn-quiet', onSave, saveText = 'Save', saveClass = 'btn-primary', saveType = 'button', form, saveDisabled = false, resetDisabled = false, className = '',
 }) {
   useEffect(() => {
     if (state === 'success') success();
@@ -31,7 +31,7 @@ export default function SaveToast({
         <button
           type={saveType}
           form={form}
-          className="btn btn-primary min-h-13 min-w-28 shrink-0 px-6"
+          className={`btn ${saveClass} min-h-13 min-w-28 shrink-0 px-6`}
           onClick={(e) => {
             if (busy) e.preventDefault();
             else if (saveType !== 'submit') onSave?.();

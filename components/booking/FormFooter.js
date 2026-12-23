@@ -23,7 +23,7 @@ export default function FormFooter({ f, onCancel }) {
         {isHoldEdit ? (
           <SaveToast state={state} text="On hold" successText="Confirmed" resetText="Keep on hold" resetClass="btn-hold" onReset={() => f.submit(true)} saveText="Confirm" onSave={() => f.submit(false, 'confirmed')} />
         ) : (
-          <SaveToast state={state} text="Editing" resetText="Cancel" onReset={onCancel} saveText="Save" saveType="submit" />
+          <SaveToast state={state} text="Editing" resetText="Cancel" onReset={onCancel} saveText="Save" saveType="submit" saveClass={f.isHold ? 'btn-hold-solid' : 'btn-primary'} />
         )}
       </div>
     );
@@ -46,7 +46,7 @@ export default function FormFooter({ f, onCancel }) {
         <button
           type={isHoldEdit ? 'button' : 'submit'}
           onClick={isHoldEdit ? () => f.submit(false, 'confirmed') : undefined}
-          className="btn btn-lg btn-primary min-h-13 flex-1 disabled:opacity-100"
+          className={`btn btn-lg ${f.isHold && !isHoldEdit ? 'btn-hold-solid' : 'btn-primary'} min-h-13 flex-1 disabled:opacity-100`}
           disabled={saving}
         >
           {f.saved && <DrawCheck />}
