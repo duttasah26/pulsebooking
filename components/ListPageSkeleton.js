@@ -48,27 +48,35 @@ function PhoneGuestRow({ i }) {
   );
 }
 
-// A phone's booking row: the name, then room and dates, then nights and guests.
+// A phone's booking row: the room's chip, the name, then the dates and counts, and the status tick.
 function PhoneBookingRow({ i }) {
   return (
-    <li aria-hidden="true" className="flex h-[104px] items-center gap-3 px-4">
-      <Block className="size-4 shrink-0 rounded-sm" i={i} />
+    <li aria-hidden="true" className="flex h-[65px] items-center gap-3 px-4">
+      <Block className="h-8 w-[52px] shrink-0 rounded-sm" i={i} />
       <div className="min-w-0 flex-1 space-y-2">
         <Block className="h-4 w-40 max-w-full rounded-md" i={i} />
-        <Block className="h-6 w-48 max-w-full rounded-md" i={i + 1} />
-        <Block className="h-4 w-32 rounded-md" i={i + 1} />
+        <Block className="h-4 w-48 max-w-full rounded-md" i={i + 1} />
       </div>
-      <Block className="size-4 shrink-0 rounded-sm" i={i} />
+      <Block className="size-6 shrink-0 rounded-sm" i={i} />
     </li>
   );
 }
 
 // The list's card of rows, for the page's own loading state (the page is there and the list is on its way).
 export function ListRowsSkeleton({ rows = 6, avatar = false, label }) {
-  return (
-    <ul aria-busy="true" aria-label={label} className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-      {Array.from({ length: rows }, (_, i) => <RowSkeleton key={i} i={i} avatar={avatar} />)}
+  const card = 'divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface';
+  const list = (row, show = '') => (
+    <ul aria-busy="true" aria-label={label} className={`${card} ${show}`}>
+      {Array.from({ length: rows }, (_, i) => row(i))}
     </ul>
+  );
+  if (avatar) return list((i) => <RowSkeleton key={i} i={i} avatar />);
+  // A phone's booking rows have their own shape (see BookingRow).
+  return (
+    <>
+      {list((i) => <RowSkeleton key={i} i={i} />, 'max-sm:hidden short:hidden')}
+      {list((i) => <PhoneBookingRow key={i} i={i} />, 'hidden max-sm:block short:!block')}
+    </>
   );
 }
 
@@ -77,7 +85,7 @@ export function ListRowsSkeleton({ rows = 6, avatar = false, label }) {
 //   filterRow: the chips of the filters already on (the real ones, so they wrap as they will)    counted: the line that says how many matched
 //   headed: the phone's list has headings (letters for guests, date groups for bookings)
 // Below the desktop width a tablet also has the Filter & Sort card. A phone has two rows of controls: the title (the list switch) and
-// the search beside Filter, then rows 73px (guests) or 104px (bookings) high, border included.
+// the search beside Filter, then rows 73px (guests) or 65px (bookings) high, border included.
 export default function ListPageSkeleton({ title, phoneTitle = title, phoneButton, filterRow = null, headed = true, counted = false, label, tabs = false, action = 160, chips = [119, 150, 148, 88, 104, 155], groups, rows = 6, avatar = false, gridClass = '', dock = false, dockHeight = 691, filterHeight = 49 }) {
   return (
     <div aria-busy="true" aria-label={label}>

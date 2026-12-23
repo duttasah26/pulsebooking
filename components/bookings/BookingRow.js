@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { partyOf } from '../../lib/party';
 import Count, { deepTone } from '../Count';
 import { Buildings, CalendarBlank, CaretDown, CaretRight, Check, Phone, PushPin, X } from '@phosphor-icons/react';
@@ -6,8 +6,8 @@ import { usePinned } from '../../lib/pinned';
 import StatusBadge from '../StatusBadge';
 import RoomNumber from '../RoomNumber';
 import { useSettings } from '../SettingsProvider';
-import { colorFor, roomShade } from '../../lib/colors';
-import { fmtDateTime, fmtDayMonth, fmtShort } from '../../lib/dates';
+import { colorFor, resolveColor, roomShade, statusColor } from '../../lib/colors';
+import { fmtDateTime, fmtDayMonth, fmtShort, today } from '../../lib/dates';
 
 // The columns a view can show or hide. The guest's name is always there.
 export const BOOKING_COLUMNS = [
@@ -21,11 +21,34 @@ export const BOOKING_COLUMNS = [
 // A date in a row: "Tue 24 Nov", or on a phone "24 Nov" (the weekday would push the room and the dates onto two lines).
 const Day = ({ d }) => <><span className="sm:hidden">{fmtDayMonth(d)}</span><span className="hidden sm:inline">{fmtShort(d)}</span></>;
 
+// A phone, upright or held sideways. Read as the row renders (rows only render in the browser, once the list is in), so there is no first frame
+// in the wide shape.
+const PHONE = '(max-width: 639px), (orientation: landscape) and (max-height: 500px)';
+const watchPhone = (changed) => {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+};
+const usePhone = () => useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
+
+// The stay in as few words as tell it: "24 to 27 Dec", "28 Dec to 1 Jan". The year is said only when the stay does not start this year.
+function stayWords(from, to) {
+  const year = from.slice(0, 4);
+  const other = year !== today().slice(0, 4);
+  const start = from.slice(0, 7) === to.slice(0, 7) ? String(Number(from.slice(8, 10))) : fmtDayMonth(from);
+  const across = other && year !== to.slice(0, 4);
+  return `${start}${across ? ` ${year}` : ''} to ${fmtDayMonth(to)}${other ? ` ${to.slice(0, 4)}` : ''}`;
+}
+
+const deletedDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
+
 // One booking in the list, in two lines: its colour and the guest's name with the status, then a row of small facts, each with its icon
 // (room, dates, nights, guests, organization, contact; each can be switched off in a view). A chevron at the end says the row opens.
 // minimal: the quiet form for a narrow list (the Overview): the name, then room, dates, nights and guests in small plain text, no badge or chip.
-// On a phone the row keeps only what tells stays apart (name, room, dates, nights, guests): the organization and contact are in the
-// booking itself, one tap away. A deleted booking offers Restore; a hold offers Confirm and Cancel in one click. Checked-out and cancelled stays are faded.
+// A phone's row is quieter and always the same shape: the room's chip in a column of its own (several rooms: a chip that opens them), the name
+// with its status at the right end, then dates, nights and guests in words. The organization, the contact and a hold's Confirm and Cancel are in
+// the booking itself, one tap away. A square beside the name shows only a colour of the booking's or guest's own.
+// A deleted booking offers Restore; elsewhere a hold offers Confirm and Cancel in one click. Checked-out and cancelled stays are faded.
 export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm, onCancelHold, hidden = [], density = 'roomy', minimal = false, current = false }) {
   const { settings } = useSettings();
   const isDeleted = Boolean(b.deleted_at);
@@ -37,6 +60,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
   const roomNights = (members ?? [b]).reduce((n, m) => n + Number(m.nights ?? 0), 0); // a stay in several rooms counts the nights of every room
   const party = partyOf(members ?? [b]); // everyone on the row: a stay in several rooms counts the guests of all of them
   const [open, setOpen] = useState(false);
+  const phone = usePhone() && !minimal;
   const { ids: pinnedIds } = usePinned();
   const pinned = pinnedIds.includes(b.id) || Boolean(members?.some((m) => pinnedIds.includes(m.id))); // a pin beside the name, so a pinned booking is known without opening it
   const roomy = density !== 'compact';
@@ -44,11 +68,81 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
   const deep = { color: deepTone(colour) }; // the row's icons are a deeper step of the booking's own colour
   // With a mouse on the row the room tag lifts a pixel (the chevron nudges too: .ico-right).
   const chevron = !isDeleted && !members && b.status !== 'on_hold'; // its arrow sits in the same 3.5rem slot as the rooms caret, so they line up
+  const tray = members && open && (
+    <ul aria-label={`Rooms of ${b.name}`} className="tray-in flex flex-wrap gap-2 bg-surface-2/60 px-4 py-3 pl-8 md:px-6 md:pl-12">
+      {[...members].sort((x, y) => String(x.room_number).localeCompare(String(y.room_number))).map((m, mi) => {
+        const shade = roomShade({ number: m.room_number }, settings);
+        return (
+          <li key={m.id} className="chip-in" style={{ '--i': mi }}>
+            <button type="button" className={`rounded-sm px-3 py-1 font-mono text-base font-semibold transition-[filter] duration-150 hover:brightness-95 ${phone ? 'min-h-11 min-w-[52px]' : ''}`} style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }} onClick={() => onOpen(m, members)}>
+              <span className="sr-only">Room </span>{m.room_number}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const sheetRow = isDeleted ? '' : 'sheet-row hover:bg-surface-2 data-[open]:!bg-(--row-soft) data-[open]:!shadow-none [&:active:not(:has(button:not([data-row]):active))]:!bg-(--row-soft) active:!shadow-none';
+
+  if (phone) {
+    const own = resolveColor(b.color) ?? resolveColor(b.guest_color);
+    const mark = own && own.key !== statusColor(b.status, settings).key ? own : null;
+    const shade = roomShade({ number: rooms[0] }, settings);
+    const chip = rooms.length > 1
+      ? <span className="flex h-11 w-[52px] flex-col items-center justify-center rounded-sm border border-line bg-surface-2 text-base font-semibold leading-5 text-ink"><span>{rooms.length}</span><span>rooms</span></span>
+      : (
+        <span className="grid h-8 w-[52px] place-items-center rounded-sm font-mono text-base font-semibold text-ink" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>
+          <span><span className="sr-only">Room </span>{rooms[0]}</span>
+        </span>
+      );
+    const height = roomy ? 'min-h-16 py-2' : 'min-h-12 py-1';
+    const guests = party.adults + party.children;
+    return (
+      <li style={{ '--i': index }} className={`row-in [content-visibility:auto] ${roomy ? '[contain-intrinsic-size:auto_4rem]' : '[contain-intrinsic-size:auto_3rem]'}`}>
+        <div data-open={current ? '' : undefined} style={{ '--row-soft': colour.soft }} className={`flex items-stretch ${sheetRow}`}>
+          {members && !isDeleted && (
+            <button type="button" className="flex shrink-0 items-center pl-4 pr-3 active:brightness-95" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} the ${members.length} rooms of ${b.name}`} onClick={() => setOpen((v) => !v)}>
+              {chip}
+            </button>
+          )}
+          <button type="button" data-row disabled={isDeleted} onClick={() => onOpen(b, members)} className={`flex min-w-0 flex-1 items-center gap-3 pr-4 text-left ${members && !isDeleted ? '' : 'pl-4'} ${height} ${finished ? 'text-ink/75' : ''}`}>
+            {show('room') && !(members && !isDeleted) && <span className="shrink-0">{chip}</span>}
+            <span className="min-w-0 flex-1">
+              <span className="flex h-6 min-w-0 items-center gap-2">
+                <span className={`min-w-0 truncate text-[1.0625rem] font-semibold leading-6 ${isDeleted ? 'line-through' : ''}`}>{b.name}</span>
+                {pinned && !isDeleted && <PushPin size={14} weight="fill" aria-label="Pinned" className="shrink-0 text-muted" />}
+                {mark && <span aria-hidden="true" className="size-[10px] shrink-0 rounded-[2px]" style={{ backgroundColor: mark.bg, boxShadow: `inset 0 0 0 1.5px ${mark.border}` }} />}
+                {show('status') && !isDeleted && <span className="ml-auto flex shrink-0"><StatusBadge status={b.status} tickOnly /></span>}
+              </span>
+              <span className="flex min-w-0 flex-wrap items-center gap-x-3 text-[0.9375rem] leading-5 text-muted max-[359px]:gap-x-2">
+                {isDeleted ? (
+                  <span>Deleted {deletedDay.format(new Date(b.deleted_at))}{b.deleted_by ? ` by ${b.deleted_by}` : ''}</span>
+                ) : (
+                  <>
+                    {show('dates') && <span className="whitespace-nowrap text-ink">{stayWords(b.check_in, b.check_out)}</span>}
+                    {show('dates') && <span className="whitespace-nowrap" title={members ? `${roomNights} room-nights: ${members.length} rooms, ${b.nights} ${b.nights === 1 ? 'night' : 'nights'} each` : undefined}>{roomNights} {roomNights === 1 ? 'night' : 'nights'}</span>}
+                    {b.adults != null && <span className="whitespace-nowrap">{guests} {guests === 1 ? 'guest' : 'guests'}</span>}
+                  </>
+                )}
+              </span>
+            </span>
+          </button>
+          {isDeleted && (
+            <button type="button" className="btn btn-sm mr-4 min-h-11 shrink-0 self-center" onClick={() => onRestore(b)}>
+              Restore
+            </button>
+          )}
+        </div>
+        {tray}
+      </li>
+    );
+  }
+
   return (
     // content-visibility keeps long lists cheap: rows far off screen are not painted
     <li style={{ '--i': index }} className={`row-in [content-visibility:auto] ${roomy ? '[contain-intrinsic-size:auto_4rem]' : '[contain-intrinsic-size:auto_2.5rem]'}`}>
       {/* Open or pressed: the pale tint of the booking's own colour, never grey (over .sheet-row's ink tint). */}
-      <div data-open={current ? '' : undefined} style={{ '--row-soft': colour.soft }} className={`flex items-stretch ${isDeleted ? '' : 'sheet-row hover:bg-surface-2 data-[open]:!bg-(--row-soft) data-[open]:!shadow-none [&:active:not(:has(button:not([data-row]):active))]:!bg-(--row-soft) active:!shadow-none'}`}>
+      <div data-open={current ? '' : undefined} style={{ '--row-soft': colour.soft }} className={`flex items-stretch ${sheetRow}`}>
       <button
         type="button"
         data-row
@@ -139,20 +233,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
         </button>
       )}
       </div>
-      {members && open && (
-        <ul aria-label={`Rooms of ${b.name}`} className="tray-in flex flex-wrap gap-2 bg-surface-2/60 px-4 py-3 pl-8 md:px-6 md:pl-12">
-          {[...members].sort((x, y) => String(x.room_number).localeCompare(String(y.room_number))).map((m, mi) => {
-            const shade = roomShade({ number: m.room_number }, settings);
-            return (
-              <li key={m.id} className="chip-in" style={{ '--i': mi }}>
-                <button type="button" className="rounded-sm px-3 py-1 font-mono text-base font-semibold transition-[filter] duration-150 hover:brightness-95" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }} onClick={() => onOpen(m, members)}>
-                  <span className="sr-only">Room </span>{m.room_number}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {tray}
     </li>
   );
 }

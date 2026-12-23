@@ -18,14 +18,15 @@ const TONE = {
 };
 
 // tickOnPhone: in a list row on a phone, Confirmed (the usual case) is only its tick, beside the name; the word stays for screen readers.
-export default function StatusBadge({ status, deleted = false, tickOnPhone = false, children }) {
-  const tick = tickOnPhone && !deleted && !children && status === 'confirmed';
+// tickOnly: the same at any width, for a phone held sideways, which is wider than the tickOnPhone break.
+export default function StatusBadge({ status, deleted = false, tickOnPhone = false, tickOnly = false, children }) {
+  const tick = (tickOnPhone || tickOnly) && !deleted && !children && status === 'confirmed';
   const Icon = deleted ? Trash : STATUS_ICON[status] ?? Check;
   const tone = TONE[deleted ? 'deleted' : status] ?? TONE.checked_out;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-sm font-semibold leading-5 transition-colors duration-300 ${tone} ${tick ? 'max-sm:px-1' : ''}`}>
+    <span className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-sm font-semibold leading-5 transition-colors duration-300 ${tone} ${tick ? (tickOnly ? 'px-1' : 'max-sm:px-1') : ''}`}>
       <Icon size={14} weight="bold" aria-hidden="true" className="shrink-0" />
-      {tick ? <span className="max-sm:sr-only">{STATUS_LABEL[status]}</span> : children ?? STATUS_LABEL[status]}
+      {tick ? <span className={tickOnly ? 'sr-only' : 'max-sm:sr-only'}>{STATUS_LABEL[status]}</span> : children ?? STATUS_LABEL[status]}
     </span>
   );
 }
