@@ -20,7 +20,7 @@ export default function SaveToast({
     <div role="group" aria-label="Save" className={`flex min-h-bar w-full items-center justify-between gap-2 ${className}`}>
       <p className="flex min-w-0 items-center gap-2 pl-2 text-base font-medium text-ink max-[359px]:sr-only">
         <Info size={20} aria-hidden="true" className="shrink-0 text-muted" />
-        <span className="truncate">{text}</span>
+        <span className="leading-5">{text}</span>
       </p>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {onReset && (
