@@ -161,7 +161,12 @@ export default function Settings() {
   // On a phone the tabs are one row (icon over a short word), sized so all five fit at 320 even with Extra large text.
 
   // Every change saves by itself and says so.
+  // A choice that is already the saved one sends nothing and says nothing.
+  const changes = (change) => Object.entries(change).some(([k, v]) => (v && typeof v === 'object'
+    ? Object.entries(v).some(([key, val]) => (settings[k]?.[key] ?? null) !== val)
+    : settings[k] !== v));
   const apply = async (at, change) => {
+    if (!changes(change)) return;
     say(at, 'saving');
     try {
       await save(change);
@@ -246,7 +251,7 @@ export default function Settings() {
                 min="3.25rem"
                 options={THEMES}
                 value={theme}
-                onChange={(v) => { setTheme(v); say('theme'); }}
+                onChange={(v) => { if (v === theme) return; setTheme(v); say('theme'); }}
               />
             </Group>
 
@@ -257,7 +262,7 @@ export default function Settings() {
                 min="3.25rem"
                 options={[['normal', 'Normal'], ['large', 'Large'], ['xl', 'Extra large']]}
                 value={textSize}
-                onChange={(v) => { setTextSize(v); say('looks'); }}
+                onChange={(v) => { if (v === textSize) return; setTextSize(v); say('looks'); }}
               />
               <p className="rounded-lg bg-surface-2 p-4 text-base leading-relaxed">
                 Room 101 is free from Sat 10 Oct to Sun 11 Oct. Tap a day to see who is arriving and leaving.
@@ -349,7 +354,7 @@ export default function Settings() {
                       min="3.25rem"
                       options={[['timeline', 'Timeline'], ['month', 'Month']]}
                       value={firstView}
-                      onChange={(v) => { setFirstView(v); say('firstView'); }}
+                      onChange={(v) => { if (v === firstView) return; setFirstView(v); say('firstView'); }}
                     />
                   </Setting>
                   <Setting at="rowSize" label="Row size" hint="Roomy makes rows taller, so rooms may need scrolling.">
@@ -359,7 +364,7 @@ export default function Settings() {
                       min="3.25rem"
                       options={[['standard', 'Standard'], ['roomy', 'Roomy']]}
                       value={rowSize}
-                      onChange={(v) => { setRowSize(v); say('rowSize'); }}
+                      onChange={(v) => { if (v === rowSize) return; setRowSize(v); say('rowSize'); }}
                     />
                   </Setting>
                   <SwitchRow
