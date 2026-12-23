@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { Bed, CalendarBlank, Clock, Palette, SignIn, SignOut, SlidersHorizontal, TextAa, UserCircle, WarningCircle } from '@phosphor-icons/react';
+import { Bed, CalendarBlank, Clock, Palette, SlidersHorizontal, TextAa, UserCircle, WarningCircle } from '@phosphor-icons/react';
 import Layout from '../components/Layout';
 import TimeSelect from '../components/TimeSelect';
 import ColorPicker from '../components/booking/ColorPicker';
@@ -7,6 +7,7 @@ import { Segmented } from '../components/FilterParts';
 import AccountPanel from '../components/settings/AccountPanel';
 import { useSettings } from '../components/SettingsProvider';
 import DrawCheck from '../components/DrawCheck';
+import { CheckInIcon, CheckOutIcon } from '../components/StayIcons';
 import { floorLabel, floorOf } from '../components/calendar/floors';
 import Switch from '../components/Switch';
 import { STATUS_SWATCHES, roomShade, statusColor, stayColor } from '../lib/colors';
@@ -387,8 +388,8 @@ export default function Settings() {
             <Group id="bookings" icon={Clock} title="Bookings" scope="Everyone">
               <Setting at="times" label="Usual times" hint="Filled in on every new booking.">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <TimeSelect id="s-in-time" icon={SignIn} label="Check-in time" value={settings.checkInTime} onChange={(v) => apply('times', { checkInTime: v })} />
-                  <TimeSelect id="s-out-time" icon={SignOut} label="Check-out time" value={settings.checkOutTime} onChange={(v) => apply('times', { checkOutTime: v })} />
+                  <TimeSelect id="s-in-time" icon={CheckInIcon} label="Check-in time" value={settings.checkInTime} onChange={(v) => apply('times', { checkInTime: v })} />
+                  <TimeSelect id="s-out-time" icon={CheckOutIcon} label="Check-out time" value={settings.checkOutTime} onChange={(v) => apply('times', { checkOutTime: v })} />
                 </div>
               </Setting>
               <SwitchRow

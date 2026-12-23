@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { ArrowCounterClockwise, Bed, WifiSlash, CalendarBlank, CalendarPlus, CheckCircle, Clock, MinusCircle, PencilSimple, SignIn, SignOut, Trash, User, Users, X, XCircle } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Bed, WifiSlash, CalendarBlank, CalendarPlus, CheckCircle, Clock, MinusCircle, PencilSimple, Trash, User, Users, X, XCircle } from '@phosphor-icons/react';
 import { api } from '../lib/useApi';
 import { displayName } from '../lib/staff';
 import { addDays, fmtShort } from '../lib/dates';
 import Count from './Count';
 import RoomNumber from './RoomNumber';
 import DrawCheck from './DrawCheck';
+import { CheckInIcon, CheckOutIcon } from './StayIcons';
 
 // Keeps every open screen current and tells staff what others did, without a socket: it asks /api/changes every few seconds
 // while the tab is on screen. When something changed it sends 'pulse:data-changed' (useApi and the settings reload on it).
@@ -31,8 +32,8 @@ const KINDS = {
   'placed a hold': [Clock, held],
   'removed a hold': [MinusCircle, held],
   'updated a hold': [PencilSimple, held],
-  'checked a guest in': [SignIn, plain],
-  'checked a guest out': [SignOut, plain],
+  'checked a guest in': [CheckInIcon, plain],
+  'checked a guest out': [CheckOutIcon, plain],
   'updated a booking': [PencilSimple, plain],
   name: [User, plain],
   dates: [CalendarBlank, plain],
