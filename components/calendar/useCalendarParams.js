@@ -43,10 +43,15 @@ const bareDefaults = () => {
 // floors is null for "every floor", otherwise a list of floor digits like ['1', '3'].
 export function useCalendarParams() {
   const router = useRouter();
-  const bare = !router.query.view && !router.query.date && !router.query.span && !router.query.floors;
+  // Until the router has read the address, it is read straight from the browser, so the first paint already knows what was asked for.
+  const asked = router.isReady || typeof window === 'undefined' ? router.query : Object.fromEntries(new URLSearchParams(window.location.search));
+  const bare = !asked.view && !asked.date && !asked.span && !asked.floors;
   // A bare address is read through its defaults from the first paint on, so no other date is ever drawn while the address catches up.
   // (The server has no device to ask; the page draws only its loading outline there.)
-  const q = bare && typeof window !== 'undefined' ? { ...router.query, ...bareDefaults() } : router.query;
+  // An address that names a view but no date (the menu's links) means the date kept from this visit, or today.
+  const dateless = !bare && asked.view && !asked.date && typeof window !== 'undefined';
+  const kept = dateless ? readStore().date : null;
+  const q = bare && typeof window !== 'undefined' ? { ...asked, ...bareDefaults() } : dateless ? { ...asked, date: isDate(kept) ? kept : today() } : asked;
   useEffect(() => {
     if (!router.isReady || !bare) return;
     const next = bareDefaults();
