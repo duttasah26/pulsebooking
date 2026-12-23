@@ -1,18 +1,4 @@
-import { diffDays, today } from '../../../lib/dates';
-
-// Today's date, formatted at most twice a minute: every cell and header asks, and formatting a date is not free.
-export const todayCached = (() => {
-  let at = 0;
-  let value = '';
-  return () => {
-    const now = Date.now();
-    if (now - at > 30000) { value = today(); at = now; }
-    return value;
-  };
-})();
-
-// Today's column: a soft green wash that shows on white and wins over the weekend grey.
-export const TODAY_WASH = 'bg-[color-mix(in_srgb,var(--accent)_18%,var(--surface))]';
+import { diffDays } from '../../../lib/dates';
 
 // Sizes in px. The grid has two layouts:
 //   rows (timeline):  rooms down the side, days across

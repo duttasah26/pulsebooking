@@ -58,6 +58,7 @@ export default function RoomGrid({
   const n = days.length;
   const start = days[0];
   const todayStr = today();
+  const todayAt = days.indexOf(todayStr);
   const scrollRef = useRef(null);
   const gridRef = useRef(null);
   const canPick = !holdEnabled && !pan && Boolean(onBlank); // Open and Select: a date or a room number is a button that highlights its column or row
@@ -654,9 +655,15 @@ export default function RoomGrid({
                 onPointerDown={placing ? (e) => selection.onPointerDown(e, r, i) : undefined}
                 onClick={placing ? (e) => selection.onClick(e, r, i) : undefined}
                 onBlank={!placing && !pan ? onBlank : undefined}
-                spot={Boolean(spot && (spot.roomId == null || spot.roomId === room.id) && (spot.d == null || spot.d === d))}
+                spot={spot?.roomId === room.id && (spot.d == null || spot.d === d)} // a picked day marks its header only, never a band down the grid
               />
             )),
+          )}
+
+          {/* Today: one thin line under the green stamp in the header, over the cells and behind the bars (z-[1]). It takes no taps and
+              scrolls with its day. The month sheet runs its days downwards, so it has the stamp alone. */}
+          {rows && todayAt >= 0 && todayAt < n && (
+            <div data-today-line aria-hidden="true" className="pointer-events-none relative w-px justify-self-center bg-accent" style={{ gridRow: '2 / -1', gridColumn: todayAt + 2 }} />
           )}
 
           {bars.map(({ b, r, g }) => (

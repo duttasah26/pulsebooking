@@ -1,7 +1,6 @@
 import { useSettings } from '../../SettingsProvider';
 import { roomShade } from '../../../lib/colors';
 import { dayOfMonth, fmtDayMonth, fmtMonthShort, fmtWeekday, isWeekend } from '../../../lib/dates';
-import { TODAY_WASH, todayCached } from './gridLayout';
 
 // Day headers and room numbers are one tab stop each; the arrow keys (and Home and End) move along them, as in a toolbar.
 function arrowNav(group, prev, next) {
@@ -19,7 +18,7 @@ function arrowNav(group, prev, next) {
   };
 }
 
-const tint = (d) => (d === todayCached() ? TODAY_WASH : isWeekend(d) ? 'bg-surface-2' : 'bg-surface');
+const tint = (d) => (isWeekend(d) ? 'bg-surface-2' : 'bg-surface');
 
 // The empty top-left square. It stays put while the grid scrolls in both directions.
 export function GridCorner() {
