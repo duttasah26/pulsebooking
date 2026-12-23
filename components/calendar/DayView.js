@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useHoldStep, useSlide } from './useDaySlide';
-import { CaretLeft, CaretRight, Clock, SignIn, SignOut } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, Clock } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import { useSettings } from '../SettingsProvider';
 import NoteLine from '../NoteLine';
 import RollNumber from '../RollNumber';
@@ -159,12 +160,12 @@ export default function DayView({ date, rooms, bookings, onOpen, onCreate, onDat
       <div ref={bodyRef} className="space-y-4">
         <p className="sr-only" role="status" aria-live="polite">{fmtLong(date)}</p>
       <div className="grid gap-4 lg:grid-cols-2" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: 'pan-y' }}>
-        <Section title="Arriving" count={day.arriving.length} icon={SignIn} tone="text-ok-text" empty="Nobody arrives this day.">
+        <Section title="Arriving" count={day.arriving.length} icon={CheckInIcon} tone="text-ok-text" empty="Nobody arrives this day.">
           {day.arriving.map((b) => (
             <Row key={b.id} b={b} tone="arriving" onOpen={onOpen} what={TIME(b.check_in_time, settings.checkInTime) ? `at ${TIME(b.check_in_time, settings.checkInTime)}` : 'Arriving'} detail={`${nightsLabel(b.nights)}, leaves ${fmtDayMonth(b.check_out)}`} />
           ))}
         </Section>
-        <Section title="Leaving" count={day.leaving.length} icon={SignOut} tone="text-danger" empty="Nobody leaves this day.">
+        <Section title="Leaving" count={day.leaving.length} icon={CheckOutIcon} tone="text-danger" empty="Nobody leaves this day.">
           {day.leaving.map((b) => (
             <Row key={b.id} b={b} tone="leaving" onOpen={onOpen} what={TIME(b.check_out_time, settings.checkOutTime) ? `by ${TIME(b.check_out_time, settings.checkOutTime)}` : 'Leaving'} detail={`Arrived ${fmtDayMonth(b.check_in)}, ${nightsLabel(b.nights)}`} />
           ))}

@@ -1,4 +1,5 @@
-import { Bed, Moon, SignIn, SignOut } from '@phosphor-icons/react';
+import { Bed, Moon } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import CountTo from '../CountTo';
 
 // Arrivals, departures and stays at a glance, as one plain line (nothing to press, so nothing that looks like a button).
@@ -26,8 +27,8 @@ export default function TodaySummary({ label, arriving, leaving, staying, total,
       <div className="flex flex-col justify-center gap-2">
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {cell ? part(Bed, 'text-muted', cell.free ? <span className="font-semibold text-ink">Free</span> : <><span className="font-semibold text-ink">{cell.name || 'On hold'}</span> staying</>) : part(Bed, 'text-muted', total ? <><span className="font-mono text-base font-semibold text-ink"><CountTo value={staying} /></span> of {total} rooms in use</> : <><span className="font-mono text-base font-semibold text-ink"><CountTo value={staying} /></span> staying</>)}
-          {arriving > 0 && part(SignIn, 'text-ok-text', <><span className="font-mono text-base font-semibold text-ink"><CountTo value={arriving} /></span> arriving</>)}
-          {leaving > 0 && part(SignOut, 'text-danger', <><span className="font-mono text-base font-semibold text-ink"><CountTo value={leaving} /></span> leaving</>)}
+          {arriving > 0 && part(CheckInIcon, 'text-ok-text', <><span className="font-mono text-base font-semibold text-ink"><CountTo value={arriving} /></span> arriving</>)}
+          {leaving > 0 && part(CheckOutIcon, 'text-danger', <><span className="font-mono text-base font-semibold text-ink"><CountTo value={leaving} /></span> leaving</>)}
         </p>
         {monthNights != null && (
           <p>{part(Moon, 'text-muted', <><span className="font-mono text-base font-semibold text-ink"><CountTo value={monthNights} /></span> {inRoom ? 'nights' : 'room nights'} in {monthName}</>)}</p>

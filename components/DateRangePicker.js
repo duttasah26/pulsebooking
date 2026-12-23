@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CaretLeft, CaretRight, MagnifyingGlass, SignIn, SignOut } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, MagnifyingGlass } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from './StayIcons';
 import { useSettings } from './SettingsProvider';
 import { stayColor } from '../lib/colors';
 import { parseSpan } from '../lib/naturalDate';
@@ -153,8 +154,8 @@ export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = 
       </div>
       <div className={single ? 'hidden' : undefined}>
         <div className="grid grid-cols-2 gap-2">
-          <End icon={SignIn} label={inclusive ? 'First day' : 'Check-in'} date={checkIn} active={editStart} onClick={() => { setEditStart(true); setAwaitingEnd(false); }} />
-          <End icon={SignOut} label={inclusive ? 'Last day' : 'Check-out'} date={awaitingEnd ? null : lastDay} out active={awaitingEnd && !editStart} onClick={() => { setEditStart(false); setAwaitingEnd(true); }} />
+          <End icon={CheckInIcon} label={inclusive ? 'First day' : 'Check-in'} date={checkIn} active={editStart} onClick={() => { setEditStart(true); setAwaitingEnd(false); }} />
+          <End icon={CheckOutIcon} label={inclusive ? 'Last day' : 'Check-out'} date={awaitingEnd ? null : lastDay} out active={awaitingEnd && !editStart} onClick={() => { setEditStart(false); setAwaitingEnd(true); }} />
         </div>
         <p className="mt-2 text-center text-base text-muted" aria-live="polite">
           {editStart ? <span className="text-accent-text">{inclusive ? 'Now pick the new first day' : 'Now pick the new check-in day'}</span> : awaitingEnd ? <span className="text-accent-text">{words.pickEnd}</span> : checkIn && checkOut ? words.unit(nights) : words.pickStart}

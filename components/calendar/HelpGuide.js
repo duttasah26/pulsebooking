@@ -1,6 +1,7 @@
 import {
-  ArrowUUpLeft, CalendarBlank, CaretDown, ChatCircleDots, CheckSquare, Clock, Cursor, Hand, MagnifyingGlassPlus, PencilSimpleLine, Plus, SignIn, Trash,
+  ArrowUUpLeft, CalendarBlank, CaretDown, ChatCircleDots, CheckSquare, Clock, Cursor, Hand, MagnifyingGlassPlus, PencilSimpleLine, Plus, Trash
 } from '@phosphor-icons/react';
+import { CheckInIcon } from '../StayIcons';
 import Sheet from '../Sheet';
 import { useSettings } from '../SettingsProvider';
 import { colorFor, roomShade } from '../../lib/colors';
@@ -55,7 +56,7 @@ function BarKey() {
   const kinds = [
     { status: 'confirmed', name: 'Confirmed', says: 'A real booking' },
     { status: 'on_hold', name: 'On hold', says: 'Room kept, not confirmed yet' },
-    { status: 'checked_in', name: 'Checked in', says: 'The guest is here', icon: SignIn },
+    { status: 'checked_in', name: 'Checked in', says: 'The guest is here', icon: CheckInIcon },
     { status: 'checked_out', name: 'Checked out', says: 'Finished, shown faded with light diagonal lines' },
   ];
   return (
