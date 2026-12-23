@@ -15,7 +15,7 @@ export default function PinButton({ booking }) {
   return (
     <button
       type="button"
-      className={`btn btn-icon ${on ? 'btn-on' : ''}`}
+      className={`btn btn-icon ${on ? 'btn-on' : 'btn-quiet text-muted'}`}
       aria-pressed={on}
       aria-label={label}
       title={label}
