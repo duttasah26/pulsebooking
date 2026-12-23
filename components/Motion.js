@@ -2,7 +2,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 // The app's movement, kept to the design language: a short rise and fade, nothing that bounces, loops or shakes.
 // MotionConfig in _app turns movement off for people who asked for reduced motion (fades stay).
-const EASE = [0.16, 1, 0.3, 1];
+const EASE = [0.32, 0.72, 0, 1]; // --ease-out in globals.css
+const EASE_IN_OUT = [0.77, 0, 0.175, 1]; // --ease-in-out: for what stays on screen while it moves
 
 // Content that is swapped for other content (a tab's panel): the old one fades out, the new one rises in.
 export function Swap({ id, children, className }) {
@@ -55,7 +56,7 @@ export function SegPill({ id }) {
       aria-hidden="true"
       className="absolute inset-0 rounded-md bg-surface"
       style={{ boxShadow: '0 1px 2px rgb(var(--ink-rgb) / 0.14), 0 0 0 0.5px rgb(var(--ink-rgb) / 0.1)' }}
-      transition={{ type: 'spring', stiffness: 520, damping: 42, mass: 0.8 }}
+      transition={{ type: 'tween', duration: 0.25, ease: EASE_IN_OUT }}
     />
   );
 }

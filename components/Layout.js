@@ -26,15 +26,12 @@ const UTILITY = [
 ];
 // The phone's tab bar holds four places around New Booking, the main action of the whole app. Settings is in the burger menu.
 const TABS = [...PLACES.slice(0, 2), null, ...PLACES.slice(2)]; // null: the New Booking button's slot in the middle
-// The tab icon that was just tapped: kept outside the component because the next page draws its own Layout.
-let tapped = null;
 
 // wide: the calendar and the Overview use the full screen width; Bookings, Guests and Settings stay in a readable, centred column.
 export default function Layout({ title, wide = false, children }) {
   const max = wide ? 'max-w-none' : 'max-w-[1280px]';
   const router = useRouter();
   const { pathname, query } = router;
-  const [bounce, setBounce] = useState(() => tapped); // the tab whose icon bounces once
   // Settings and Account are two tabs of one page, so the current tab says which of the two is lit.
   const here = pathname === '/settings' ? (query.tab === 'account' ? '/settings?tab=account' : '/settings') : pathname;
   const [menu, setMenu] = useState(false); // the burger menu of an upright phone
@@ -154,10 +151,10 @@ export default function Layout({ title, wide = false, children }) {
               key={href}
               href={href}
               aria-current={active ? 'page' : undefined}
-              onClick={() => { tapped = href; setBounce(href); }}
-              className={`press-row flex h-tabbar flex-col items-center justify-end gap-1 pb-2 text-[0.8125rem] leading-4 ${active ? 'font-semibold text-accent-text' : 'font-medium text-muted'}`}
+              className={`group press-row flex h-tabbar flex-col items-center justify-end gap-1 pb-2 text-[0.8125rem] leading-4 ${active ? 'font-semibold text-accent-text' : 'font-medium text-muted'}`}
             >
-              <span className={`flex ${bounce === href ? 'ico-bounce' : ''}`} onAnimationEnd={() => { tapped = null; setBounce(null); }}>
+              {/* The icon dips under the thumb and settles back when the finger lifts. */}
+              <span className="flex transition-[scale] duration-150 ease-out group-active:scale-[0.86] motion-reduce:transition-none motion-reduce:group-active:scale-100">
                 <Icon size={24} weight={active ? 'fill' : 'bold'} />
               </span>
               {label}

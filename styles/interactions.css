@@ -6,7 +6,7 @@
   45% { transform: scale(1.18); }
   100% { transform: scale(1); }
 }
-.ico-bounce { animation: ico-bounce 220ms ease-out 1; }
+.ico-bounce { animation: ico-bounce 220ms var(--ease-out) 1; }
 
 @media (prefers-reduced-motion: reduce) {
   .ico-bounce { animation: none; }

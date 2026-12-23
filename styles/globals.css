@@ -90,14 +90,17 @@
   --danger-press: #ecc5bc;
   --hold-hover: #efdc9e;
   --hold-press: #e7d085;
-  /* One motion set. Durations: quick (colour, hover), base (fades, small moves), slow (sheets, panels). Ease out for
-     arrivals, ease in for exits. */
+  /* One motion set. Durations: quick (colour, hover), press (under the finger), base (fades, small moves), move (rows, chevrons),
+     slow (sheets, panels). --ease-out for anything arriving or leaving (exits about 25% shorter than entrances); --ease-in-out for
+     what stays on screen while it moves or resizes (tab highlight, chevron, expander, drawn check). Never ease-in. */
   --skeleton-glint: rgb(255 255 255 / 0.6);
   --dur-quick: 120ms;
   --dur-base: 200ms;
   --dur-slow: 280ms;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --dur-press: 150ms;
+  --dur-move: 250ms;
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /* Dark: the way Instagram, Uber and Material do it: a near-black base with clearly lighter layers above it (canvas, surface, surface-2,
@@ -682,7 +685,7 @@ body {
 /* Small moments. Rows of a list rise in one after another (the delay is --i, capped), the rooms of a stay pop open, a stay's tray
    drops in, and the days of the occupancy month fill in left to right. Each plays once. */
 @keyframes row-in {
-  from { opacity: 0; transform: translateY(0.375rem); }
+  from { opacity: 0; transform: translateY(0.5rem); }
   to { opacity: 1; transform: none; }
 }
 @keyframes chip-in {
@@ -693,7 +696,7 @@ body {
   from { opacity: 0; transform: translateY(-0.375rem); }
   to { opacity: 1; transform: none; }
 }
-.row-in { animation: row-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 12) * 30ms); }
+.row-in { animation: row-in var(--dur-move) var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 5) * 50ms); } /* only the first six are offset */
 .chip-in { animation: chip-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 14) * 28ms + 80ms); }
 .tray-in { animation: tray-in var(--dur-base) var(--ease-out); }
 .cell-in { animation: fade-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 14ms); }
@@ -727,7 +730,8 @@ main > canvas { animation: bg-in 1200ms var(--ease-out) backwards; }
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-boing { animation: none; }
-  .row-in, .chip-in, .tray-in, .cell-in { animation: none; }
+  .row-in { animation-name: fade-in; animation-delay: 0ms; }
+  .chip-in, .tray-in, .cell-in { animation: none; }
 }
 
 /* A sheet rises from the bottom edge on phones (and landscape phones) and slides in from the right on tablets and desktop, so it is
@@ -844,7 +848,7 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
   to { opacity: 0; transform: translateX(-1.5rem); }
 }
 .animate-drawer { animation: drawer-in var(--dur-slow) var(--ease-out); }
-.animate-drawer-out { animation: drawer-out var(--dur-base) var(--ease-in) forwards; }
+.animate-drawer-out { animation: drawer-out var(--dur-base) var(--ease-out) forwards; }
 @media (prefers-reduced-motion: reduce) {
   .animate-drawer { animation-name: fade-in; }
   .animate-drawer-out { animation-name: fade-out; }
@@ -856,9 +860,9 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
 @keyframes dock-out {
   to { opacity: 0; transform: translateX(0.75rem); }
 }
-.animate-fade-out { animation: fade-out var(--dur-quick) var(--ease-in) forwards; }
+.animate-fade-out { animation: fade-out var(--dur-press) var(--ease-out) forwards; }
 .animate-dock-in { animation: dock-in var(--dur-slow) var(--ease-out); }
-.animate-dock-out { animation: dock-out var(--dur-base) var(--ease-in) forwards; }
+.animate-dock-out { animation: dock-out var(--dur-base) var(--ease-out) forwards; }
 
 /* Loading placeholders: a slow light sweep instead of a blink, so the wait reads as calm. */
 @keyframes skeleton-sweep {
@@ -877,7 +881,7 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
   inset: 0;
   background: linear-gradient(90deg, transparent, var(--skeleton-glint), transparent);
   transform: translateX(-100%);
-  animation: skeleton-sweep 1500ms ease-in-out infinite;
+  animation: skeleton-sweep 1500ms var(--ease-in-out) infinite;
   animation-delay: inherit;
 }
 /* The same breathing for placeholders drawn in SVG (where the sweep of light cannot be a pseudo-element). */
@@ -934,12 +938,22 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
 .roll-out-down { animation: roll-out-down var(--dur-base) var(--ease-out) forwards; }
 /* components/DrawCheck.js */
 @keyframes draw-check { from { stroke-dashoffset: 1; } }
-.draw-check path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw-check 280ms var(--ease-out) backwards; }
+.draw-check path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw-check 280ms var(--ease-in-out) backwards; }
+/* A turning caret (Tailwind's transition-transform on the icon) moves while staying on screen. */
+svg.transition-transform { transition-timing-function: var(--ease-in-out); transition-duration: var(--dur-move); }
+/* One short shake: a wrong login. The only shake in the app. Remove the class (or change the element's key) to play it again. */
+@keyframes shake-once {
+  0%, 100% { transform: none; }
+  8%, 41%, 74% { transform: translateX(-6px); }
+  24%, 57%, 90% { transform: translateX(6px); }
+}
+.shake-once { animation: shake-once 300ms var(--ease-in-out); }
 @media (prefers-reduced-motion: reduce) {
   .stamp-in { animation-name: fade-in; }
   .roll-in-up, .roll-in-down { animation-name: fade-in; }
   .roll-out-up, .roll-out-down { animation-name: fade-out; }
   .draw-check path { animation: none; }
+  .shake-once { animation-name: fade-in; }
 }
 
 /* The green New Booking block: the tab bar's centre button (components/Layout.js) and, over it, the button a hidden booking form sits in
