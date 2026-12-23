@@ -49,12 +49,19 @@ export function useSavedStamp({ box, bookingList, view, date, days, set }) {
       if (!el) return setSaved(null); // the Occupancy view, or a hidden floor: nothing to stamp
       const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
       const at = el.getBoundingClientRect();
-      const grid = el.closest('[role=region]');
+      // Timeline and Month both scroll inside their own box: bring the bar clear of the sticky room column or date column and header.
+      const grid = el.closest('.scroll-area');
       let moving = false;
       if (grid) {
         const edge = grid.getBoundingClientRect();
-        if (at.left < edge.left + LABEL || at.left > edge.right - 48) {
-          grid.scrollBy({ left: at.left - edge.left - LABEL - 40, behavior });
+        const size = (sel) => grid.querySelector(sel)?.getBoundingClientRect();
+        const rows = view === 'timeline';
+        const side = size(rows ? '[data-hdr=room]' : '[data-day]')?.width ?? LABEL;
+        const head = size(rows ? '[data-day]' : '[data-hdr=room]')?.height ?? 0;
+        const left = at.left < edge.left + side || at.left > edge.right - 48 ? at.left - edge.left - side - (rows ? 40 : 8) : 0;
+        const top = at.top < edge.top + head || at.top > edge.bottom - 24 ? at.top - edge.top - head - 8 : 0;
+        if (left || top) {
+          grid.scrollBy({ left, top, behavior });
           moving = true;
         }
       }
