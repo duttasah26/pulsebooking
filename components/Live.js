@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { ArrowCounterClockwise, Bed, CalendarBlank, CalendarPlus, CheckCircle, Clock, MinusCircle, PencilSimple, SignIn, SignOut, Trash, User, Users, X, XCircle } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Bed, WifiSlash, CalendarBlank, CalendarPlus, CheckCircle, Clock, MinusCircle, PencilSimple, SignIn, SignOut, Trash, User, Users, X, XCircle } from '@phosphor-icons/react';
 import { api } from '../lib/useApi';
 import { displayName } from '../lib/staff';
 import { addDays, fmtShort } from '../lib/dates';
 import Count from './Count';
 import RoomNumber from './RoomNumber';
+import DrawCheck from './DrawCheck';
 
 // Keeps every open screen current and tells staff what others did, without a socket: it asks /api/changes every few seconds
 // while the tab is on screen. When something changed it sends 'pulse:data-changed' (useApi and the settings reload on it).
@@ -48,7 +49,7 @@ export function NotificationIcon({ kind }) {
   );
 }
 
-const Ctx = createContext({ items: [], unread: 0, seen: 0, markRead: () => {}, dismiss: () => {}, clearAll: () => {} });
+const Ctx = createContext({ items: [], unread: 0, arrived: 0, seen: 0, markRead: () => {}, dismiss: () => {}, clearAll: () => {} });
 export const useNotifications = () => useContext(Ctx);
 
 export const headline = (n) => `${displayName(n.by)} ${n.verb}`;
@@ -94,6 +95,8 @@ export function LiveProvider({ children }) {
   const items = useMemo(() => all.filter((n) => n.id > hidden.upTo && !hidden.ids.includes(n.id)), [all, hidden]);
   const [seen, setSeen] = useState(0);
   const [popup, setPopup] = useState(null);
+  const [arrived, setArrived] = useState(0); // goes up only when something new comes in while the app is open (the bell bounces on it)
+  const [net, setNet] = useState(''); // '', 'off' (no answer from the server) or 'back' (for a moment, once it answers again)
   const newest = useRef(null); // the newest id already received, so only later ones pop up
 
   const receive = useCallback((list) => {
@@ -112,6 +115,7 @@ export function LiveProvider({ children }) {
       }
     } else if (top > newest.current) {
       setPopup(list[0]);
+      setArrived((n) => n + 1);
     }
     newest.current = Math.max(newest.current ?? 0, top);
   }, []);
@@ -141,6 +145,8 @@ export function LiveProvider({ children }) {
     let timer;
     let busy = false;
     let version = '';
+    let misses = 0; // two in a row (or the device saying it is offline) before anything is said
+    const lost = () => setNet('off');
     let touched = Date.now();
     const tick = async () => {
       clearTimeout(timer);
@@ -149,6 +155,8 @@ export function LiveProvider({ children }) {
       try {
         const d = await api(`/api/changes?v=${encodeURIComponent(version)}`);
         if (!live) return;
+        misses = 0;
+        setNet((s) => (s === 'off' ? 'back' : s));
         if (d.v !== version) {
           if (version) window.dispatchEvent(new Event('pulse:data-changed'));
           version = d.v;
@@ -156,6 +164,8 @@ export function LiveProvider({ children }) {
         }
       } catch {
         // offline or a server hiccup: the next round tries again
+        misses += 1;
+        if (live && misses > 1) lost();
       } finally {
         busy = false;
       }
@@ -172,6 +182,7 @@ export function LiveProvider({ children }) {
     document.addEventListener('visibilitychange', now);
     window.addEventListener('focus', now);
     window.addEventListener('online', now);
+    window.addEventListener('offline', lost);
     tick();
     return () => {
       live = false;
@@ -180,6 +191,7 @@ export function LiveProvider({ children }) {
       document.removeEventListener('visibilitychange', now);
       window.removeEventListener('focus', now);
       window.removeEventListener('online', now);
+      window.removeEventListener('offline', lost);
     };
   }, [on, receive]);
 
@@ -188,6 +200,12 @@ export function LiveProvider({ children }) {
     const t = setTimeout(() => setPopup(null), 8000);
     return () => clearTimeout(t);
   }, [popup]);
+
+  useEffect(() => {
+    if (net !== 'back') return undefined;
+    const t = setTimeout(() => setNet(''), 2000);
+    return () => clearTimeout(t);
+  }, [net]);
 
   const markRead = useCallback(() => {
     const top = newest.current ?? 0;
@@ -199,15 +217,22 @@ export function LiveProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ items, seen, unread: items.filter((n) => n.id > seen).length, markRead, dismiss, clearAll }),
-    [items, seen, markRead, dismiss, clearAll],
+    () => ({ items, arrived, seen, unread: items.filter((n) => n.id > seen).length, markRead, dismiss, clearAll }),
+    [items, arrived, seen, markRead, dismiss, clearAll],
   );
 
   return (
     <Ctx.Provider value={value}>
       {children}
       {/* Its own card at the top, so it never replaces an Undo message at the bottom. */}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed right-2 top-[calc(4rem+var(--app-top))] z-50 flex w-[min(22rem,calc(100vw-1rem))] justify-end">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed top-[calc(4rem+var(--app-top))] z-50 flex flex-col items-end gap-2 max-md:inset-x-4 md:right-6 md:w-[22rem]">
+        {/* Offline or slow: one quiet line, which turns into a drawn check when the connection returns. */}
+        {on && net && (
+          <p key={net} className="flex animate-fade items-center gap-2 self-center rounded-lg border border-line bg-surface px-3 py-2 text-[0.9375rem] font-medium text-muted shadow-lg">
+            {net === 'off' ? <WifiSlash size={16} weight="bold" aria-hidden="true" /> : <DrawCheck size={16} className="text-accent-text" />}
+            {net === 'off' ? 'No connection' : 'Back online'}
+          </p>
+        )}
         {on && popup && (
           <div key={popup.id} className="pointer-events-auto flex w-full animate-fade items-start gap-3 rounded-xl border border-line bg-surface py-3 pl-3 pr-2 text-ink shadow-lg">
             <NotificationIcon kind={popup.kind} />

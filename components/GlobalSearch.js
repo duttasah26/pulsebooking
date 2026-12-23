@@ -55,7 +55,8 @@ export default function GlobalSearch() {
   const people = (Array.isArray(guests) ? guests : []).slice(0, 4);
   const nd = dates.length; // the date rows come first, so the stays and guests are numbered after them
   const total = nd + stays.length + people.length;
-  const searching = enough && !bookingsReq.error && !guestsReq.error && (bookingsReq.loading || guestsReq.loading || bookings === null || guests === null) && !nd; // the answer is still on its way: say nothing yet, not "Nothing matches"
+  const failed = enough && Boolean(bookingsReq.error || guestsReq.error); // said so, with a way to try again, never as "Nothing matches"
+  const searching = enough && !failed && (bookingsReq.loading || guestsReq.loading || bookings === null || guests === null); // the answer is still on its way
   const showing = open && enough;
 
   useEffect(() => {
@@ -92,6 +93,15 @@ export default function GlobalSearch() {
     if (i < nd) return toDates(dates[i]);
     if (i < nd + stays.length) return toStay(stays[i - nd]);
     return toGuest(people[i - nd - stays.length]);
+  };
+  const clear = () => {
+    setQ('');
+    input.current?.focus();
+  };
+  const retry = () => {
+    bookingsReq.reload();
+    guestsReq.reload();
+    input.current?.focus();
   };
   const onKeyDown = (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -181,7 +191,7 @@ export default function GlobalSearch() {
         onKeyDown={onKeyDown}
       />
       {q && (
-        <button type="button" aria-label="Clear search" className="absolute right-0 top-1/2 grid size-tap -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-tint hover:text-ink upright:right-1 upright:rounded-full" onClick={() => { setQ(''); input.current?.focus(); }}>
+        <button type="button" aria-label="Clear search" className="absolute right-0 top-1/2 grid size-tap -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-tint hover:text-ink upright:right-1 upright:rounded-full" onClick={clear}>
           <X size={16} aria-hidden="true" />
         </button>
       )}
@@ -192,17 +202,34 @@ export default function GlobalSearch() {
         </button>
       )}
       {!q && <kbd aria-hidden="true" className="pointer-events-none absolute hidden md:block right-3 top-1/2 -translate-y-1/2 rounded border border-line px-1 font-mono text-sm leading-5 text-muted">/</kbd>}
-      <p className="sr-only" role="status" aria-live="polite">{showing && fresh && !searching ? (total ? `${total} ${total === 1 ? 'result' : 'results'}` : 'No results') : ''}</p>
+      <p className="sr-only" role="status" aria-live="polite">{showing && fresh && !searching && !failed ? (total ? `${total} ${total === 1 ? 'result' : 'results'}` : 'No results') : ''}</p>
       {open && typeof document !== 'undefined' && createPortal(
         <>
       {open && (showing || q.trim().length === 1) && <div aria-hidden="true" className="fixed inset-x-0 bottom-0 top-[calc(3.25rem+var(--app-top))] z-30 bg-[rgb(var(--shadow-rgb)/0.2)]" />}
       {open && q.trim().length === 1 && (
         <div data-gs-panel className={`${panel} p-4 text-base text-muted`}>Type 2 or more letters.</div>
       )}
-      {showing && !(searching && total === 0) && (
+      {showing && (
         <div data-gs-panel className={panel}>
-          <div id="global-search-results" role="listbox" aria-label="Search results" className={`min-h-0 flex-1 overflow-y-auto p-2 transition-opacity duration-150 ${fresh ? '' : 'opacity-50'}`}>
-            {total === 0 && fresh && !searching && <p className="px-2 py-2 text-base text-muted">Nothing matches “{term}”.</p>}
+          {/* A wait long enough to notice (400ms) is shown; a quick answer never flashes it. */}
+          {searching && total === 0 && (
+            <p role="status" className="flex items-center gap-3 p-4 text-base text-muted [animation:fade-in_var(--dur-base)_var(--ease-out)_400ms_backwards]">
+              <span aria-hidden="true" className="spinner size-4 shrink-0 rounded-full border-2 border-current border-t-transparent" /> Searching
+            </p>
+          )}
+          {failed && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
+              <p role="alert" className="text-base font-medium text-danger">Search did not load. Check the connection.</p>
+              <button type="button" className="btn min-h-tap" onClick={retry}>Try Again</button>
+            </div>
+          )}
+          {total === 0 && fresh && !searching && !failed && (
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <p className="min-w-0 break-words text-base text-muted">Nothing matches “{term}”.</p>
+              <button type="button" className="btn min-h-tap" onClick={clear}>Clear Search</button>
+            </div>
+          )}
+          <div id="global-search-results" role="listbox" aria-label="Search results" className={`min-h-0 flex-1 overflow-y-auto transition-opacity duration-150 ${total ? 'p-2' : ''} ${fresh && !searching ? '' : 'opacity-50'}`}>
             {nd > 0 && (
               <div role="group" aria-label="Dates">
                 {heading('Dates', true)}
@@ -236,7 +263,7 @@ export default function GlobalSearch() {
                     <button key={g.id} style={{ '--i': i }} id={`gs-opt-${i}`} type="button" role="option" aria-selected={mark === i} tabIndex={-1} className={row(mark === i)} onClick={() => toGuest(g)}>
                       <User size={18} aria-hidden="true" className="shrink-0 text-muted" />
                       <span className="min-w-0 flex-1 truncate text-base font-semibold">{g.name}</span>
-                      {g.organization && <span className="max-w-48 shrink-0 truncate text-[0.9375rem] text-muted">{g.organization}</span>}
+                      {g.organization && <span className="max-w-32 shrink-0 truncate text-[0.9375rem] text-muted md:max-w-48">{g.organization}</span>}
                     </button>
                   );
                 })}

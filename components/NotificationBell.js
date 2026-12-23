@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bell, X } from '@phosphor-icons/react';
+import RollNumber from './RollNumber';
 import { NotificationBody, NotificationIcon, headline, useNotifications } from './Live';
 
 const when = (at) =>
@@ -8,7 +9,7 @@ const when = (at) =>
 
 // The header's bell: a count of what others have done since this device last looked, and the list of it.
 export default function NotificationBell() {
-  const { items, unread, seen, markRead, dismiss, clearAll } = useNotifications();
+  const { items, unread, arrived, seen, markRead, dismiss, clearAll } = useNotifications();
   const [open, setOpen] = useState(false);
   const [since, setSince] = useState(0); // what was unread when the list was opened stays marked while it is open
   const box = useRef(null);
@@ -31,7 +32,7 @@ export default function NotificationBell() {
     if (open && unread) markRead();
   }, [open, unread, markRead]);
 
-  const [bump, setBump] = useState(0); // a new key on each tap replays the one bounce
+  const [bump, setBump] = useState(0); // a new key replays the one bounce
   // Where the header's content ends on the right: the panel lines up with it on a wide screen. A phone has 16px on both sides.
   const [edge, setEdge] = useState(16);
   useEffect(() => {
@@ -45,6 +46,13 @@ export default function NotificationBell() {
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
   }, [open]);
+  // One bounce when something new arrives. The count this bell started with is remembered, so opening a page never bounces it.
+  const heard = useRef(arrived);
+  useEffect(() => {
+    if (arrived === heard.current) return;
+    heard.current = arrived;
+    setBump((n) => n + 1);
+  }, [arrived]);
   const toggle = () => {
     setBump((n) => n + 1);
     if (!open) setSince(seen);
@@ -61,10 +69,13 @@ export default function NotificationBell() {
         aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
         title="Notifications"
       >
-        <Bell key={bump} size={20} weight={open ? 'fill' : 'bold'} className={bump ? 'ico-bounce' : undefined} />
+        {/* The bounce is on a wrapper: the header holds its own icons still (.nav-still). */}
+        <span key={bump} className={`flex ${bump ? 'ico-bounce' : ''}`}>
+          <Bell size={20} weight={open ? 'fill' : 'bold'} />
+        </span>
         {unread > 0 && (
           <span aria-hidden="true" className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[0.6875rem] font-semibold leading-none text-surface">
-            {unread > 9 ? '9+' : unread}
+            <RollNumber value={unread > 9 ? '9+' : unread} />
           </span>
         )}
       </button>
