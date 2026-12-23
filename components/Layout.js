@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
+import { useRubberBand } from '../lib/useRubberBand';
 import Head from 'next/head';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -35,6 +36,10 @@ export default function Layout({ title, wide = false, children }) {
   // Settings and Account are two tabs of one page, so the current tab says which of the two is lit.
   const here = pathname === '/settings' ? (query.tab === 'account' ? '/settings?tab=account' : '/settings') : pathname;
   const [menu, setMenu] = useState(false); // the burger menu of an upright phone
+  // Pages that scroll give a little past their ends. Not the calendar, whose page is locked. Only <main> moves, never the bars.
+  const main = useRef(null);
+  const bands = pathname !== '/';
+  useRubberBand(main, { axis: bands ? 'y' : null });
 
   return (
     <>
@@ -123,7 +128,7 @@ export default function Layout({ title, wide = false, children }) {
       {menu && <MenuDrawer onClose={() => setMenu(false)} />}
 
       {/* animate-fade: the page content fades in quickly each time a page opens or reloads, instead of popping in as it is drawn and then filled. */}
-      <main id="main" tabIndex={-1} className={`animate-fade mx-auto ${max} px-safe pb-[calc(var(--tabbar)+var(--app-bottom)+1rem)] pt-4 outline-none md:pb-4 md:pt-4 short:pb-3 short:pt-2`}>{children}</main>
+      <main ref={main} id="main" tabIndex={-1} className={`${bands ? 'upright:min-h-[calc(100dvh-3.5rem-var(--app-top)-1px)]' : ''} animate-fade mx-auto ${max} px-safe pb-[calc(var(--tabbar)+var(--app-bottom)+1rem)] pt-4 outline-none md:pb-4 md:pt-4 short:pb-3 short:pt-2`}>{children}</main>
 
       {/* Phone tab bar: four places and, in the middle, New Booking as a green block standing 12px proud of the bar. A filled symbol and
           an emerald label mark the place you are on. */}
