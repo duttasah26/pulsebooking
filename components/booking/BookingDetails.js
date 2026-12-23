@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bed, Buildings, Moon, Check, Clock, Envelope, Megaphone, Phone, Receipt, Users, Stack, Trash, PencilSimple, User, ArrowUpRight } from '@phosphor-icons/react';
+import { Bed, Buildings, Moon, Clock, Envelope, Megaphone, Phone, Receipt, Users, Stack, Trash, PencilSimple, User, ArrowUpRight } from '@phosphor-icons/react';
 import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import StatusBadge from '../StatusBadge';
 import ShineCard from '../ShineCard';
@@ -100,19 +100,14 @@ export default function BookingDetails({
             </button>
           )}
         </div>
-        {/* Who, always on its own line: a confirmed booking is a green tick beside the name, as on the calendar bar; any other status keeps its
-            word (dashed when on hold, so it reads without colour). Tick and badge share one place, the other one unseen, so putting a booking
-            on hold or confirming it changes no height. */}
+        {/* Who, always on its own line, with the status badge beside the name. Confirmed and On hold share one place, the other one unseen,
+            so putting a booking on hold or confirming it changes no height and nothing re-wraps. */}
         <div className="mt-2 flex items-center gap-2">
           <h3 className="t-title min-w-0 break-words">{b.name}</h3>
           <span className="inline-grid shrink-0 items-center justify-items-start [&>*]:[grid-area:1/1]">
-            {(b.status === 'confirmed' || b.status === 'on_hold') && (
-              <>
-                <Check size={20} weight="bold" aria-label="Confirmed" className={`text-accent-text ${b.status === 'confirmed' ? '' : 'invisible'}`} />
-                <span className={b.status === 'on_hold' ? '' : 'invisible'}><StatusBadge status="on_hold" /></span>
-              </>
-            )}
-            {b.status !== 'confirmed' && b.status !== 'on_hold' && <StatusBadge status={b.status} />}
+            {b.status === 'confirmed' || b.status === 'on_hold'
+              ? ['confirmed', 'on_hold'].map((s) => <span key={s} className={b.status === s ? '' : 'invisible'}><StatusBadge status={s} /></span>)
+              : <StatusBadge status={b.status} />}
           </span>
         </div>
         {/* The facts, on one strict grid of two columns so everything lines up: the long lines (email, company) take the full width, then phone, guests,
