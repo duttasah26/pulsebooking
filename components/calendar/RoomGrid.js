@@ -660,10 +660,10 @@ export default function RoomGrid({
             )),
           )}
 
-          {/* Today: one thin line under the green stamp in the header, over the cells and behind the bars (z-[1]). It takes no taps and
+          {/* Today: one pale 1px line (whatever the zoom), in the stamp's own green, under the green stamp in the header, over the cells and behind the bars (z-[1]). It takes no taps and
               scrolls with its day. The month sheet runs its days downwards, so it has the stamp alone. */}
           {rows && todayAt >= 0 && todayAt < n && (
-            <div data-today-line aria-hidden="true" className="pointer-events-none relative w-px justify-self-center bg-accent" style={{ gridRow: '2 / -1', gridColumn: todayAt + 2 }} />
+            <div data-today-line aria-hidden="true" className="pointer-events-none relative justify-self-center bg-[color-mix(in_srgb,var(--accent)_38%,transparent)] dark:bg-[color-mix(in_srgb,var(--accent)_70%,transparent)]" style={{ gridRow: '2 / -1', gridColumn: todayAt + 2, width: 1 / zoom }} />
           )}
 
           {bars.map(({ b, r, g }) => (
