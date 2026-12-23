@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import DrawCheck from './DrawCheck';
 
 // The one save button. With nothing changed it is off. It never changes size or place: its word rolls (Save, Saving, Saved; .word-in and
@@ -11,8 +11,8 @@ export const HOLD_SAVED = 900; // Saved is read, then onDone
 //   state: 'idle' | 'saving' | 'saved'    words: { idle, saving, saved }
 //   changed: false turns it off (grey, words still readable); forms that create something leave it out
 //   onDone(): Saved has been read, so the field or form may close
-//   className: the colour (btn-primary, btn-hold); type and form for submits
-export default function SaveButton({ state = 'idle', words, changed = true, disabled, onDone, className = '', type = 'button', onClick, ...rest }) {
+//   colour: the fill while it is on (btn-primary, btn-hold); className: size and layout, kept when it is off; type and form for submits
+export default function SaveButton({ state = 'idle', words, changed = true, disabled, onDone, colour = 'btn-primary', className = '', type = 'button', onClick, ...rest }) {
   const off = state === 'idle' && (!changed || disabled);
   const [shown, setShown] = useState(state);
   const spoke = useRef(0); // when Saving appeared
@@ -25,6 +25,17 @@ export default function SaveButton({ state = 'idle', words, changed = true, disa
     const t = setTimeout(() => { spoke.current = 0; setShown(state); }, wait);
     return () => clearTimeout(t);
   }, [state]);
+
+  // Turning off under the keyboard's focus would drop focus to the top of the page: it goes to the form instead.
+  const button = useRef(null);
+  useLayoutEffect(() => {
+    const el = button.current;
+    if (!off || document.activeElement !== el) return;
+    const home = el.form ?? el.parentElement;
+    home.tabIndex = -1;
+    home.style.outline = 'none';
+    home.focus({ preventScroll: true });
+  }, [off]);
 
   const done = useRef(onDone);
   done.current = onDone;
@@ -41,10 +52,11 @@ export default function SaveButton({ state = 'idle', words, changed = true, disa
 
   return (
     <button
+      ref={button}
       type={type}
       disabled={off}
       // Off is plain grey with muted words (4.5:1 or better), not a faded button; only the colour changes, in 150ms.
-      className={`btn px-3 font-semibold [transition-duration:150ms] active:[transition-duration:150ms] disabled:text-muted disabled:opacity-100 ${off ? '' : className}`}
+      className={`btn px-3 font-semibold [transition-duration:150ms] active:[transition-duration:150ms] disabled:text-muted disabled:opacity-100 ${off ? '' : colour} ${className}`}
       aria-busy={state === 'saving'}
       aria-disabled={state !== 'idle' || undefined}
       onClick={(e) => {

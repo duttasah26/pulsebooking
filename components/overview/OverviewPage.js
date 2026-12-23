@@ -490,20 +490,20 @@ export default function OverviewPage() {
           {...sheet}
           rooms={rooms}
           onClose={() => setSheet(null)}
-          onSaved={(message) => { reload(); if (message) toast({ message, duration: 3000 }); }}
+          onSaved={(message) => { reload(); if (message) toast({ message, duration: 3000, tone: 'done' }); }}
           onShowInCalendar={showInCalendar}
           onConfirm={async (b) => {
             setSheet(null);
             try {
               await confirmHolds([b]);
-              toast({ message: 'Hold confirmed', duration: 3000 });
+              toast({ message: 'Hold confirmed', duration: 3000, tone: 'done' });
               reload();
             } catch (err) {
               if (err instanceof NeedGuestError) {
                 setSheet({ mode: 'edit', booking: b });
-                toast({ message: err.message, important: true });
+                toast({ message: err.message, important: true, tone: 'problem' });
               } else {
-                toast({ message: err.message });
+                toast({ message: err.message, tone: 'problem' });
               }
             }
           }}

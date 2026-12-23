@@ -67,7 +67,8 @@ export function ToastProvider({ children }) {
       let top = Infinity;
       for (const foot of document.querySelectorAll('[data-sheet-root]:not([data-docked]) [data-sheet-panel] :is(.sticky.bottom-0, [data-sheet-foot]), [data-toast-avoid]')) {
         const r = foot.getBoundingClientRect();
-        if (r.height && r.top < window.innerHeight && r.right > mine.left && r.left < mine.right) top = Math.min(top, r.top);
+        // One scrolled up near the top of the screen is left alone: there would be no room for the message above it.
+        if (r.height && r.top > mine.height + 16 && r.top < window.innerHeight && r.right > mine.left && r.left < mine.right) top = Math.min(top, r.top);
       }
       const bottom = top === Infinity ? '' : `${Math.round(window.innerHeight - top + 8)}px`;
       if (el.style.bottom !== bottom) el.style.bottom = bottom;

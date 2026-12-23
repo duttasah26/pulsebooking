@@ -220,7 +220,7 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
       };
       const entry = { label: 'Note edited', undo: () => move('from'), redo: () => move('to') };
       onSaved?.(undefined, entry);
-      owed.current = () => toast({ message: 'Note saved', actionLabel: 'Undo', onAction: () => move('from').catch((err) => toast({ message: err.message })) });
+      owed.current = () => toast({ message: 'Note saved', tone: 'done', actionLabel: 'Undo', onAction: () => move('from').catch((err) => toast({ message: err.message, tone: 'problem' })) });
     } catch (err) {
       fail({ text: err.message.startsWith('Note not saved') ? err.message : `Note not saved. ${err instanceof TypeError ? 'Check the connection and try again.' : err.message}` });
     } finally {
@@ -267,7 +267,7 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
     </div>
   );
   const buttons = (
-    <div ref={actions} className="scroll-mb-4 pt-2">
+    <div ref={actions} data-toast-avoid className="scroll-mb-4 pt-2">
       {problem && (
         <div role="alert" className="animate-fade mb-2 text-base">
           <p className="font-medium text-danger">{problem.text}</p>
@@ -289,7 +289,6 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
           onDone={done}
           onClick={save}
           onMouseDown={(e) => e.preventDefault()} // the field keeps the focus, and a phone its keyboard
-          className="btn-primary"
         />
       </div>
     </div>
