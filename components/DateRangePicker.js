@@ -183,9 +183,13 @@ export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = 
           const preview = typedOk && d >= typed.from && d <= typed.to;
           const blockedEnd = awaitingEnd && d > checkIn && !clearThrough(d);
           const disabled = awaitingEnd ? (d < checkIn || (d === checkIn && !inclusive) ? busy : blockedEnd) : busy && !(checkIn && d > checkIn);
+          // Today is always the green stamp; a chosen day is ink (when picking a stay it wears the check-in and check-out colours).
+          const stamp = d === todayStr;
+          const chosen = isStart || isEnd;
           let tone = 'text-ink hover:bg-surface-2';
-          if (isStart || isEnd) tone = 'border-2 font-semibold text-ink';
-          else if (inside) tone = 'bg-accent-soft text-ink';
+          if (stamp) tone = `today-stamp ${chosen ? 'ring-2 ring-ink ring-offset-1 ring-offset-surface' : ''}`;
+          else if (chosen) tone = inclusive ? 'bg-bar font-semibold text-on-ink' : 'border-2 font-semibold text-ink';
+          else if (inside) tone = 'bg-ink/10 text-ink';
           else if (busy) tone = 'hatch text-muted';
           return (
             <button
@@ -195,10 +199,9 @@ export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = 
               onClick={() => pick(d)}
               aria-label={`${fmtShort(d)}${isStart ? `, ${words.start}` : isEnd ? `, ${words.end}` : busy ? ', booked' : ''}`}
               aria-pressed={isStart || isEnd}
-              style={isStart || isEnd ? { backgroundColor: (isStart ? inColor : outColor).bg, borderColor: (isStart ? inColor : outColor).border } : undefined}
-              className={`cell mx-auto flex size-11 items-center justify-center rounded-lg font-mono text-base lg:size-10 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tone} ${
-                d === todayStr && !isStart && !isEnd ? 'font-bold text-accent-text ring-1 ring-accent' : ''
-              } ${preview ? 'outline outline-2 -outline-offset-2 outline-dashed outline-accent' : ''}`}
+              data-today-stamp={stamp || undefined}
+              style={chosen && !stamp && !inclusive ? { backgroundColor: (isStart ? inColor : outColor).bg, borderColor: (isStart ? inColor : outColor).border } : undefined}
+              className={`cell mx-auto flex size-11 items-center justify-center rounded-lg font-mono text-base lg:size-10 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tone} ${preview ? 'outline outline-2 -outline-offset-2 outline-dashed outline-accent' : ''}`}
             >
               {dayOfMonth(d)}
             </button>
