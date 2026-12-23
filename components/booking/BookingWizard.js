@@ -513,20 +513,15 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
           <ul className="space-y-2 border-t border-[rgb(var(--edge-rgb)/0.1)] pt-3 text-base">
             <li className="flex items-center gap-2"><Megaphone size={18} aria-hidden="true" className="shrink-0 text-muted" />Booked via {f.channel}</li>
             <li className="flex items-center gap-2"><Receipt size={18} aria-hidden="true" className="shrink-0 text-muted" />{ratePlan}</li>
+            {/* Its line is kept, unseen, when the booking is confirmed, so switching moves nothing. */}
+            {f.label.trim() && <li className={`flex items-start gap-2 ${f.isHold ? '' : 'invisible'}`}><Tag size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" /><span className="min-w-0 break-words">{f.label.trim()}</span></li>}
             {f.organization.trim() && <li className="flex items-center gap-2"><Buildings size={18} aria-hidden="true" className="shrink-0 text-muted" /><span className="min-w-0 break-words">{f.organization.trim()}</span></li>}
             {f.notes.trim() && <li className="flex items-start gap-2"><Note size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" /><span className="min-w-0 break-words">{f.notes.trim()}</span></li>}
           </ul>
         </section>
 
         <StatusPicker value={f.status} onChange={f.setStatus} hideLabel only={['confirmed', 'on_hold']} name="Booking status" />
-        {f.isHold && (
-          <div>
-            <FieldLabel icon={Tag} htmlFor="b-label">Hold label (optional)</FieldLabel>
-            <input id="b-label" name="label" className="field" placeholder="For example, Sharma wedding party…" value={f.label} onChange={(e) => f.setLabel(e.target.value)} autoComplete="off" />
-          </div>
-        )}
-
-        <MoreOptions f={f} hideParty hideStatus hideColor />
+        <MoreOptions f={f} hideParty hideStatus hideColor holdLabel />
       </div>
 
       </div>

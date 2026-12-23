@@ -191,7 +191,7 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
           <div ref={contentRef} className="flex flex-[1_0_auto] flex-col">{children}</div>
         </div>
         {footer && (
-          <div className="border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>
+          <div data-sheet-foot className="border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>
         )}
       </div>
       {dockable && (

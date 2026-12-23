@@ -25,6 +25,7 @@ export function ToastProvider({ children }) {
   path.current = pathname;
   const stamp = useRef(0);
   const timer = useRef();
+  const area = useRef(null);
 
   const clear = useCallback(() => {
     clearTimeout(timer.current);
@@ -40,6 +41,31 @@ export function ToastProvider({ children }) {
     timer.current = setTimeout(() => setToast(null), SHOW_FOR);
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Over an open sheet the message sits 8px above that sheet's pinned buttons, measured, so it never covers one. The buttons can move
+  // while the message is up (the sheet slides, a form opens), so their place is read each frame for as long as it is shown.
+  const showing = Boolean(toast);
+  useEffect(() => {
+    const el = area.current;
+    if (!showing || !el) return undefined;
+    let frame;
+    const place = () => {
+      const mine = el.getBoundingClientRect();
+      let top = Infinity;
+      for (const foot of document.querySelectorAll('[data-sheet-root]:not([data-docked]) [data-sheet-panel] :is(.sticky.bottom-0, [data-sheet-foot]), [data-toast-avoid]')) {
+        const r = foot.getBoundingClientRect();
+        if (r.height && r.top < window.innerHeight && r.right > mine.left && r.left < mine.right) top = Math.min(top, r.top);
+      }
+      const bottom = top === Infinity ? '' : `${Math.round(window.innerHeight - top + 8)}px`;
+      if (el.style.bottom !== bottom) el.style.bottom = bottom;
+      frame = requestAnimationFrame(place);
+    };
+    place();
+    return () => {
+      cancelAnimationFrame(frame);
+      el.style.bottom = '';
+    };
+  }, [showing]);
 
   // Flick away: the pill follows the finger sideways; past 80px, or thrown, it goes, otherwise it springs back.
   const swipe = useRef(null);
@@ -83,7 +109,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-[calc(var(--tabbar)+var(--app-bottom)+1.5rem)] left-4 right-4 z-50 flex justify-center md:bottom-4 md:right-auto md:w-[calc(100vw-2rem)] lg:left-24 lg:w-[calc(100vw-32rem)] xl:left-[26rem] xl:w-[calc(100vw-52rem)]">
+      <div ref={area} role="status" aria-live="polite" className="pointer-events-none fixed bottom-[calc(var(--tabbar)+var(--app-bottom)+1.5rem)] left-4 right-4 z-50 flex justify-center md:bottom-4 md:right-auto md:w-[calc(100vw-2rem)] lg:left-24 lg:w-[calc(100vw-32rem)] xl:left-[26rem] xl:w-[calc(100vw-52rem)]">
         {toast && (
           <div key={toast.id} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className="pointer-events-auto relative flex min-h-12 w-full max-w-full touch-none items-center gap-3 overflow-hidden rounded-lg bg-bar py-2 pl-4 pr-2 text-[0.9375rem] text-on-ink shadow-lg animate-fade md:w-auto md:min-w-80">
             {toast.actionLabel && <span ref={drain} aria-hidden="true" data-toast-time className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-on-ink-ok motion-reduce:hidden" />}

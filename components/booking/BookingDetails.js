@@ -71,7 +71,7 @@ export default function BookingDetails({
 
       {/* Who and where, in the booking's own colour (it matches its bar on the calendar): the status as a tag (dashed
           when on hold, so it reads without colour), the name, how to reach them, and the room or rooms as key tags. */}
-      <ShineCard aria-label="Guest and room" className="relative rounded-lg border p-4" style={{ backgroundColor: c.soft ?? c.bg, borderColor: c.border }}>
+      <ShineCard aria-label="Guest and room" className="relative rounded-lg border p-4 transition-colors duration-150 ease-[ease]" style={{ backgroundColor: c.soft ?? c.bg, borderColor: c.border }}>
         {/* Show this booking on the calendar: in the card's top right corner, out of the crowded header. */}
         {onShowInCalendar && (
           <button
@@ -101,15 +101,20 @@ export default function BookingDetails({
           )}
         </div>
         {/* Who, always on its own line: a confirmed booking is a green tick beside the name, as on the calendar bar; any other status keeps its
-            word (dashed when on hold, so it reads without colour). */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="t-title flex min-w-0 items-center gap-1 break-words">
-            {b.name}
-            {b.status === 'confirmed' && <Check size={20} weight="bold" aria-label="Confirmed" className="shrink-0 text-accent-text" />}
-          </h3>
-          {b.status !== 'confirmed' && <StatusBadge status={b.status} />}
+            word (dashed when on hold, so it reads without colour). Tick and badge share one place, the other one unseen, so putting a booking
+            on hold or confirming it changes no height. */}
+        <div className="mt-2 flex items-center gap-2">
+          <h3 className="t-title min-w-0 break-words">{b.name}</h3>
+          <span className="inline-grid shrink-0 items-center justify-items-start [&>*]:[grid-area:1/1]">
+            {(b.status === 'confirmed' || b.status === 'on_hold') && (
+              <>
+                <Check size={20} weight="bold" aria-label="Confirmed" className={`text-accent-text ${b.status === 'confirmed' ? '' : 'invisible'}`} />
+                <span className={b.status === 'on_hold' ? '' : 'invisible'}><StatusBadge status="on_hold" /></span>
+              </>
+            )}
+            {b.status !== 'confirmed' && b.status !== 'on_hold' && <StatusBadge status={b.status} />}
+          </span>
         </div>
-        {b.status === 'on_hold' && <p className="mt-1 text-[0.9375rem]">Not confirmed yet</p>}
         {/* The facts, on one strict grid of two columns so everything lines up: the long lines (email, company) take the full width, then phone, guests,
             how it was booked and the plan fill the columns in pairs. An odd one out takes the full width instead of leaving a hole. */}
         {(() => {
@@ -153,21 +158,24 @@ export default function BookingDetails({
             </span>
           </Line>
         )}
-        {edited && (
-          <Line icon={PencilSimple}>
-            <span title={new Date(b.updated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}>
-              Last edited {fmtBooked(b.updated_at)}{b.updated_by ? ` by ${displayName(b.updated_by)}` : ''}
-            </span>
+        {/* The line is there from the start, unseen until the first change, so a change does not move the sheet. */}
+        {b.created_at && (
+          <Line icon={PencilSimple} className={edited ? '' : 'invisible'}>
+            {edited && (
+              <span title={new Date(b.updated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}>
+                Last edited {fmtBooked(b.updated_at)}{b.updated_by ? ` by ${displayName(b.updated_by)}` : ''}
+              </span>
+            )}
           </Line>
         )}
       </ul>
 
-      {/* One button to a line, full width, so the words always fit (the side panel is narrow). While the note is being written the foot
+      {/* Always two buttons side by side, one row: Put on Hold or Confirm Booking, then Delete (on a hold too: it is the same action). While the note is being written the foot
           steps aside: Save Note is then the one green button, and the keyboard has room. */}
       {!noteOpen && (
         <div className="sticky bottom-0 -mx-4 mt-auto grid grid-cols-2 gap-3 border-t border-line bg-surface px-4 pb-3 pt-3">
           {b.status === 'on_hold' && onConfirm && (
-            <button type="button" className="btn btn-block btn-primary col-span-2" onClick={() => onConfirm(b)} disabled={b.id < 0}>
+            <button type="button" className="btn btn-block btn-primary px-2" onClick={() => onConfirm(b)} disabled={b.id < 0}>
               Confirm Booking
             </button>
           )}
@@ -178,12 +186,12 @@ export default function BookingDetails({
             </button>
           )}
           <HoldButton
-            className={`btn btn-block btn-danger ${(b.status === 'confirmed' || b.status === 'checked_in') && onPutOnHold ? '' : 'col-span-2'}`}
-            title={b.status === 'on_hold' ? 'Hold to cancel this hold' : 'Hold to delete'}
+            className={`btn btn-block btn-danger ${((b.status === 'confirmed' || b.status === 'checked_in') && onPutOnHold) || (b.status === 'on_hold' && onConfirm) ? '' : 'col-span-2'}`}
+            title={b.status === 'on_hold' ? 'Hold to delete this hold' : 'Hold to delete'}
             onConfirm={remove}
             disabled={removing || b.id < 0}
           >
-            <Trash size={18} aria-hidden="true" /> <span><span className="max-[400px]:hidden">Hold to </span>{b.status === 'on_hold' ? 'Cancel' : 'Delete'}</span>
+            <Trash size={18} aria-hidden="true" /> <span><span className="max-[400px]:hidden">Hold to </span>Delete</span>
           </HoldButton>
         </div>
       )}

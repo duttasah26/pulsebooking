@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Baby, Megaphone, Note, Receipt, SlidersHorizontal, Users } from '@phosphor-icons/react';
+import { Baby, Megaphone, Note, Receipt, SlidersHorizontal, Tag, Users } from '@phosphor-icons/react';
 import FieldLabel from '../FieldLabel';
 import ColorPicker from './ColorPicker';
 import StatusPicker from './StatusPicker';
@@ -14,11 +14,18 @@ export const NOTE_FIELD = 'field border-transparent bg-surface-2 hover:border-tr
 // hideStatus: the status is shown elsewhere too (its own part of the edit form).
 // hideColor: the colour is chosen elsewhere (step 1 of a new booking).
 // hideNotes: the notes have their own part of the edit form.
+// holdLabel: while the booking is a hold, its label is the first field here (folded away, so choosing On Hold moves nothing).
 // bare: just the fields, with no folding "More options" row (the edit form folds them in its own section).
-export default function MoreOptions({ f, defaultOpen = false, hideParty = false, hideStatus = false, hideColor = false, hideNotes = false, bare = false }) {
+export default function MoreOptions({ f, defaultOpen = false, hideParty = false, hideStatus = false, hideColor = false, hideNotes = false, holdLabel = false, bare = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const fields = (
     <>
+      {holdLabel && f.isHold && (
+        <div>
+          <FieldLabel icon={Tag} htmlFor="b-label">Hold label (optional)</FieldLabel>
+          <input id="b-label" name="label" className="field" placeholder="For example, Sharma wedding party…" value={f.label} onChange={(e) => f.setLabel(e.target.value)} autoComplete="off" />
+        </div>
+      )}
       {!hideStatus && <StatusPicker value={f.status} onChange={f.setStatus} />}
       {!hideParty && (
         <div className="grid grid-cols-2 gap-3">
