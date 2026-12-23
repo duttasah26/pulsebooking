@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import DateField from '../components/DateField';
-import { Bed, Buildings, CalendarBlank, Hash, Phone, Plus, Stack } from '@phosphor-icons/react';
+import { Bed, Buildings, CalendarBlank, Hash, Phone, Plus, Stack, Trash, Users } from '@phosphor-icons/react';
 import Layout from '../components/Layout';
 import ListPageSkeleton, { ListRowsSkeleton } from '../components/ListPageSkeleton';
-import FilterDock from '../components/FilterDock';
+import FilterDock, { FilterChips, MoreFilters, PhoneFilter } from '../components/FilterDock';
+import TitleSwitch from '../components/bookings/TitleSwitch';
+import { SETTLED, useSettled, useWash } from '../components/bookings/listMotion';
+import RollNumber from '../components/RollNumber';
 import SearchBox from '../components/SearchBox';
 import ViewsBar from '../components/ViewsBar';
 import FilterBar from '../components/FilterBar';
@@ -14,6 +17,7 @@ import FilterSortPanel from '../components/bookings/FilterSortPanel';
 import GuestRow, { GUEST_COLUMNS } from '../components/guests/GuestRow';
 import GuestSheet from '../components/guests/GuestSheet';
 import { Swap } from '../components/Motion';
+import ListNote from '../components/bookings/ListNote';
 import CompanyList from '../components/guests/CompanyList';
 import DeletedGuests from '../components/guests/DeletedGuests';
 import DuplicatesPanel from '../components/guests/DuplicatesPanel';
@@ -43,6 +47,9 @@ const URL_DEFAULTS = {
   tab: 'guests', sort: 'name', dir: '', sort2: '', dir2: '', room: '', floor: '', from: '', to: '', org: '', contact: '', smin: '', smax: '', cols: '',
 };
 const TABS = [['guests', 'Guests'], ['companies', 'Companies'], ['deleted', 'Deleted']];
+const TAB_ICONS = { guests: Users, companies: Buildings, deleted: Trash };
+// The quiet letter a name is filed under, for the headings of a phone's list in name order.
+const letterOf = (name = '') => { const c = name.trim().charAt(0).toUpperCase(); return /\p{L}/u.test(c) ? c : '#'; };
 const CLEAR_FILTERS = { room: '', floor: '', from: '', to: '', org: '', contact: '', smin: '', smax: '' };
 
 export default function Guests() {
@@ -50,12 +57,14 @@ export default function Guests() {
   const wide = useMediaQuery('(min-width: 1024px)');
   const small = useMediaQuery('(max-width: 767px)'); // a phone: the long search hint would be cut off
   const short = useMediaQuery('(orientation: landscape) and (max-height: 500px)'); // a phone held sideways
-  const phone = small || short; // only the search row stays pinned: the whole block would hide half of a phone screen
+  const phone = small || short; // a phone has its own head: the title switches lists, one search row, one Filter button
+  const narrow = useMediaQuery('(max-width: 359px)'); // too narrow for the search hint's second word
   const [values, setParams] = useQueryParams(URL_DEFAULTS);
   const { tab, sort, dir: dirParam, sort2, dir2, room, floor, from, to, org, contact, smin, smax, cols } = values;
   const { q, setQ, search, ready } = useUrlSearch();
   const [dockOpen, setDockOpen] = useStoredState('pulse.guestFiltersOpen', true, { parse: (raw) => raw !== '0', serialize: (v) => (v ? '1' : '0') });
   const [open, setOpen] = useState(null); // guest id, or 'new'
+  const [newName, setNewName] = useState(''); // the name a new guest starts with (a search that found nobody)
   const [merge, setMerge] = useState(null); // { a, b } while the merge screen is open
 
   const direction = dirParam || NATURAL_DIR[sort] || 'asc';
@@ -120,6 +129,7 @@ export default function Guests() {
     },
     floorKeys.length > 1 && {
       key: 'floor', label: 'Floor', Icon: Stack, on: Boolean(floor), operator: csvList(floor).length > 1 ? 'is any of' : 'is', value: words(csvList(floor).map((f) => `Floor ${f}`)),
+      chip: words(csvList(floor).map((f) => `Floor ${f}`)),
       clear: () => setParams({ floor: '' }),
       render: () => <ChipGroup legend="Floor" legendHidden options={floorKeys.map((f) => [f, `Floor ${f}`, roomShade({ number: `${f}01` }, settings)])} value={csvList(floor)} onToggle={(f) => setParams({ floor: toggleCsv(floor, f) })} />,
     },
@@ -135,121 +145,201 @@ export default function Guests() {
     },
     {
       key: 'contact', label: 'Contact', Icon: Phone, on: Boolean(contact), operator: 'is', value: CONTACT[contact] ?? contact,
+      chip: CONTACT[contact] ?? contact,
       clear: () => setParams({ contact: '' }),
-      render: ({ close }) => (
-        <Segmented legend="Contact saved" legendHidden options={[['phone', 'Phone'], ['email', 'Email'], ['both', 'Both'], ['none', 'None']]} value={contact} onChange={(v) => { setParams({ contact: v }); close(); }} />
+      render: ({ close, inline }) => (
+        <Segmented legend="Contact saved" legendHidden options={[['phone', 'Phone'], ['email', 'Email'], ['both', 'Both'], ['none', 'None']]} value={contact} onChange={(v) => { setParams({ contact: inline && v === contact ? '' : v }); close(); }} />
       ),
     },
     {
       key: 'org', label: 'Organization', Icon: Buildings, on: Boolean(org), operator: 'contains', value: org,
       clear: () => setParams({ org: '' }),
-      render: () => <input name="org" aria-label="Organization contains" className="field" value={org} onChange={(e) => setParams({ org: e.target.value })} autoComplete="off" placeholder="For example Infosys" autoFocus />,
+      render: ({ inline } = {}) => <input name="org" aria-label="Organization contains" className="field" value={org} onChange={(e) => setParams({ org: e.target.value })} autoComplete="off" placeholder="For example Infosys" autoFocus={!inline} />,
     },
     {
-      key: 'stays', label: 'Stays', Icon: Hash, on: Boolean(smin || smax), operator: 'is', value: smin || smax ? staysText : '',
+      key: 'stays', label: 'Stays', titled: true, Icon: Hash, on: Boolean(smin || smax), operator: 'is', value: smin || smax ? staysText : '',
       clear: () => setParams({ smin: '', smax: '' }),
       render: () => <NumberRange legend="Stays" icon={Hash} from={smin} to={smax} onFrom={(v) => setParams({ smin: v })} onTo={(v) => setParams({ smax: v })} unit="For example at least 3 to find regulars" />,
     },
   ].filter(Boolean);
+  const look = (
+    <ViewOptions
+      columns={GUEST_COLUMNS}
+      hidden={hidden}
+      onToggleColumn={(key) => setParams({ cols: toggleCsv(cols, key) })}
+      density={density}
+      onDensity={(v) => setDensity(v === 'compact' ? 'compact' : 'roomy')}
+    />
+  );
+  const sorting = {
+    foldId: 'guests',
+    sorts: SORTS,
+    sort,
+    onSort: (value) => setParams({ sort: value, dir: '' }),
+    direction,
+    onDirection: (value) => setParams({ dir: value }),
+    sort2,
+    onSort2: (value) => setParams({ sort2: value, dir2: '' }),
+    direction2: dir2 || NATURAL_DIR[sort2] || 'asc',
+    onDirection2: (value) => setParams({ dir2: value }),
+    look,
+    activeCount,
+  };
   const panel = (
     <FilterSortPanel
-      foldId="guests"
-      sorts={SORTS}
-      sort={sort}
-      onSort={(value) => setParams({ sort: value, dir: '' })}
-      direction={direction}
-      onDirection={(value) => setParams({ dir: value })}
-      sort2={sort2}
-      onSort2={(value) => setParams({ sort2: value, dir2: '' })}
-      direction2={dir2 || NATURAL_DIR[sort2] || 'asc'}
-      onDirection2={(value) => setParams({ dir2: value })}
-      look={
-        <ViewOptions
-          columns={GUEST_COLUMNS}
-          hidden={hidden}
-          onToggleColumn={(key) => setParams({ cols: toggleCsv(cols, key) })}
-          density={density}
-          onDensity={(v) => setDensity(v === 'compact' ? 'compact' : 'roomy')}
-        />
-      }
-      activeCount={activeCount}
+      {...sorting}
       onClearAll={() => setParams(CLEAR_FILTERS)}
     />
   );
   const summary = `${SORTS.find(([v]) => v === sort)?.[1] ?? ''}${activeCount ? `, ${activeCount} ${activeCount === 1 ? 'filter' : 'filters'}` : ''}`;
 
-  // Until the list and the saved views are both in, the whole page is its outline, so nothing shifts as they arrive.
-  if (tab === 'guests' && !list.error && (!ready || !list.data || viewsLoading)) {
-    return <Layout title="Guests"><ListPageSkeleton title="Guests" label="Loading guests" tabs avatar phoneAction={138} rows={8} chips={[119, 91, 153, 116, 155]} dockHeight={447} dock={wide} gridClass={wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''} /></Layout>;
+  // Until the list, the saved views and the possible duplicates are all in, the whole page is its outline, so nothing shifts as they arrive.
+  const outline = tab === 'guests' && !list.error && (!ready || !list.data || viewsLoading || (dupes.loading && !dupes.data));
+  const settled = useSettled('guests', tab === 'guests' && !outline);
+  const listRef = useRef(null);
+  useWash(listRef, guests.map((g) => [g.id, JSON.stringify(g)]));
+
+  if (outline) {
+    return <Layout title="Guests"><ListPageSkeleton title="Guests" label="Loading guests" tabs avatar phoneButton="New Guest" filterRow={<FilterChips fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} />} headed={sort === 'name' && !search} counted={Boolean(search || activeCount)} rows={8} chips={[119, 91, 153, 116, 155]} dockHeight={447} dock={wide} gridClass={wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''} /></Layout>;
+  }
+
+  const newGuest = (name = '') => { setNewName(name); setOpen('new'); };
+  const lettered = phone && sort === 'name' && !search;
+  const viewsBar = (stacked) => <ViewsBar stacked={stacked} quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} />;
+  const searchBox = <SearchBox value={q} onChange={setQ} label="Search guests" placeholder={phone ? (narrow ? 'Search…' : 'Search guests…') : 'Search by name, initials (ZB), month, phone, email…'} />;
+  const deleted = <DeletedGuests onShowGuests={() => setParams({ tab: 'guests' })} onRestored={() => { list.reload(); dupes.reload(); }} />;
+  const companies = <CompanyList onNewGuest={() => newGuest()} onSearchGuests={(name) => { setParams({ tab: 'guests', org: name }); }} />;
+
+  const duplicates = <DuplicatesPanel groups={groups} onMerge={(a, b) => setMerge({ a, b })} />;
+
+  // What is narrowing the list, in words, for a list that comes up empty.
+  const filterWords = filterFields.filter((f) => f.on).map((f) => f.chip ?? `${f.label}: ${f.value}`).join(' and ');
+  const clearNarrowing = () => { if (search) setQ(''); if (filterWords) setParams(CLEAR_FILTERS); };
+
+  const found = (
+    <>
+      {!phone && duplicates}
+
+      {list.error && (
+        <ListNote alert title={`Could not load guests: ${list.error.message}. Check the connection and try again.`}>
+          <button type="button" className="btn" onClick={list.reload}>Try Again</button>
+        </ListNote>
+      )}
+
+      {(!ready || list.loading) && !list.data && !list.error ? (
+        <ListRowsSkeleton rows={6} avatar label="Loading guests…" />
+      ) : list.error && !guests.length ? null : guests.length === 0 ? (
+        search || filterWords ? (
+          <ListNote title={search ? `No guests match “${search}”${filterWords ? ` with ${filterWords}` : ''}.` : `No guests match ${filterWords}.`}>
+            <button type="button" className="btn" onClick={clearNarrowing}>{search && filterWords ? 'Clear All' : search ? 'Clear Search' : 'Clear Filters'}</button>
+            {search && (
+              <button type="button" className="btn btn-soft" onClick={() => newGuest(search)}>
+                <Plus size={20} aria-hidden="true" /> Add Guest
+              </button>
+            )}
+          </ListNote>
+        ) : (
+          <ListNote title="No Guests Yet">
+            <button type="button" className="btn btn-soft" onClick={() => newGuest()}>
+              <Plus size={20} aria-hidden="true" /> New Guest
+            </button>
+          </ListNote>
+        )
+      ) : (
+        <>
+          <p className={search || activeCount || guests.length === 100 ? `t-group ${phone ? 'py-1' : 'pt-2'}` : 'sr-only'} role="status" aria-live="polite">{search || activeCount ? 'Showing ' : ''}<RollNumber value={guests.length} /> {guests.length === 1 ? 'guest' : 'guests'}{guests.length === 100 ? ' (the first 100: narrow the search to see others)' : ''}</p>
+          <ul className={`divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface transition-opacity ${list.loading ? 'opacity-70' : ''} ${settled ? SETTLED : ''} ${phone && !(search || activeCount || guests.length === 100) ? '!mt-0' : ''}`}>
+            {guests.map((g, i) => {
+              const partner = partnerOf(g);
+              const letter = lettered && (i === 0 || letterOf(g.name) !== letterOf(guests[i - 1].name)) ? letterOf(g.name) : null;
+              return (
+                <Fragment key={g.id}>
+                  {letter && <li className="t-group flex h-8 items-end px-4 pb-1"><h2>{letter}</h2></li>}
+                  <GuestRow g={g} index={i} phone={phone} find={search.toLowerCase()} current={open === g.id} onOpen={setOpen} hidden={hidden} density={density} duplicate={Boolean(partner)} onMerge={partner ? () => setMerge({ a: g.id, b: partner.id }) : undefined} />
+                </Fragment>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {/* On a phone the list comes first: a possible duplicate is marked on its own rows, and this notice sits after them. */}
+      {phone && guests.length > 0 && duplicates}
+    </>
+  );
+
+  const sheets = (
+    <>
+      {open && <GuestSheet id={open} initialName={newName} row={list.data?.find((g) => g.id === open)} onClose={() => setOpen(null)} onChanged={() => { list.reload(); dupes.reload(); }} />}
+      {merge && <MergeSheet a={merge.a} b={merge.b} onClose={() => setMerge(null)} onDone={merged} />}
+    </>
+  );
+
+  // A phone: two rows of controls. The title is the list switch and may scroll away; the search row stays pinned.
+  if (phone) {
+    return (
+      <Layout title="Guests">
+        <div className="animate-fade flex min-w-0 flex-col upright:-mt-2">
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <TitleSwitch options={TABS.map(([key, label]) => ({ key, label, Icon: TAB_ICONS[key] }))} value={tab} onChange={(key) => setParams({ tab: key })} />
+            <button type="button" className="btn btn-soft shrink-0" onClick={() => newGuest()}>
+              <Plus size={20} aria-hidden="true" /> New Guest
+            </button>
+          </div>
+          <Swap id={tab}>
+            {tab === 'deleted' && <div className="pt-2">{deleted}</div>}
+            {tab === 'companies' && <div className="pt-1" ref={listRef}>{companies}</div>}
+            {tab === 'guests' && (
+              <>
+                <div className="sticky top-[calc(3.5rem+var(--app-top))] z-20 flex gap-2 bg-canvas py-1 short:top-[calc(3rem+var(--app-top))]">
+                  <div className="min-w-0 flex-1">{searchBox}</div>
+                  <PhoneFilter activeCount={activeCount} onClear={() => setParams(CLEAR_FILTERS)} count={guests.length} one="Guest" many="Guests">
+                    <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
+                      {viewsBar(true)}
+                      <FilterSortPanel {...sorting} more={<MoreFilters fields={filterFields} />} />
+                    </div>
+                  </PhoneFilter>
+                </div>
+                <FilterChips fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} />
+                <div ref={listRef} className="space-y-2">{found}</div>
+              </>
+            )}
+          </Swap>
+        </div>
+        {sheets}
+      </Layout>
+    );
   }
 
   return (
     <Layout title="Guests">
-      <div className={`lg:grid lg:items-start lg:gap-4 ${wide && tab === 'guests' ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''}`}>
+      <div className={`animate-fade lg:grid lg:items-start lg:gap-4 ${wide && tab === 'guests' ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''}`}>
         <div className="flex min-w-0 flex-col gap-6 lg:h-[calc(100dvh-5.5rem-1px)]">
           {/* One header row: the title on the left; on the right the three lists (Guests, Companies, Deleted) and the one action. */}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <h1 className="t-display">Guests</h1>
-            {/* On a phone New Guest sits beside the title and the three lists take the next line, so nothing wraps on its own. */}
-            <button type="button" className="btn btn-primary md:order-last md:w-40" onClick={() => setOpen('new')}>
-              <Plus className="ico-turn" size={18} aria-hidden="true" /> New Guest
+            <button type="button" className="btn btn-soft order-last w-40" onClick={() => newGuest()}>
+              <Plus size={20} aria-hidden="true" /> New Guest
             </button>
-            {small ? (
-              // A phone: the three lists are one dropdown, a whole line of buttons was too many.
-              <select aria-label="Show guests, companies or deleted guests" className="btn pop-btn w-full font-semibold" value={tab} onChange={(e) => setParams({ tab: e.target.value })}>
-                {TABS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
-            ) : (
-              <div role="tablist" aria-label="Guests, companies or deleted guests" onKeyDown={tabKeys} className="seg ml-auto">
-                {TABS.map(([key, label]) => (
-                  <button key={key} type="button" role="tab" aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setParams({ tab: key })} className="seg-item min-h-11 px-4 lg:min-h-9">{label}</button>
-                ))}
-              </div>
-            )}
+            <div role="tablist" aria-label="Guests, companies or deleted guests" onKeyDown={tabKeys} className="seg ml-auto">
+              {TABS.map(([key, label]) => (
+                <button key={key} type="button" role="tab" aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setParams({ tab: key })} className="seg-item min-h-11 px-4 lg:min-h-9">{label}</button>
+              ))}
+            </div>
           </div>
 
           <Swap id={tab} className="flex min-h-0 flex-col gap-6 lg:flex-1">
-          {tab === 'deleted' && <div className="min-h-0 lg:flex-1 lg:overflow-y-auto"><DeletedGuests onRestored={() => { list.reload(); dupes.reload(); }} /></div>}
-          {tab === 'companies' && <div className="min-h-0 lg:flex-1 lg:overflow-y-auto"><CompanyList onSearchGuests={(name) => { setParams({ tab: 'guests', org: name }); }} /></div>}
+          {tab === 'deleted' && <div className="min-h-0 lg:flex-1 lg:overflow-y-auto">{deleted}</div>}
+          {tab === 'companies' && <div ref={listRef} className="min-h-0 lg:flex-1 lg:overflow-y-auto">{companies}</div>}
           {tab === 'guests' && <>
           {!wide && <FilterDock wide={false} summary={summary}>{panel}</FilterDock>}
-          {/* Search, filters and saved views are one centred column that stays under the navbar while the list scrolls; the list uses the full width.
-              On a phone only the search and its filters stay; the saved views scroll away under them. */}
-          <div className="sticky top-[calc(3.5rem+var(--app-top))] z-20 shrink-0 bg-canvas pb-3 pt-1 short:top-[calc(3rem+var(--app-top))] lg:static">
+          {/* Search, filters and saved views are one centred column that stays under the navbar while the list scrolls; the list uses the full width. */}
+          <div className="sticky top-[calc(3.5rem+var(--app-top))] z-20 shrink-0 bg-canvas pb-3 pt-1 lg:static">
             <div className="mx-auto w-full max-w-4xl space-y-3">
-              <FilterBar fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} search={<SearchBox value={q} onChange={setQ} label="Search guests" placeholder={small ? 'Search guests…' : 'Search by name, initials (ZB), month, phone, email…'} />} />
-              {!phone && <ViewsBar quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} />}
+              <FilterBar fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} search={searchBox} />
+              {viewsBar(false)}
             </div>
           </div>
-          {phone && <div className="-mt-6"><ViewsBar quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} /></div>}
-          <div className="min-h-0 space-y-6 lg:flex-1 lg:overflow-y-auto">
-          <DuplicatesPanel groups={groups} onMerge={(a, b) => setMerge({ a, b })} />
-
-          {list.error && (
-            <p role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-danger-soft px-4 py-3 text-base text-danger">
-              Could not load guests: {list.error.message}. Check the connection and try again.
-              <button type="button" className="btn btn-sm" onClick={list.reload}>Retry</button>
-            </p>
-          )}
-
-          {(!ready || list.loading) && !list.data ? (
-            <ListRowsSkeleton rows={6} avatar label="Loading guests…" />
-          ) : guests.length === 0 ? (
-            <p className="rounded-lg border border-line bg-surface px-6 py-12 text-center text-base text-muted">
-              {search || activeCount ? 'No guests match this search. Some filters may be on: clear them to see more.' : 'No guests yet. They are added when you create a booking.'}
-            </p>
-          ) : (
-            <>
-              <p className={search || activeCount || guests.length === 100 ? 't-group pt-2' : 'sr-only'} role="status" aria-live="polite">{search || activeCount ? 'Showing ' : ''}{guests.length} {guests.length === 1 ? 'guest' : 'guests'}{guests.length === 100 ? ' (the first 100: narrow the search to see others)' : ''}</p>
-              <ul className={`animate-settle divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface transition-opacity ${list.loading ? 'opacity-70' : ''}`}>
-                {guests.map((g) => {
-                  const partner = partnerOf(g);
-                  return <GuestRow key={g.id} g={g} current={open === g.id} onOpen={setOpen} hidden={hidden} density={density} duplicate={Boolean(partner)} onMerge={partner ? () => setMerge({ a: g.id, b: partner.id }) : undefined} />;
-                })}
-              </ul>
-            </>
-          )}
-          </div>
+          <div ref={listRef} className="min-h-0 space-y-6 lg:flex-1 lg:overflow-y-auto">{found}</div>
           </>}
           </Swap>
         </div>
@@ -257,8 +347,7 @@ export default function Guests() {
         {wide && tab === 'guests' && <FilterDock wide open={dockOpen} onToggle={setDockOpen}>{panel}</FilterDock>}
       </div>
 
-      {open && <GuestSheet id={open} row={list.data?.find((g) => g.id === open)} onClose={() => setOpen(null)} onChanged={() => { list.reload(); dupes.reload(); }} />}
-      {merge && <MergeSheet a={merge.a} b={merge.b} onClose={() => setMerge(null)} onDone={merged} />}
+      {sheets}
     </Layout>
   );
 }
