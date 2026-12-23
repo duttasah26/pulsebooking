@@ -426,6 +426,8 @@ body {
   .sw .peer:checked ~ .sw-track { background: var(--accent); border-color: var(--accent); }
   .sw .peer:checked ~ .sw-track .sw-handle { width: var(--on); height: var(--on); margin-left: 0; transform: translate(var(--travel), -50%); background: var(--raised); color: var(--accent); }
   .sw .peer:checked ~ .sw-track .sw-handle::before { background: var(--accent); }
+  /* Dark: --raised is nearly black on the green, so an "on" handle is light there (4.3:1 on the track, the tick the same on it). */
+  :root[data-theme="dark"] .sw .peer:checked ~ .sw-track .sw-handle { background: var(--ink); }
   .sw .peer:active ~ .sw-track .sw-handle { width: var(--press); height: var(--press); margin-left: calc(var(--edge) * -1); }
   .sw .peer:checked:active ~ .sw-track .sw-handle { margin-left: calc(var(--edge) * -1); }
   .sw .peer:disabled ~ .sw-track { opacity: 0.5; }
