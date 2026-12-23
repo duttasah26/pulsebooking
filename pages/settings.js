@@ -17,7 +17,7 @@ import { OVERVIEW_PARTS, useFirstView, useOverviewParts, useRowSize, useShowDone
 import { THEMES, useTheme } from '../lib/theme';
 
 /*
-  Settings, in tabs. On a wide screen the tabs are listed on the left; on a phone they are a row of buttons under the header.
+  Settings, in tabs. From tablet width the tabs are listed on the left; on a phone they are one row under the header.
   Each tab is its own screen, and the tab you are on is in the address (?tab=account), so it survives a reload:
     Look and feel   the text size of this device, and the colours
     Calendar        how the calendar opens and looks on this device, and the Overview page
@@ -103,24 +103,23 @@ function Setting({ label, hint, at, children }) {
   );
 }
 
-// An on or off switch, large enough to hit with a thumb.
+// An on or off switch, large enough to hit with a thumb. On a phone the name and the switch share the first line and the hint runs
+// the full width under them (the switch's own tick and cross say On or Off); from tablet width the switch stands beside both.
 function SwitchRow({ label, hint, at, checked, onChange }) {
   return (
-    <label className="flex min-h-bar cursor-pointer items-center gap-4 border-t border-line pt-6 first:border-t-0 first:pt-0">
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="t-headline">{label}</span>
-        </span>
-        {hint && <span className="t-footnote block">{hint}</span>}
-        <Note at={at} only="failed" />
-      </span>
-      {/* Saved hangs under the switch, out of the flow, so the row keeps its height. */}
-      <span className="relative flex shrink-0 items-center gap-4">
+    <label className="grid min-h-bar cursor-pointer grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 border-t border-line pt-6 first:border-t-0 first:pt-0 md:gap-x-4">
+      <span className="t-headline min-w-0">{label}</span>
+      {/* Saved sits out of the flow (above the switch on a phone, under it on a wider screen), so the row keeps its height. */}
+      <span className={`relative flex shrink-0 items-center gap-4 ${hint ? 'md:row-span-2' : ''}`}>
         <Switch icons checked={checked} onChange={onChange} />
-        <span className="w-8 shrink-0 text-base font-semibold" aria-hidden="true">{checked ? 'On' : 'Off'}</span>
-        <span className="absolute right-0 top-full whitespace-nowrap">
+        <span className="hidden w-8 shrink-0 text-base font-semibold md:block" aria-hidden="true">{checked ? 'On' : 'Off'}</span>
+        <span className="absolute bottom-full right-0 whitespace-nowrap md:bottom-auto md:top-full">
           <Note at={at} only="ok" />
         </span>
+      </span>
+      {hint && <span className="t-footnote col-span-2 md:col-span-1">{hint}</span>}
+      <span className="col-span-2 empty:hidden md:col-span-1">
+        <Note at={at} only="failed" />
       </span>
     </label>
   );
@@ -158,7 +157,7 @@ export default function Settings() {
   const failed = (at, err) => say(at, 'failed', err instanceof TypeError ? 'Not saved. Check the connection, then try again.' : `Not saved. ${err.message.replace(/\.?$/, '.')} Try again.`);
   const [tabParam, setTab] = useQueryState('tab', 'look');
   const tab = TABS.some((t) => t.id === tabParam) ? tabParam : 'look';
-  // On a phone the tabs are a slim column at the left (icon over a short word), so nothing scrolls sideways.
+  // On a phone the tabs are one row (icon over a short word), sized so all five fit at 320 even with Extra large text.
 
   // Every change saves by itself and says so.
   const apply = async (at, change) => {
@@ -207,12 +206,12 @@ export default function Settings() {
         <h1 className="t-display">Settings</h1>
         <p role="status" aria-live="polite" className="sr-only">{note?.state === 'saved' ? 'Saved' : ''}</p>
 
-        <div className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-3 lg:mt-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
+        <div className="mt-2 grid grid-cols-[minmax(0,1fr)] items-start gap-2 md:grid-cols-[4.5rem_minmax(0,1fr)] md:gap-3 lg:mt-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
           <div
             role="tablist"
             aria-label="Settings"
             onKeyDown={tabKeys}
-            className="sticky top-[calc(4.5rem+var(--app-top))] z-20 flex flex-col gap-1 short:top-[calc(3.5rem+var(--app-top))] lg:top-16"
+            className="sticky top-[calc(3.5rem+var(--app-top))] z-20 -mx-4 flex gap-1 bg-canvas px-4 py-1 md:top-[calc(4.5rem+var(--app-top))] md:mx-0 md:flex-col md:bg-transparent md:p-0 short:top-[calc(3.5rem+var(--app-top))] lg:top-16"
           >
             {TABS.map(({ id, label, short, Icon }) => {
               const on = tab === id;
@@ -226,7 +225,7 @@ export default function Settings() {
                   tabIndex={on ? 0 : -1}
                   aria-controls="settings-panel"
                   onClick={() => { setTab(id); setNote(null); }}
-                  className={`btn min-w-0 flex-col gap-0.5 px-1 py-2 text-sm leading-4 lg:shrink-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:py-0 lg:text-[0.9375rem] ${on ? 'btn-on' : 'btn-quiet'}`}
+                  className={`btn min-w-0 flex-auto flex-col gap-1 px-0 py-2 text-[length:min(0.875rem,4.2vw)] leading-4 md:flex-none md:gap-0.5 md:px-1 md:text-sm lg:shrink-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:py-0 lg:text-[0.9375rem] ${on ? 'btn-on' : 'btn-quiet'}`}
                 >
                   <Icon size={18} weight={on ? 'fill' : 'bold'} aria-hidden="true" className="shrink-0" />
                   {short ? <><span className="lg:hidden">{short}</span><span className="hidden lg:inline">{label}</span></> : label}
@@ -239,7 +238,7 @@ export default function Settings() {
             {tab === 'look' && (
               <>
             {/* On an upright phone this is the only place to change it: the header there gives the moon button's room to the search. */}
-            <Group id="theme" icon={Palette} title="Theme" scope="This device only" hint="System follows the light or dark setting of this phone or computer.">
+            <Group id="theme" icon={Palette} title="Theme" scope="This device only">
               <Segmented
                 legend="Theme"
                 legendHidden
@@ -250,7 +249,7 @@ export default function Settings() {
               />
             </Group>
 
-            <Group id="looks" icon={TextAa} title="Text size" scope="This device only" hint="Bigger words in the app on this device only.">
+            <Group id="looks" icon={TextAa} title="Text size" scope="This device only">
               <Segmented
                 legend="Text size"
                 legendHidden
@@ -264,8 +263,8 @@ export default function Settings() {
               </p>
             </Group>
 
-            <Group id="colours" icon={Palette} title="Colours" scope="Everyone" hint="Colours used on the calendar and in lists.">
-              <Setting label="Floors" hint="Rooms on a floor share one colour. The first digit of a room number is its floor.">
+            <Group id="colours" icon={Palette} title="Colours" scope="Everyone">
+              <Setting label="Floors">
                 <div className="space-y-4">
                   {floors.map((f) => {
                     const tone = roomShade({ number: f }, settings);
@@ -341,8 +340,8 @@ export default function Settings() {
 
             {tab === 'calendar' && (
               <>
-                <Group id="calendar" icon={CalendarBlank} title="Calendar" scope="This device only" hint="How the calendar opens and looks.">
-                  <Setting at="firstView" label="First view" hint="What the calendar shows first, on the current month.">
+                <Group id="calendar" icon={CalendarBlank} title="Calendar" scope="This device only">
+                  <Setting at="firstView" label="First view">
                     <Segmented
                       legend="First view"
                       legendHidden
@@ -365,13 +364,12 @@ export default function Settings() {
                   <SwitchRow
                     at="showDone"
                     label="Show checked-out stays"
-                    hint="Also in the calendar toolbar."
                     checked={showDone}
                     onChange={(on) => { setShowDone(on); say('showDone'); }}
                   />
                 </Group>
 
-                <Group id="overview" icon={SlidersHorizontal} title="Overview" scope="This device only" hint="What the Overview page shows.">
+                <Group id="overview" icon={SlidersHorizontal} title="Overview" scope="This device only">
                   {OVERVIEW_PARTS.map(([key, label]) => (
                     <SwitchRow
                       key={key}
@@ -386,7 +384,7 @@ export default function Settings() {
             )}
 
             {tab === 'bookings' && (
-            <Group id="bookings" icon={Clock} title="Bookings" scope="Everyone" hint="How new bookings start, and what the app does by itself.">
+            <Group id="bookings" icon={Clock} title="Bookings" scope="Everyone">
               <Setting at="times" label="Usual times" hint="Filled in on every new booking.">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <TimeSelect id="s-in-time" icon={SignIn} label="Check-in time" value={settings.checkInTime} onChange={(v) => apply('times', { checkInTime: v })} />
