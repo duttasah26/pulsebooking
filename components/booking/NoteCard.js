@@ -302,8 +302,8 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
   if (bare && !group) return addOne(b.id, false);
   if (bare && !editing) return roomButtons(true);
 
-  // An ink edge to read, never yellow (that is on hold). It is drawn inside, so nothing moves when it goes while writing.
-  const card = `rounded-lg bg-surface p-3 transition-shadow duration-150 ${editing ? '' : 'shadow-[inset_0_0_0_2px_var(--ink)]'}`;
+  // The same edge and padding as the dates card beside it. While writing the edge only goes clear, so nothing moves.
+  const card = `rounded-lg border bg-surface p-4 ${editing ? 'border-transparent' : 'border-line'}`;
   const heading = shape.mode === 'single' ? 'Note' : shape.mode === 'shared' ? `Note for ${allOf}` : byRoom ? 'Note by Room' : 'Notes';
   const one = shape.mode === 'single' || shape.mode === 'shared';
   return (
