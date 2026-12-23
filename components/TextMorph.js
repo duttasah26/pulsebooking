@@ -7,7 +7,8 @@ import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-m
 const time = { duration: 0.25, ease: [0.32, 0.72, 0, 1] };
 
 // Letters only ever glide sideways: if the button itself moves as the word changes (a message appears above it), they go with it.
-const sideways = (_, generated) => generated.replace(/translate3d\(([^,]+), [^,]+,/, 'translate3d($1, 0px,');
+// At rest that is 'none', never empty: the server drops an empty transform and the page would not match.
+const sideways = (_, generated) => generated.replace(/translate3d\(([^,]+), [^,]+,/, 'translate3d($1, 0px,') || 'none';
 
 // Each letter is named by which "n" or "i" it is, so the same one is followed from word to word.
 const letters = (text) => {
