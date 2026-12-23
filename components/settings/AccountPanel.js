@@ -48,7 +48,7 @@ export default function AccountPanel() {
   return (
     <div className="space-y-8">
       {/* Who you are, and the way out: Sign Out is the big button, not a small icon in a corner. */}
-      <section className="space-y-6 rounded-lg border border-line bg-surface p-6" aria-label="Who is signed in">
+      <section className="space-y-6 rounded-lg border border-line bg-surface p-3 md:p-6" aria-label="Who is signed in">
         <div className="flex items-center gap-4">
           <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center bg-surface-2 text-3xl font-semibold text-ink/80">{me.loading ? '' : initial}</span>
           <div className="min-w-0 flex-1">
@@ -69,8 +69,8 @@ export default function AccountPanel() {
       </section>
 
       {name ? (
-        <div className="rounded-lg border border-line bg-surface px-6">
-        <FoldSection id="account-password" title="Change your password" icon={LockKey}>
+        <div className="rounded-lg border border-line bg-surface px-3 md:px-6">
+        <FoldSection id="account-password" title="Change password" icon={LockKey}>
           <form onSubmit={submit} className="space-y-3">
             <div>
               <FieldLabel icon={LockKey} htmlFor="acc-current">Password now</FieldLabel>
