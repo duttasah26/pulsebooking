@@ -32,6 +32,19 @@ export default function NotificationBell() {
   }, [open, unread, markRead]);
 
   const [bump, setBump] = useState(0); // a new key on each tap replays the one bounce
+  // Where the header's content ends on the right: the panel lines up with it on a wide screen. A phone has 16px on both sides.
+  const [edge, setEdge] = useState(16);
+  useEffect(() => {
+    if (!open) return undefined;
+    const place = () => {
+      const bar = box.current?.closest('header')?.firstElementChild;
+      // body, not the window: a fixed panel sits inside the room kept for a scrollbar
+      if (bar) setEdge(document.body.getBoundingClientRect().right - bar.getBoundingClientRect().right + parseFloat(getComputedStyle(bar).paddingRight));
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [open]);
   const toggle = () => {
     setBump((n) => n + 1);
     if (!open) setSince(seen);
@@ -57,7 +70,7 @@ export default function NotificationBell() {
       </button>
       {/* On the body, not in the header: the header's layer is below the calendar's side panel. */}
       {open && createPortal(
-        <div ref={panel} className="popover-in fixed right-2 top-[calc(3.75rem+var(--app-top))] z-50 flex max-h-[min(28rem,70dvh)] w-[min(22rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-lg">
+        <div ref={panel} style={{ '--edge': `${edge}px` }} className="popover-in fixed top-[calc(3.75rem+var(--app-top))] z-50 flex max-h-[min(28rem,70dvh)] flex-col max-md:inset-x-4 md:right-[var(--edge)] md:w-[22rem] overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-lg">
           {items.length === 0 ? (
             <p className="px-4 py-6 text-center text-base text-muted">No notifications</p>
           ) : (

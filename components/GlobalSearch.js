@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
 import Count from './Count';
-import { CalendarBlank, CaretRight, MagnifyingGlass, User, X } from '@phosphor-icons/react';
+import { CalendarBlank, CaretRight, ChatCircleDots, MagnifyingGlass, User, X } from '@phosphor-icons/react';
 import { useApi, useDebounced } from '../lib/useApi';
 import { addDays, diffDays, fmtShort, today } from '../lib/dates';
 import { colorFor } from '../lib/colors';
@@ -12,6 +12,7 @@ import RoomNumber from './RoomNumber';
 import { useSettings } from './SettingsProvider';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { calendarPath, searchDates } from '../lib/searchDates';
+import { OPEN_ASSISTANT } from './Assistant';
 
 // One search box in the header, on the calendar page: type a guest, a company or a phone number and jump to their booking on the
 // calendar or to their guest record. "/" or Ctrl+K puts the cursor here. The results are the first few bookings and guests; the
@@ -173,15 +174,21 @@ export default function GlobalSearch() {
         placeholder={wide ? 'Search guests and bookings' : 'Search Pulse'}
         autoComplete="off"
         spellCheck={false}
-        className={`field pl-8 text-base [&::-webkit-search-cancel-button]:hidden upright:min-h-12 upright:rounded-full upright:pl-12 ${q ? 'pr-12 upright:pr-12' : 'pr-3 md:pr-12 upright:pr-4'}`}
+        className={`field pl-8 text-base [&::-webkit-search-cancel-button]:hidden upright:min-h-12 upright:rounded-full upright:pl-12 ${q ? 'pr-12' : 'pr-3 md:pr-12 upright:pr-12'}`}
         value={q}
         onChange={(e) => { setQ(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
       />
       {q && (
-        <button type="button" aria-label="Clear search" className="absolute right-0 top-1/2 grid size-tap -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-tint hover:text-ink upright:right-2 upright:rounded-full" onClick={() => { setQ(''); input.current?.focus(); }}>
+        <button type="button" aria-label="Clear search" className="absolute right-0 top-1/2 grid size-tap -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-tint hover:text-ink upright:right-1 upright:rounded-full" onClick={() => { setQ(''); input.current?.focus(); }}>
           <X size={16} aria-hidden="true" />
+        </button>
+      )}
+      {/* An upright phone: the assistant opens from the right end of the search box. While something is typed, clear takes its place. */}
+      {!q && (
+        <button type="button" aria-label="Ask the assistant" title="Ask about rooms and bookings" className="absolute right-1 top-1/2 hidden size-tap -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-tint hover:text-ink upright:grid" onClick={() => { setOpen(false); window.dispatchEvent(new Event(OPEN_ASSISTANT)); }}>
+          <ChatCircleDots size={24} weight="bold" aria-hidden="true" />
         </button>
       )}
       {!q && <kbd aria-hidden="true" className="pointer-events-none absolute hidden md:block right-3 top-1/2 -translate-y-1/2 rounded border border-line px-1 font-mono text-sm leading-5 text-muted">/</kbd>}

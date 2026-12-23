@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRubberBand } from '../lib/useRubberBand';
 import Head from 'next/head';
 import Image from 'next/image';
@@ -28,6 +28,38 @@ const UTILITY = [
 // The phone's tab bar holds four places around New Booking, the main action of the whole app. Settings is in the burger menu.
 const TABS = [...PLACES.slice(0, 2), null, ...PLACES.slice(2)]; // null: the New Booking button's slot in the middle
 
+// The header search sits in the middle of the window, however wide what is left and right of it: the narrower side is padded
+// to match the wider one. If that would leave the search under 280px, it is centred between its neighbours instead.
+const SEARCH_MIN = 280;
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+function useCentred(ref, page) {
+  useIsoLayoutEffect(() => {
+    const wrap = ref.current;
+    if (!wrap) return undefined;
+    const bar = wrap.parentElement;
+    const place = () => {
+      const all = [...bar.children];
+      const at = all.indexOf(wrap);
+      const before = all.slice(0, at).filter((el) => el.offsetWidth).at(-1);
+      const after = all.slice(at + 1).find((el) => el.offsetWidth);
+      if (!before || !after) return;
+      const width = document.documentElement.clientWidth;
+      const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+      const left = before.getBoundingClientRect().right;
+      const right = width - after.getBoundingClientRect().left;
+      const side = Math.max(left, right);
+      const fits = width - 2 * (side + gap) >= SEARCH_MIN;
+      wrap.style.paddingLeft = fits ? `${side - left}px` : '';
+      wrap.style.paddingRight = fits ? `${side - right}px` : '';
+      wrap.style.visibility = 'visible'; // hidden until placed, so it is never seen off centre and then moving
+    };
+    place();
+    const seen = new ResizeObserver(place);
+    [bar, ...bar.children].filter((el) => el !== wrap).forEach((el) => seen.observe(el));
+    return () => seen.disconnect();
+  }, [ref, page]);
+}
+
 // wide: the calendar and the Overview use the full screen width; Bookings, Guests and Settings stay in a readable, centred column.
 export default function Layout({ title, wide = false, children }) {
   const max = wide ? 'max-w-none' : 'max-w-[1280px]';
@@ -40,6 +72,9 @@ export default function Layout({ title, wide = false, children }) {
   const main = useRef(null);
   const bands = pathname !== '/';
   useRubberBand(main, { axis: bands ? 'y' : null });
+  const searched = pathname === '/' || pathname === '/overview';
+  const search = useRef(null);
+  useCentred(search, pathname);
 
   return (
     <>
@@ -88,15 +123,15 @@ export default function Layout({ title, wide = false, children }) {
 
           {/* The header search is on the calendar page (and, on an upright phone, the Overview too): Bookings and Guests have their
               own, and Settings has nothing to search. A phone held sideways has no room for it beside the four places. */}
-          {(pathname === '/' || pathname === '/overview') && (
-            <div className={`min-w-0 flex-1 justify-center short:hidden ${pathname === '/' ? 'flex' : 'flex md:hidden'}`}>
+          {searched && (
+            <div ref={search} className={`invisible min-w-0 flex-1 justify-center short:hidden ${pathname === '/' ? 'flex' : 'flex md:hidden'}`}>
               <div className="w-full max-w-2xl upright:[&_input]:text-base">
                 <GlobalSearch />
               </div>
             </div>
           )}
 
-          <div className="ml-auto flex shrink-0 items-center gap-2 upright:[&_.btn-icon>svg]:size-6">
+          <div className="ml-auto flex shrink-0 items-center gap-2 upright:-mr-2 upright:[&_.btn-icon>svg]:size-6">
             <IndiaClock />
             <span aria-hidden="true" className="hidden h-6 w-px bg-line lg:block" />
             <div className="flex items-center gap-1">
@@ -117,8 +152,9 @@ export default function Layout({ title, wide = false, children }) {
               </Link>
               </Fragment>
             ))}
-            {/* Below the desktop width the assistant opens from here, not from a button floating over the page. */}
-            <button type="button" className="btn btn-quiet btn-icon text-muted lg:hidden" onClick={() => window.dispatchEvent(new Event(OPEN_ASSISTANT))} aria-label="Ask the assistant" title="Ask about rooms and bookings">
+            {/* Below the desktop width the assistant opens from here, not from a button floating over the page. An upright phone
+                with the header search has it inside the search box instead (GlobalSearch), so the bell ends the bar. */}
+            <button type="button" className={`btn btn-quiet btn-icon text-muted lg:hidden ${searched ? 'upright:hidden' : ''}`} onClick={() => window.dispatchEvent(new Event(OPEN_ASSISTANT))} aria-label="Ask the assistant" title="Ask about rooms and bookings">
               <ChatCircleDots size={20} weight="bold" />
             </button>
             </div>

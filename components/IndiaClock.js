@@ -15,7 +15,7 @@ const read = () => {
 // Settings. Plain on purpose: the time in steady figures with AM or PM beside it, the date before it on wide screens. No
 // seconds and no blinking, so nothing in the header moves while someone is working. It is drawn only once the page is in
 // the browser (so the server and the browser never disagree about "now") and re-read every few seconds, redrawing only
-// when the minute changes. With little room (a tablet) it is hidden; a phone and a small laptop show the time alone.
+// when the minute changes. Each part has a fixed width, so nothing beside the clock ever moves. With little room (a tablet) it is hidden; a phone and a small laptop show the time alone.
 export default function IndiaClock() {
   const [now, setNow] = useState(null);
   useEffect(() => {
@@ -35,9 +35,9 @@ export default function IndiaClock() {
       aria-label={now ? `India time: ${now.date}, ${now.hour}:${now.minute} ${now.period}` : 'India time'}
     >
       <div className="flex items-baseline gap-2 whitespace-nowrap leading-none text-ink" aria-hidden="true">
-        <span className="hidden text-[0.9375rem] text-muted xl:inline">{now?.date ?? ''}</span>
-        <span className="font-mono text-lg font-semibold">{now ? `${now.hour}:${now.minute}` : '--:--'}</span>
-        <span className="text-sm font-semibold text-muted">{now?.period ?? ''}</span>
+        <span className="hidden w-32 text-right text-[0.9375rem] text-muted min-[1440px]:inline-block">{now?.date ?? ''}</span>
+        <span className="w-[5ch] text-right font-mono text-lg font-semibold">{now ? `${now.hour}:${now.minute}` : '--:--'}</span>
+        <span className="w-6 text-sm font-semibold text-muted">{now?.period ?? ''}</span>
       </div>
     </div>
   );
