@@ -6,14 +6,15 @@ import BookingSheet from '../booking/BookingSheet';
 import FieldLabel from '../FieldLabel';
 import ColorPicker from '../booking/ColorPicker';
 import GuestStays from './GuestStays';
+import GuestTop, { lastStayOf } from './GuestTop';
 import SaveToast from '../SaveToast';
 import { api } from '../../lib/useApi';
 
 // A guest's details (name is required; phone, email and organization are optional) and, for an existing guest,
 // every stay with Book Again. isNew creates a guest; otherwise it edits one.
-export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toast, onMerge }) {
+export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toast, onMerge, initialName = '' }) {
   const [form, setForm] = useState({
-    name: guest?.name ?? '', phone: guest?.phone ?? '', email: guest?.email ?? '',
+    name: guest?.name ?? initialName, phone: guest?.phone ?? '', email: guest?.email ?? '',
     organization: guest?.organization ?? '', notes: guest?.notes ?? '', color: guest?.color ?? null,
   });
   const [error, setError] = useState('');
@@ -21,7 +22,7 @@ export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toa
   const [booking, setBooking] = useState(null);
   const [saved, setSaved] = useState(false); // the save pill says Saved for a moment
   const start = {
-    name: guest?.name ?? '', phone: guest?.phone ?? '', email: guest?.email ?? '',
+    name: guest?.name ?? initialName, phone: guest?.phone ?? '', email: guest?.email ?? '',
     organization: guest?.organization ?? '', notes: guest?.notes ?? '', color: guest?.color ?? null,
   };
   const dirty = JSON.stringify(form) !== JSON.stringify(start);
@@ -106,13 +107,14 @@ export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toa
             text={isNew ? 'New guest' : dirty ? 'Unsaved changes' : 'No changes'}
             resetText="Reset"
             onReset={dirty ? () => setForm(start) : undefined}
-            saveText={isNew ? 'Add guest' : 'Save'}
+            saveText={isNew ? 'Add Guest' : 'Save'}
             saveType="submit"
             form="guest-form"
           />
         }
       >
         <form id="guest-form" onSubmit={save} className="form-area space-y-4">
+          {!isNew && <GuestTop organization={guest.organization} phone={guest.phone} last={lastStayOf(guest)} />}
           <div className="card space-y-4">
           <div>
             <FieldLabel icon={User} htmlFor="g-name">Name</FieldLabel>

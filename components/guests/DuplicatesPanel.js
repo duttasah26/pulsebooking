@@ -24,8 +24,8 @@ export default function DuplicatesPanel({ groups, onMerge }) {
           <span className="min-w-0 flex-1 text-base font-semibold">{groups.length === 1 ? '1 possible duplicate' : `${groups.length} possible duplicates`}</span>
           <CaretDown size={20} aria-hidden="true" className={`shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
         </button>
-        <button type="button" className="btn btn-quiet btn-icon shrink-0" aria-label="Hide possible duplicates" title="Hide" onClick={() => setHidden(seen)}>
-          <X size={18} weight="bold" aria-hidden="true" />
+        <button type="button" className="btn btn-quiet btn-icon shrink-0 text-muted" aria-label="Hide possible duplicates" title="Hide" onClick={() => setHidden(seen)}>
+          <X size={20} weight="bold" aria-hidden="true" />
         </button>
       </div>
       {open && (
@@ -37,7 +37,7 @@ export default function DuplicatesPanel({ groups, onMerge }) {
                   <span key={g.id}>
                     {i > 0 && <span className="text-muted"> and </span>}
                     <strong className="font-semibold">{g.name}</strong>
-                    <span className="text-sm text-muted"> ({g.stays} {Number(g.stays) === 1 ? 'stay' : 'stays'}{g.phone ? `, ${g.phone}` : ''})</span>
+                    <span className="text-muted"> ({g.stays} {Number(g.stays) === 1 ? 'stay' : 'stays'}{g.phone ? `, ${g.phone}` : ''})</span>
                   </span>
                 ))}
               </span>

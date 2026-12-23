@@ -4,6 +4,7 @@ import Sheet, { SheetDefaults } from '../Sheet';
 import FieldLabel from '../FieldLabel';
 import { useLeave } from '../useLeave';
 import GuestForm from './GuestForm';
+import GuestTop from './GuestTop';
 import MergeSheet from './MergeSheet';
 import PickGuestSheet from './PickGuestSheet';
 import { useToast } from '../Toast';
@@ -13,19 +14,20 @@ import { useApi } from '../../lib/useApi';
 // knows (name, phone, organization) filled in, and room kept for the rest and the stays, so nothing jumps when the details arrive.
 function GuestSkeleton({ row }) {
   const bar = (w, h = 'h-11') => <div className={`skeleton ${h} ${w} rounded-lg`} />;
-  const known = (id, icon, label, value) => (
+  const known = (id, icon, label, value, hint) => (
     <div>
       <FieldLabel icon={icon} htmlFor={id}>{label}</FieldLabel>
-      {row ? <input id={id} className="field" value={value ?? ''} readOnly tabIndex={-1} /> : bar('w-full')}
+      {row ? <input id={id} className="field" value={value ?? ''} placeholder={hint} readOnly tabIndex={-1} /> : bar('w-full')}
     </div>
   );
   return (
     <div className="form-area space-y-4" aria-busy="true">
+      {row && <GuestTop organization={row.organization} phone={row.phone} last={row.last_check_in} />}
       <div className="card space-y-4">
         {known('gs-name', User, 'Name', row?.name)}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {known('gs-phone', Phone, 'Phone (optional)', row?.phone)}
-          {known('gs-email', Envelope, 'Email (optional)', row?.email)}
+          {known('gs-phone', Phone, 'Phone (optional)', row?.phone, '+91 98450 12345')}
+          {known('gs-email', Envelope, 'Email (optional)', row?.email, 'name@example.com')}
         </div>
       </div>
       <div className="card space-y-4">
@@ -46,7 +48,7 @@ function GuestSkeleton({ row }) {
 
 // Loads a guest (id) or starts a new one (id === 'new') and shows the form in a sheet. From an existing guest, "Merge with
 // another guest" picks the other one and opens the merge screen (nothing changes until it is confirmed there).
-export default function GuestSheet({ id, row, onClose, onChanged }) {
+export default function GuestSheet({ id, row, initialName, onClose, onChanged }) {
   const toast = useToast();
   const isNew = id === 'new';
   const detail = useApi(isNew ? null : `/api/guests/${id}`);
@@ -85,6 +87,7 @@ export default function GuestSheet({ id, row, onClose, onChanged }) {
         <GuestForm
           key={id}
           isNew={isNew}
+          initialName={initialName}
           guest={guest}
           rooms={rooms.data ?? []}
           onClose={onClose}
