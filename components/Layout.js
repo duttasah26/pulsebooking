@@ -4,12 +4,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import ThemeToggle from './ThemeToggle';
 import { useRouter } from 'next/router';
+import { askNewBooking } from '../lib/newBooking';
 import IndiaClock from './IndiaClock';
 import GlobalSearch from './GlobalSearch';
 import { OPEN_ASSISTANT } from './Assistant';
 import MenuDrawer from './MenuDrawer';
 import NotificationBell from './NotificationBell';
-import { CalendarBlank, ChatCircleDots, GearSix, List, ListBullets, SquaresFour, UserCircle, Users } from '@phosphor-icons/react';
+import { CalendarBlank, ChatCircleDots, GearSix, List, ListBullets, Plus, SquaresFour, UserCircle, Users } from '@phosphor-icons/react';
 
 // The four places staff work in, named in words on every screen wide enough for them.
 const PLACES = [
@@ -23,13 +24,17 @@ const UTILITY = [
   { href: '/settings', label: 'Settings', Icon: GearSix },
   { href: '/settings?tab=account', label: 'Account', Icon: UserCircle },
 ];
-// The phone's tab bar holds five: Account is a tab inside Settings.
-const TABS = [...PLACES, UTILITY[0]];
+// The phone's tab bar holds four places around New Booking, the main action of the whole app. Settings is in the burger menu.
+const TABS = [...PLACES.slice(0, 2), null, ...PLACES.slice(2)]; // null: the New Booking button's slot in the middle
+// The tab icon that was just tapped: kept outside the component because the next page draws its own Layout.
+let tapped = null;
 
 // wide: the calendar and the Overview use the full screen width; Bookings, Guests and Settings stay in a readable, centred column.
 export default function Layout({ title, wide = false, children }) {
   const max = wide ? 'max-w-none' : 'max-w-[1280px]';
-  const { pathname, query } = useRouter();
+  const router = useRouter();
+  const { pathname, query } = router;
+  const [bounce, setBounce] = useState(() => tapped); // the tab whose icon bounces once
   // Settings and Account are two tabs of one page, so the current tab says which of the two is lit.
   const here = pathname === '/settings' ? (query.tab === 'account' ? '/settings?tab=account' : '/settings') : pathname;
   const [menu, setMenu] = useState(false); // the burger menu of an upright phone
@@ -83,13 +88,13 @@ export default function Layout({ title, wide = false, children }) {
               own, and Settings has nothing to search. A phone held sideways has no room for it beside the four places. */}
           {(pathname === '/' || pathname === '/overview') && (
             <div className={`min-w-0 flex-1 justify-center short:hidden ${pathname === '/' ? 'flex' : 'flex md:hidden'}`}>
-              <div className="w-full max-w-2xl">
+              <div className="w-full max-w-2xl upright:[&_input]:text-base">
                 <GlobalSearch />
               </div>
             </div>
           )}
 
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2 upright:[&_.btn-icon>svg]:size-6">
             <IndiaClock />
             <span aria-hidden="true" className="hidden h-6 w-px bg-line lg:block" />
             <div className="flex items-center gap-1">
@@ -121,24 +126,40 @@ export default function Layout({ title, wide = false, children }) {
       {menu && <MenuDrawer onClose={() => setMenu(false)} />}
 
       {/* animate-fade: the page content fades in quickly each time a page opens or reloads, instead of popping in as it is drawn and then filled. */}
-      <main id="main" tabIndex={-1} className={`animate-fade mx-auto ${max} px-safe pb-[calc(4.5rem+var(--app-bottom))] pt-4 outline-none md:pb-4 md:pt-4 short:pb-3 short:pt-2`}>{children}</main>
+      <main id="main" tabIndex={-1} className={`animate-fade mx-auto ${max} px-safe pb-[calc(var(--tabbar)+var(--app-bottom)+1rem)] pt-4 outline-none md:pb-4 md:pt-4 short:pb-3 short:pt-2`}>{children}</main>
 
-      {/* Phone tab bar: five places, a filled symbol and an emerald label for the one you are on. */}
+      {/* Phone tab bar: four places and, in the middle, New Booking as a green block standing 12px proud of the bar. A filled symbol and
+          an emerald label mark the place you are on. */}
       <nav
         aria-label="Main"
         data-tabbar
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[var(--app-bottom)] backdrop-blur-sm md:hidden short:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_1fr_1.4fr_1fr_1fr] border-t border-line bg-surface/95 pb-[var(--app-bottom)] backdrop-blur-sm md:hidden short:hidden"
       >
-        {TABS.map(({ href, label, Icon }) => {
-          const active = here === href || (href === '/settings' && pathname === '/settings'); // Account is a tab of Settings
+        {TABS.map((tab) => {
+          if (!tab) {
+            return (
+              // Same box as the tabs, so its label sits on their baseline; the block reaches 13px above it (12px past the top edge).
+              <button key="new" type="button" onClick={() => askNewBooking(router)} className="press-still relative flex h-tabbar flex-col items-center justify-end whitespace-nowrap pb-2 text-[0.8125rem] font-semibold leading-4 text-accent-text">
+                <span aria-hidden="true" className="tab-new absolute -top-[13px] left-1/2 grid -translate-x-1/2 place-items-center bg-accent text-accent-ink">
+                  <Plus size={28} weight="bold" />
+                </span>
+                New Booking
+              </button>
+            );
+          }
+          const { href, label, Icon } = tab;
+          const active = here === href;
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-bar flex-col items-center justify-center gap-0.5 text-[0.75rem] leading-4 ${active ? 'font-semibold text-accent-text' : 'font-medium text-muted'}`}
+              onClick={() => { tapped = href; setBounce(href); }}
+              className={`press-row flex h-tabbar flex-col items-center justify-end gap-1 pb-2 text-[0.8125rem] leading-4 ${active ? 'font-semibold text-accent-text' : 'font-medium text-muted'}`}
             >
-              <Icon size={24} weight={active ? 'fill' : 'bold'} />
+              <span className={`flex ${bounce === href ? 'ico-bounce' : ''}`} onAnimationEnd={() => { tapped = null; setBounce(null); }}>
+                <Icon size={24} weight={active ? 'fill' : 'bold'} />
+              </span>
               {label}
             </Link>
           );

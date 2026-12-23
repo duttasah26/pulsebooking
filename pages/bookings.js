@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { NEW_BOOKING, restoreDraft } from '../lib/newBooking';
 import DateField from '../components/DateField';
 import { Bed, Buildings, CalendarBlank, Hourglass, Phone, Plus, Stack, Tag } from '@phosphor-icons/react';
 import { useRouter } from 'next/router';
@@ -112,6 +113,17 @@ export default function Bookings() {
     setQ(view.params.q ?? '');
   };
   const resetView = () => { setParams(URL_DEFAULTS); setQ(''); };
+  // The tab bar's New Booking opens the form here. Until the rooms are in it is left unhandled, and the calendar opens it instead.
+  useEffect(() => {
+    const onAsk = (e) => {
+      if (!rooms.data?.length) return;
+      e.preventDefault();
+      newBooking();
+    };
+    window.addEventListener(NEW_BOOKING, onAsk);
+    return () => window.removeEventListener(NEW_BOOKING, onAsk);
+  });
+
   // The rooms of one stay (same booking group, dates and status) share a row, unless asked to stay apart.
   const rows = (() => {
     const all = list.data ?? [];
@@ -231,6 +243,7 @@ export default function Bookings() {
     if (message) toast({ message, duration: 3000 });
   };
   const newBooking = () => {
+    if (restoreDraft()) return; // a form hidden into the New Booking button comes back
     const t = today();
     setSheet({ mode: 'create', defaults: { roomIds: [rooms.data[0].id], checkIn: t, checkOut: addDays(t, 1) } });
   };

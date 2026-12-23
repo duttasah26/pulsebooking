@@ -21,10 +21,11 @@ html[data-zoom]::view-transition-old(root), html[data-zoom]::view-transition-new
   ::view-transition-group(zoom), ::view-transition-old(zoom), ::view-transition-new(zoom) { animation: none; }
 }
 
-/* New booking on a phone (see dockable in components/Sheet.js): the sheet opens out of the round New Booking button at the bottom right, and the
+/* New booking on a phone (see dockable in components/Sheet.js): the sheet opens out of the New Booking button (upright: over the tab bar's centre
+   button, see .tab-new-dock in globals.css; sideways: bottom right), and the
    hide button shrinks it back into that button, which then shows a 1. The form stays mounted, only hidden, so nothing typed is lost; the page
-   behind is usable. On wide screens none of this applies. The origin is the centre of the round button. */
-/* The genie (sheet into and out of the round button) is driven by GSAP in components/Sheet.js; nothing here animates it. */
+   behind is usable. On wide screens none of this applies. The origin is the centre of that button. */
+/* The genie (sheet into and out of that button) is driven by GSAP in components/Sheet.js; nothing here animates it. */
 button[data-sheet-dock-btn], [data-sheet-dock] { display: none; }
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
   button[data-sheet-dock-btn] { display: inline-flex; }

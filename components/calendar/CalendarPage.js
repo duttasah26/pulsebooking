@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Plus, Trash, X } from '@phosphor-icons/react';
+import { Clock, Trash, X } from '@phosphor-icons/react';
 import BookingSheet from '../booking/BookingSheet';
 import HoldButton from '../HoldButton';
 import { useRouter } from 'next/router';
@@ -26,6 +26,7 @@ import { clearBookingDraft } from '../booking/useBookingForm';
 import { success } from '../../lib/haptics';
 import { useStoredState } from '../../lib/useStoredState';
 import { useCalendarParams } from './useCalendarParams';
+import { NEW_BOOKING, restoreDraft } from '../../lib/newBooking';
 import TodaySummary from './TodaySummary';
 import PinnedBookings from './PinnedBookings';
 import { useApi } from '../../lib/useApi';
@@ -258,6 +259,7 @@ export default function CalendarPage() {
     setQuickHold(false);
     setDrawn(null);
     if (phone) {
+      restoreDraft(); // a hidden form comes back with what was typed (sideways: the toolbar button)
       // A phone books only through the form: no drawing mode, the form opens empty and its own pickers choose dates and rooms.
       setDrawing(false);
       setNewOpen(true);
@@ -302,6 +304,32 @@ export default function CalendarPage() {
     setQuickHold(false);
     setHand(true);
   };
+  // New Booking asked for from outside the calendar (the tab bar, or ?new=1 from another page). It waits until the rooms are in.
+  const [wantNew, setWantNew] = useState(false);
+  useEffect(() => {
+    const onAsk = (e) => { e.preventDefault(); setWantNew(true); };
+    window.addEventListener(NEW_BOOKING, onAsk);
+    return () => window.removeEventListener(NEW_BOOKING, onAsk);
+  }, []);
+  useEffect(() => {
+    if (!router.isReady || !router.query.new) return undefined;
+    setWantNew(true);
+    // A moment later, after useCalendarParams has put the saved view back (which drops ?new on its own).
+    const timer = setTimeout(() => {
+      const { new: _new, ...rest } = router.query;
+      router.replace({ pathname: '/', query: rest }, undefined, { shallow: true });
+    }, 100);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.query]);
+  useEffect(() => {
+    if (!wantNew || !mounted || !router.isReady || !settingsReady || !roomList.length) return;
+    setWantNew(false);
+    setPending(null); // an open booking closes, with any unsaved drag, and the new form takes its place
+    setPanel(null);
+    startNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantNew, mounted, router.isReady, settingsReady, roomList.length]);
   // Escape leaves On Hold, Select, Hand or New Booking and goes back to Open (not while typing in a field).
   useEffect(() => {
     if (!drawing && !quickHold && !touchSelect && !hand) return;
@@ -595,13 +623,6 @@ export default function CalendarPage() {
           onNew={!rail && blank ? () => (drawing ? stopDrawing() : startNew()) : undefined}
         />
       </div>
-
-      {phone && blank && !newOpen && (
-        // A floating New Booking button at the bottom right, above the tab bar. Upright phones only: held sideways the toolbar has the button.
-        <button type="button" className="btn btn-primary fixed right-4 z-30 size-14 min-w-0 p-0 shadow-lg bottom-[calc(var(--spacing-bar)+var(--app-bottom)+1rem)] short:hidden" onClick={startNew} aria-label="New booking" title="New booking">
-          <Plus className="ico-turn" size={24} weight="bold" aria-hidden="true" />
-        </button>
-      )}
 
       {!wide && newOpen && blank && (
         <BookingSheet key={`new-${draftKey}`} {...blank} rooms={roomList} isBusy={isBusy} onSaved={reload} onClose={() => { setNewOpen(false); setPreview(null); setDrawn(null); }} />

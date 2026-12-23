@@ -10,10 +10,10 @@ import { CaretDown, Plus, X } from '@phosphor-icons/react';
 // modeless: on a tablet or desktop the panel is not modal: no dimming scrim, the page behind it stays usable (a booking in a list can be
 // pressed to swap the panel), the page scrolls, and focus is not trapped. On a phone it is still a modal bottom sheet. Supplementary details
 // (a booking) are modeless; a form being filled in stays modal.
-// dockable: on a phone (or a phone held sideways) the sheet opens out of the round New Booking button at the bottom right, and a button in the header
-// shrinks it back into that button, which then shows a small 1 (one unfinished booking); tapping it grows the sheet out again. The sheet stays
+// dockable: on a phone the sheet opens out of the New Booking button (upright: over the tab bar's centre button; sideways: at the bottom right), and a
+// button in the header shrinks it back into that button, which then shows a small 1 (one unfinished booking); tapping it grows the sheet out again. The sheet stays
 // mounted (only hidden by CSS, see styles/interactions.css), so what was typed is kept. Wide screens show neither.
-// The genie: the sheet pours into the round New Booking button and comes back out of it. GSAP drives it (loaded only when needed): one timeline
+// The genie: the sheet pours into the New Booking button and comes back out of it. GSAP drives it (loaded only when needed): one timeline
 // of transform and opacity (all on the compositor), started after the form has mounted so a heavy first render cannot stutter it.
 export const preloadGenie = () => import('gsap');
 let gsapReady = null;
@@ -92,9 +92,9 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
   const [ownLeaving, ownClose] = useLeave(closeNow);
   const leaving = leavingProp ?? ownLeaving;
   const [docked, setDocked] = useState(false);
-  const [docking, setDocking] = useState(false); // shrinking toward the round button
+  const [docking, setDocking] = useState(false); // shrinking toward the New Booking button
   const [restoring, setRestoring] = useState(false); // growing back out of it
-  const [opening, setOpening] = useState(() => dockable && phoneish()); // still growing out of the round button for the first time
+  const [opening, setOpening] = useState(() => dockable && phoneish()); // still growing out of the New Booking button for the first time
   const [moved, setMoved] = useState(false); // has been docked once: its opening slide must not replay
   const [enter, setEnter] = useState(() => (dockable && phoneish() ? 1 : 0)); // counts the times the sheet has to come out of the button
   const dockBtn = useRef(null);
@@ -148,7 +148,7 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
     };
   }, [onClose, locked, modeless, docked]);
 
-  // Coming out of the round button (opening, or restoring): hide the panel before the first paint, wait two frames so the form has mounted, then play.
+  // Coming out of the New Booking button (opening, or restoring): hide the panel before the first paint, wait two frames so the form has mounted, then play.
   useLayoutEffect(() => {
     if (!enter) return undefined;
     const panel = panelRef.current;
@@ -194,7 +194,7 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
   // The panel's own animation: the usual slide up (GSAP takes over for a new booking on a phone).
   const fromFab = dockable && phoneish();
   const panelAnim = leaving ? 'animate-sheet-out' : zoomed || moved || fromFab ? '' : 'animate-sheet';
-  const lampOn = docked || docking || opening || restoring; // the round button is on view while the sheet is on its way to or from it
+  const lampOn = docked || docking || opening || restoring; // the New Booking button is on view while the sheet is on its way to or from it
   const scrimAnim = leaving || docking ? 'animate-fade-out' : restoring ? 'animate-fade' : zoomed || moved ? '' : 'animate-fade';
 
   const node = (
@@ -228,9 +228,9 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
           onClick={() => dock(false)}
           aria-label="Show the unfinished new booking"
           title="Show the unfinished new booking"
-          className={`btn btn-primary ${docked ? 'animate-pop' : ''} fixed right-4 z-40 size-14 min-w-0 p-0 shadow-lg transition-opacity duration-200 bottom-[calc(var(--spacing-bar)+var(--app-bottom)+1rem)] short:bottom-[calc(var(--app-bottom)+1rem)] ${lampOn ? '' : 'pointer-events-none opacity-0'}`}
+          className={`btn btn-primary ${docked ? 'animate-pop' : ''} tab-new tab-new-dock z-40 transition-opacity duration-200 ${lampOn ? '' : 'pointer-events-none opacity-0'}`}
         >
-          <Plus size={24} weight="bold" aria-hidden="true" />
+          <Plus size={28} weight="bold" aria-hidden="true" />
           <span aria-hidden="true" className={`absolute -right-1 -top-1 ${docked || docking ? 'grid' : 'hidden'} size-6 place-items-center rounded-full bg-ink text-xs font-semibold leading-none text-canvas ring-2 ring-canvas`}>1</span>
         </button>
       )}
