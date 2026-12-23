@@ -646,7 +646,7 @@ export default function CalendarPage() {
   return (
     // The title row sits 16px under the navbar (the page's top padding), as far as the controls row sits under it.
     // md:-mb-2 halves the page padding under the grid (16 to 8px); the grid's reserve in RoomGrid is 8px smaller to match.
-    <div className="space-y-4 md:-mb-2 short:mb-0 short:space-y-2">
+    <div className="space-y-4 upright:-mb-2 upright:space-y-2 md:-mb-2 short:-mb-1 short:space-y-2">
       <div className="@container">
         <CalendarToolbar
           view={view}
