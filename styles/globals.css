@@ -12,7 +12,7 @@
   "chosen". Straw yellow means on hold and nothing else. Red means delete or cancel. Everything else is ink on paper.
   Secondary text #6f655c is 5.7:1 on white; field edges #948b80 are 3.35:1 (non text minimum 3:1).
 
-  Shape: one corner, 6px. Buttons are filled, never outlined: a tinted fill for ordinary actions, emerald for the primary
+  Shape: corners 6, 10, 12 (controls and cards), 16 and 20 (sheets); inner = outer minus the padding between. Buttons are filled, never outlined: a tinted fill for ordinary actions, emerald for the primary
   one, no fill at all for leaving.
   Themes: light is the default tokens in :root; dark overrides them under :root[data-theme="dark"] (set before first paint by
   the script in pages/_document.js, from the device's choice: Light, Dark or System). Components never hold a colour of their
@@ -80,10 +80,10 @@
   --tint: rgb(var(--ink-rgb) / 0.06);
   --tint-hover: rgb(var(--ink-rgb) / 0.1);
   --tint-press: rgb(var(--ink-rgb) / 0.15);
-  --btn: rgb(var(--ink-rgb) / 0.13);       /* an ordinary button: firmer than --tint so it reads as a button on the canvas and on white */
-  --btn-hover: rgb(var(--ink-rgb) / 0.19);
-  --btn-press: rgb(var(--ink-rgb) / 0.26);
-  --btn-sm: rgb(var(--ink-rgb) / 0.09);    /* a small chip: lighter than a full button, firmer than quiet */
+  --btn: rgb(var(--ink-rgb) / 0.07);       /* an ordinary button: a light warm tint, not a grey slab */
+  --btn-hover: rgb(var(--ink-rgb) / 0.11);
+  --btn-press: rgb(var(--ink-rgb) / 0.16);
+  --btn-sm: rgb(var(--ink-rgb) / 0.06);    /* a small chip: a touch lighter than a full button */
   --danger-btn: #f8e7e3;
   --danger-hover: #f2d6cf;
   --danger-press: #ecc5bc;
@@ -165,9 +165,9 @@
   --tint: rgb(var(--ink-rgb) / 0.05);
   --tint-hover: rgb(var(--ink-rgb) / 0.08);
   --tint-press: rgb(var(--ink-rgb) / 0.12);
-  --btn: rgb(var(--ink-rgb) / 0.08);       /* quieter than light mode's: light tints on a dark ground glare fast */
-  --btn-hover: rgb(var(--ink-rgb) / 0.12);
-  --btn-press: rgb(var(--ink-rgb) / 0.17);
+  --btn: rgb(var(--ink-rgb) / 0.09);       /* a touch more than light mode's: a faint tint disappears on a dark ground */
+  --btn-hover: rgb(var(--ink-rgb) / 0.13);
+  --btn-press: rgb(var(--ink-rgb) / 0.18);
   --btn-sm: rgb(var(--ink-rgb) / 0.06);
   --danger-btn: rgb(255 130 110 / 0.15);
   --danger-hover: rgb(255 130 110 / 0.23);
@@ -251,6 +251,7 @@
   --space-3xl: 4rem;     /* 64 */
   --edge: var(--space-base);       /* page side margin on a phone */
   --size-tap: 2.75rem;             /* 44: smallest tappable control */
+  --tabbar: 4rem;                  /* 64: the phone tab bar, without its 1px top edge and the home bar (--app-bottom) */
 }
 @media (width >= 48rem) {
   :root { --edge: var(--space-lg); }
@@ -258,7 +259,8 @@
 
 @theme inline {
   --spacing-tap: 2.75rem;  /* h-tap, min-h-tap, size-tap, min-w-tap: 44px */
-  --spacing-bar: 3.5rem;   /* h-bar: 56px header and tab bar height */
+  --spacing-bar: 3.5rem;   /* h-bar: 56px header height */
+  --spacing-tabbar: var(--tabbar); /* h-tabbar, min-h-tabbar: the phone tab bar */
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -302,12 +304,12 @@
   --color-raised: var(--raised);
   --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-text), ui-sans-serif, system-ui, sans-serif; /* one typeface everywhere; figures are only set to line up in columns */
-  /* One corner everywhere; rounded-md is the same corner, for small things inside a control. */
-  /* Nested corners: inner radius = outer radius - padding between them, floor 0. rounded-xl (12) with p-2 (8) -> inner 4 (rounded-sm);
-     rounded-xl (12) with p-1 (4) -> inner 8 would be off-token, use rounded-md (6). rounded-2xl (16) with p-3 (12) -> 4. */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 6px;
+  /* Corners. Nested: inner radius = outer radius minus the padding between them (a 12 track with 2px padding holds a 10 segment). */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;       /* controls and cards */
+  --radius-xl: 16px;
+  --radius-2xl: 20px;      /* sheets' top corners */
   /* Shadows only on things that float over the page (sheets, popovers, toasts). */
   --shadow-sm: 0 1px 2px rgb(var(--shadow-rgb) / calc(0.08 * var(--shadow-k)));
   --shadow: 0 1px 3px rgb(var(--shadow-rgb) / calc(0.1 * var(--shadow-k))), 0 1px 2px rgb(var(--shadow-rgb) / calc(0.06 * var(--shadow-k)));
@@ -339,13 +341,17 @@ p, li, dd {
     cursor: pointer;
   }
   button:disabled { cursor: not-allowed; }
+  /* Pressed: a button with no look of its own darkens a little (tint, never a scale). Scrims behind sheets and menus do not. */
+  button:not(.btn):not(.seg-item):not(.press-row):not([data-sheet-scrim]):not([data-scrim]):not(:disabled):active {
+    filter: brightness(0.94);
+  }
   /* Surfaces that are buttons (rows, cells, bars) and carry no hover of their own get a gentle darken, only where a real
      pointer exists, so a phone never keeps a hover after a tap. */
   @media (hover: hover) {
     button:not(.btn):not(.seg-item):not(:disabled) {
       transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), filter var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out), opacity var(--dur-quick) var(--ease-out);
     }
-    button:not(.btn):not(.seg-item):not(:disabled):hover {
+    button:not(.btn):not(.seg-item):not(:disabled):hover:not(:active) {
       filter: brightness(0.97);
     }
   }
@@ -373,6 +379,8 @@ body {
 
 body {
   margin: 0;
+  /* On the body as well as the app's wrapper: sheets are portals on the body and would otherwise fall back to the system font. */
+  font-family: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
   overflow-x: clip; /* nothing may push the page sideways; clip (not hidden) keeps sticky headers working */
@@ -420,13 +428,18 @@ body {
   @media (prefers-reduced-motion: reduce) {
     .sw-handle, .sw-handle::before, .sw-handle > svg { transition-duration: 0ms; }
   }
-  /* Type scale. Display for page titles, title for sheets and sections, headline for names in lists, footnote for help,
-     group for the small heading over a group of rows (never uppercase). Body is the 16px default. */
-  .t-display { @apply text-[1.75rem] leading-9 font-semibold tracking-[-0.01em] text-ink; }
-  .t-title { @apply text-xl leading-7 font-semibold text-ink; }
-  .t-headline { @apply text-[1.0625rem] leading-6 font-semibold text-ink; }
-  .t-footnote { @apply text-[0.9375rem] leading-6 text-muted; }
+  /* Type scale. Display for page titles, title for sheets and sections, headline for names in lists, footnote for supporting facts,
+     group for the small heading over a group of rows (never uppercase), figure for big counts. Body is the 16px default.
+     400 reads, 500 presses, 600 names, 700 titles and figures. */
+  .t-display { @apply text-[1.875rem] leading-9 font-bold tracking-[-0.02em] text-ink; }
+  @media (max-width: 359px) {
+    .t-display { @apply text-[1.75rem] leading-8; }
+  }
+  .t-title { @apply text-[1.375rem] leading-7 font-bold tracking-[-0.01em] text-ink; }
+  .t-headline { @apply text-lg leading-6 font-semibold text-ink; }
+  .t-footnote { @apply text-[0.9375rem] leading-5 text-muted; }
   .t-group { @apply text-[0.9375rem] leading-5 font-semibold text-muted; }
+  .t-figure { @apply text-[2.125rem] leading-9 font-bold tracking-[-0.02em] tabular-nums text-ink; }
 
   /* Fields: white, a visible 1px edge (3.35:1), 44px on touch, 40px with a pointer. */
   .field {
@@ -493,47 +506,51 @@ body {
   .btn {
     @apply inline-flex min-h-tap items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-4 text-base font-medium text-ink select-none lg:min-h-10 lg:px-4 lg:text-[0.9375rem];
     background-color: var(--btn);
-    transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
+    /* The last one is the press: 180ms back out, 100ms in (below). */
+    transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out), transform 180ms var(--ease-out);
   }
-  .btn:hover { background-color: var(--btn-hover); }
-  .btn:active { background-color: var(--btn-press); }
+  @media (hover: hover) { .btn:hover { background-color: var(--btn-hover); } }
+  .btn:active { background-color: var(--btn-press); transform: scale(0.97); transition-duration: 100ms; }
+  /* Wide buttons only change colour, as does anything marked press-still. */
+  .btn-block:active, .btn.press-still:active { transform: none; }
+  .btn:disabled:active { transform: none; }
   .btn:disabled { @apply opacity-45; }
   .btn > svg { flex-shrink: 0; }
 
   .btn-sm { @apply min-h-tap gap-2 px-3 text-[0.9375rem] lg:min-h-8 lg:px-3; background-color: var(--btn-sm); }
-  .btn-lg { @apply min-h-12 px-6 text-base font-semibold lg:min-h-12 lg:px-6 lg:text-base; }
-  .btn-block { @apply min-h-12 w-full px-6 text-base font-semibold lg:min-h-12 lg:text-base; }
+  .btn-lg { @apply min-h-12 px-6 text-base font-medium lg:min-h-12 lg:px-6 lg:text-base; }
+  .btn-block { @apply min-h-12 w-full px-6 text-base font-medium lg:min-h-12 lg:text-base; }
   .btn-icon { @apply min-w-tap px-0 lg:min-w-10 lg:px-0; }
   .btn-sm.btn-icon { @apply min-w-tap px-0 lg:min-w-8 lg:px-0; }
   .btn-lg.btn-icon, .btn-block.btn-icon { @apply min-w-12 px-0 lg:min-w-12 lg:px-0; }
 
-  .btn-primary, .btn-block-primary {
+  .btn-primary {
     @apply font-semibold text-accent-ink;
     background-color: var(--accent);
   }
-  .btn-primary:hover, .btn-block-primary:hover { background-color: var(--accent-hover); }
-  .btn-primary:active, .btn-block-primary:active { background-color: var(--accent-press); }
-  .btn-primary:disabled, .btn-block-primary:disabled { background-color: var(--accent); }
+  @media (hover: hover) { .btn-primary:hover { background-color: var(--accent-hover); } }
+  .btn-primary:active { background-color: var(--accent-press); }
+  .btn-primary:disabled { background-color: var(--accent); }
 
   .btn-quiet { @apply text-ink; background-color: transparent; }
-  .btn-quiet:hover { background-color: var(--tint-hover); }
+  @media (hover: hover) { .btn-quiet:hover { background-color: var(--tint-hover); } }
   .btn-quiet:active { background-color: var(--tint-press); }
   .btn-quiet:disabled { background-color: transparent; }
 
-  .btn-danger, .btn-block-danger {
+  .btn-danger {
     @apply text-danger;
     background-color: var(--danger-btn);
   }
-  .btn-danger:hover, .btn-block-danger:hover { background-color: var(--danger-hover); }
-  .btn-danger:active, .btn-block-danger:active { background-color: var(--danger-press); }
-  .btn-danger:disabled, .btn-block-danger:disabled { background-color: var(--danger-btn); }
+  @media (hover: hover) { .btn-danger:hover { background-color: var(--danger-hover); } }
+  .btn-danger:active { background-color: var(--danger-press); }
+  .btn-danger:disabled { background-color: var(--danger-btn); }
 
-  .btn-hold, .btn-block-hold {
+  .btn-hold {
     @apply border-dashed border-hold-edge text-hold-ink;
     background-color: var(--hold);
   }
-  .btn-hold:hover, .btn-block-hold:hover { background-color: var(--hold-hover); }
-  .btn-hold:active, .btn-block-hold:active { background-color: var(--hold-press); }
+  @media (hover: hover) { .btn-hold:hover { background-color: var(--hold-hover); } }
+  .btn-hold:active { background-color: var(--hold-press); }
 
   .btn-on, .btn-on:hover, .btn-on:active {
     @apply font-semibold text-on-ink;
@@ -541,11 +558,11 @@ body {
   }
 
   .btn-inverse { @apply text-on-ink; background-color: color-mix(in srgb, var(--on-ink) 18%, transparent); }
-  .btn-inverse:hover { background-color: color-mix(in srgb, var(--on-ink) 27%, transparent); }
+  @media (hover: hover) { .btn-inverse:hover { background-color: color-mix(in srgb, var(--on-ink) 27%, transparent); } }
   .btn-inverse:active { background-color: color-mix(in srgb, var(--on-ink) 36%, transparent); }
   .btn-inverse.btn-quiet { background-color: transparent; }
   .btn-inverse.btn-quiet:active { background-color: color-mix(in srgb, var(--on-ink) 20%, transparent); }
-  .btn-inverse.btn-quiet:hover { background-color: color-mix(in srgb, var(--on-ink) 12%, transparent); }
+  @media (hover: hover) { .btn-inverse.btn-quiet:hover { background-color: color-mix(in srgb, var(--on-ink) 12%, transparent); } }
   .btn-inverse:focus-visible { outline-color: var(--on-ink); }
 
   /* Forms keep 44px targets and 16px type on every screen. */
@@ -559,7 +576,7 @@ body {
     @apply border-accent font-semibold text-accent-strong;
     background-color: var(--accent-soft);
   }
-  .chip-on:hover { background-color: var(--accent-soft); }
+  @media (hover: hover) { .chip-on:hover { background-color: var(--accent-soft); } }
 
   /* Segmented control: a tinted track, the chosen segment a raised white tab. Views, navigation, floors. */
   .seg {
@@ -574,7 +591,8 @@ body {
      so the place a finger can press is 44px everywhere without the track growing. */
   .seg-item { position: relative; }
   .seg-item::after { content: ""; position: absolute; inset: -2px -2px; }
-  .seg-item:hover { @apply text-ink; background-color: color-mix(in srgb, var(--raised) 50%, transparent); }
+  @media (hover: hover) { .seg-item:hover { @apply text-ink; background-color: color-mix(in srgb, var(--raised) 50%, transparent); } }
+  .seg-item:active { @apply text-ink; background-color: var(--tint-press); }
   .seg-item[aria-selected="true"], .seg-item[aria-current="page"], .seg-item[aria-current="step"], .seg-item[aria-pressed="true"] {
     @apply font-semibold text-ink;
     background-color: var(--raised);
@@ -607,40 +625,6 @@ body {
 
 /* The timeline can be focused and scrolled with the arrow keys. */
 .scroll-area:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-
-/* The zoom slider: a thick green fill up to the thumb, a large round thumb that is easy to grab. */
-.zoom-range {
-  appearance: none;
-  height: 2rem;
-  background: transparent;
-  cursor: pointer;
-}
-.zoom-range::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-2) var(--fill));
-}
-.zoom-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  margin-top: -8px;
-  border-radius: 6px;
-  background: var(--surface);
-  border: 1px solid var(--field-line);
-  box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.2);
-}
-.zoom-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--surface-2); }
-.zoom-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
-.zoom-range::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  background: var(--surface);
-  border: 1px solid var(--field-line);
-  box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.2);
-}
-.zoom-range:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
 /* Scrolls normally but shows no scrollbar (the booking form panel). */
 .no-scrollbar { scrollbar-width: none; }
@@ -742,28 +726,10 @@ main > canvas { animation: bg-in 1200ms var(--ease-out) backwards; }
   .animate-sheet { animation-name: sheet-up; } /* a phone held sideways still gets the bottom sheet */
 }
 .animate-fade { animation: fade-in var(--dur-base) var(--ease-out); }
-/* A soft green wash that fades away once, to say "look here": used on the instruction line when the tool changes. */
-@keyframes nudge {
-  0%, 25% { background-color: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
-  100% { background-color: transparent; box-shadow: 0 0 0 3px transparent; }
-}
-.animate-nudge { animation: nudge 1200ms var(--ease-out); }
-
-/* Form motion: a step rises in a little as it opens, a number ticks when it changes, a chosen chip pops, and a message that
-   needs attention shakes once, so the eye goes to it. All short, none looping. */
+/* Form motion: a step rises in a little as it opens, and a message that needs attention fades in. All short, none looping. */
 @keyframes step-in {
   from { opacity: 0; transform: translateY(0.5rem); }
   to { opacity: 1; transform: none; }
-}
-@keyframes tick {
-  0% { transform: scale(0.8); opacity: 0.4; }
-  60% { transform: scale(1.12); opacity: 1; }
-  100% { transform: none; }
-}
-@keyframes chip-pop {
-  0% { transform: scale(0.96); }
-  60% { transform: scale(1.03); }
-  100% { transform: none; }
 }
 @keyframes shake {
   0%, 100% { transform: none; }
@@ -773,7 +739,6 @@ main > canvas { animation: bg-in 1200ms var(--ease-out) backwards; }
   80% { transform: translateX(2px); }
 }
 .animate-step { animation: step-in var(--dur-base) var(--ease-out); }
-.animate-tick, .animate-chip { animation: none; }
 .animate-shake { animation: fade-in var(--dur-base) var(--ease-out); }
 /* Icons answer the pointer: the icon itself moves when its button, link or tab is pointed at. Each class says how (set where the icon is drawn):
    ico-pop lifts (navigation), ico-spin turns a cog, ico-turn turns a plus or cross a quarter, ico-right and ico-left nudge an arrow
@@ -782,14 +747,16 @@ main > canvas { animation: bg-in 1200ms var(--ease-out) backwards; }
 .ico-pop, .ico-spin, .ico-turn, .ico-right, .ico-left, .ico-sun, .ico-moon, .btn > svg {
   transition: transform 260ms var(--ease-out);
 }
-:is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-pop { transform: translateY(-2px) scale(1.12); }
-:is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-spin { transform: rotate(75deg) scale(1.08); }
-:is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-turn { transform: rotate(90deg); }
-:is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-right { transform: translateX(3px); }
-:is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-left { transform: translateX(-3px); }
-:is(a, button):not(:disabled):hover .ico-sun { transform: rotate(90deg) scale(1.1); }
-:is(a, button):not(:disabled):hover .ico-moon { transform: rotate(-24deg) scale(1.1); }
-.btn:not(:disabled):hover > svg:not([class*="ico-"]) { transform: scale(1.1); }
+@media (hover: hover) {
+  :is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-pop { transform: translateY(-2px) scale(1.12); }
+  :is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-spin { transform: rotate(75deg) scale(1.08); }
+  :is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-turn { transform: rotate(90deg); }
+  :is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-right { transform: translateX(3px); }
+  :is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-left { transform: translateX(-3px); }
+  :is(a, button):not(:disabled):hover .ico-sun { transform: rotate(90deg) scale(1.1); }
+  :is(a, button):not(:disabled):hover .ico-moon { transform: rotate(-24deg) scale(1.1); }
+  .btn:not(:disabled):hover > svg:not([class*="ico-"]) { transform: scale(1.1); }
+}
 /* The top navbar stays still on hover: only its colours change. */
 .nav-still svg { transform: none !important; }
 @media (prefers-reduced-motion: reduce) {
@@ -915,13 +882,72 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
   .animate-sheet { animation-name: fade-in; }
   .animate-pop, .animate-bar-in { animation-duration: 120ms; }
   .animate-step, details[open] > .details-body { animation-name: fade-in; }
-  .animate-tick, .animate-chip { animation: none; }
   .animate-shake { animation-name: fade-in; }
   .btn:active { transform: none; }
-  .animate-nudge { animation-duration: 1800ms; } /* a colour wash only, no movement, so it stays */
   .active\:scale-95:active, .active\:scale-90:active, .active\:scale-\[0\.98\]:active, .active\:translate-y-px:active { transform: none; }
   .btn:hover { translate: none; } /* reduced motion: the hover keeps its colour and shadow, but nothing moves */
   .motion-safe\:animate-pulse { animation: none; }
+}
+
+/* Today's date is always this solid green block, wherever a date is drawn. A selected day that is not today is ink. */
+.today-stamp {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 10px;
+  font-weight: 700;
+}
+/* Wide things (rows, cards) tint when pressed instead of shrinking. An inset shadow lies over the row's own colour and under its
+   words, so it works on white and tinted rows alike. Pressing a button inside the row does not tint the row. */
+.press-row:active:not(:has(button:active, a:active)) { box-shadow: inset 0 0 0 100vmax var(--tint-press); }
+/* Stamped in once: today jumped to, or a booking saved. On an inline element it also needs inline-block. */
+@keyframes stamp-in {
+  from { opacity: 0; transform: scale(1.25); }
+  to { opacity: 1; transform: none; }
+}
+.stamp-in { animation: stamp-in 260ms var(--ease-out) backwards; }
+
+/* components/RollNumber.js. clip-path, not overflow, so the number keeps its text baseline. */
+.roll { position: relative; display: inline-block; clip-path: inset(0); font-variant-numeric: tabular-nums; }
+.roll-old { position: absolute; left: 0; top: 0; }
+@keyframes roll-in-up { from { opacity: 0; transform: translateY(0.5em); } }
+@keyframes roll-in-down { from { opacity: 0; transform: translateY(-0.5em); } }
+@keyframes roll-out-up { to { opacity: 0; transform: translateY(-0.5em); } }
+@keyframes roll-out-down { to { opacity: 0; transform: translateY(0.5em); } }
+.roll-in-up { animation: roll-in-up var(--dur-base) var(--ease-out); }
+.roll-in-down { animation: roll-in-down var(--dur-base) var(--ease-out); }
+.roll-out-up { animation: roll-out-up var(--dur-base) var(--ease-out) forwards; }
+.roll-out-down { animation: roll-out-down var(--dur-base) var(--ease-out) forwards; }
+/* components/DrawCheck.js */
+@keyframes draw-check { from { stroke-dashoffset: 1; } }
+.draw-check path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw-check 280ms var(--ease-out) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .stamp-in { animation-name: fade-in; }
+  .roll-in-up, .roll-in-down { animation-name: fade-in; }
+  .roll-out-up, .roll-out-down { animation-name: fade-out; }
+  .draw-check path { animation: none; }
+}
+
+/* The green New Booking block: the tab bar's centre button (components/Layout.js) and, over it, the button a hidden booking form sits in
+   (components/Sheet.js). Both take size and look from here, so the sheet pours into exactly the tab bar's button. Not in a layer, so
+   it beats .btn. The 4px ring is the bar's own colour. */
+.tab-new {
+  width: 3.5rem;
+  min-width: 3.5rem;
+  height: 3rem;
+  min-height: 3rem;
+  padding: 0;
+  border-radius: 16px;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+/* The hidden form's button: over the tab bar's centre button, 12px proud of the bar's top edge (bar: 1px edge + --tabbar + home bar). */
+.tab-new-dock {
+  position: fixed;
+  left: calc(50% - 1.75rem);
+  bottom: calc(var(--app-bottom) + var(--tabbar) + 1px - 36px);
+}
+/* A phone held sideways has no tab bar: the button stays at the bottom right. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tab-new-dock { left: auto; right: 1rem; bottom: calc(var(--app-bottom) + 1rem); height: 3.5rem; min-height: 3.5rem; box-shadow: 0 6px 16px rgb(var(--shadow-rgb) / 0.24); }
 }
 
 /* In dark a solid bar (selection strip, mode banner, toasts) is only a step lighter than the canvas, so it gets a hairline of light to read as a
