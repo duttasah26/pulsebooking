@@ -52,7 +52,7 @@ const MAX_ROW_PX = 240;
 export default function RoomGrid({
   rooms, days, bookings, orientation, onCreate, onOpen, onDelete, onToggleRoom, activeIds, activeRoomIds, zoom = 1,
   holdEnabled = true, picked, onPick, onView, preview, visibleDays, onNeedMore, onShift, isBusy, pending, onPending, linkedFor, widthScale = 1, onWidthScale, homeKey, lead = 0, anchorDate, onNeedBack, onOpenGroup, tapToPick = false, touchUi = false, onZoom, pan = false, drawing = false, onRemoveDraft, extraReserve = 0, onBlank, spot = null, hideDone = false,
-  phone = false, back = 0, viewStore, apiRef, expectRef, lineDay = null, onLineDay,
+  phone = false, back = 0, viewStore, apiRef, expectRef, lineDay = null, onLineDay, peek = false,
 }) {
   const rows = orientation === 'rows';
   const n = days.length;
@@ -82,6 +82,10 @@ export default function RoomGrid({
   const [small, setSmall] = useState(false); // a phone, upright or sideways
   const [low, setLow] = useState(false); // held sideways: the day header goes on one line
   const [boxW, setBoxW] = useState(0); // width of the scrolling box, so `visibleDays` days fill it exactly
+  // The width alone is read before the first paint, so the days are never drawn at one width and then moved.
+  useLayoutEffect(() => {
+    if (scrollRef.current) setBoxW(scrollRef.current.clientWidth);
+  }, [rows, rooms.length]);
   useEffect(() => {
     const measure = () => {
       const el = scrollRef.current;
@@ -100,11 +104,14 @@ export default function RoomGrid({
       setAvail(Math.max(short ? 130 : window.innerWidth < 768 ? 180 : 240, Math.floor(window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - reserve)));
     };
     measure();
+    // Once more on the next frame: the bar above may still be taking its shape, which moves the grid up without resizing the page.
+    const again = requestAnimationFrame(measure);
     const ro = new ResizeObserver(measure);
     ro.observe(document.body);
     if (scrollRef.current) ro.observe(scrollRef.current); // the room bar beside the grid changes its width as the rows grow
     window.addEventListener('resize', measure);
     return () => {
+      cancelAnimationFrame(again);
       ro.disconnect();
       window.removeEventListener('resize', measure);
     };
@@ -137,6 +144,20 @@ export default function RoomGrid({
   const home = Math.max(0, lead - back);
   const firstRef = useRef(home);
   const prevLead = useRef(lead);
+  // The docked booking panel lies over the right side of the timeline, so a day under it is not in view. When today would
+  // not be clearly seen with `from` at the left edge, today goes to the second place instead.
+  const clearOfPanel = (from) => {
+    const el = scrollRef.current;
+    const at = diffDays(start, todayStr);
+    if (!el || phone || at < from || at >= n) return from;
+    const dock = [...document.querySelectorAll('[data-scroll-body]')].find((d) => d.offsetWidth && getComputedStyle(d).position === 'absolute');
+    const covered = dock?.offsetParent ? Math.max(0, el.getBoundingClientRect().right - (dock.offsetParent.getBoundingClientRect().right - dock.offsetWidth)) : 0;
+    const spare = covered ? 1 : 0; // beside the panel, a day clear of its edge; at the grid's own edge, just the whole day
+    return LABEL * zoom + (at - from + 1 + spare) * dayPx <= (boxW || el.clientWidth) - covered + 1 ? from : Math.max(from, at - 1);
+  };
+  // Where the timeline rests: home, or for "This month" (not asked for by a link) wherever today can be seen.
+  const restDay = () => (peek ? clearOfPanel(home) : home);
+  const rested = useRef(home); // the day going home last put at the left edge
   // Tell the toolbar which day is at the left (top) edge and where today is. Nothing here sets state of the grid's own.
   const report = () => {
     const el = scrollRef.current;
@@ -196,8 +217,8 @@ export default function RoomGrid({
     const el = scrollRef.current;
     if (!el) return;
     if (rows) {
-      firstRef.current = home;
-      el.scrollLeft = home * dayPx;
+      rested.current = firstRef.current = restDay();
+      el.scrollLeft = firstRef.current * dayPx;
     } else {
       // the month sheet opens with yesterday at the top when the month shown holds today, so today is in view
       const at = diffDays(start, todayStr);
@@ -213,7 +234,10 @@ export default function RoomGrid({
       const at = diffDays(start, todayStr);
       if (!el || at < 0 || at >= n) return false;
       const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-      if (rows) el.scrollTo({ left: Math.max(0, at - (phone ? 1 : 0)) * dayPx, behavior });
+      if (rows) {
+        rested.current = phone ? Math.max(0, at - 1) : at < home ? at : clearOfPanel(home);
+        el.scrollTo({ left: rested.current * dayPx, behavior });
+      }
       else el.scrollTo({ top: Math.max(0, at - 1) * cellH * zoom, behavior });
       return true;
     };
@@ -232,10 +256,13 @@ export default function RoomGrid({
   // When the day width changes (the navigator bar, the window size, the first measurement), keep the same day at the left edge.
   useLayoutEffect(() => {
     if (!rows || !scrollRef.current) return;
+    // Still resting where going home put it: work the resting day out again for the new day width.
+    if (anchor.current == null && peek && Math.abs(firstRef.current - rested.current) < 0.5) rested.current = firstRef.current = restDay();
     const day = anchor.current !== null ? anchor.current : firstRef.current;
     anchor.current = null;
     firstRef.current = day;
     scrollRef.current.scrollLeft = day * dayPx;
+    if (topBar.current) topBar.current.scrollLeft = scrollRef.current.scrollLeft; // else its late scroll event puts the old place back
   }, [dayPx]); // eslint-disable-line react-hooks/exhaustive-deps
   // More past days were loaded in front: keep looking at the same day.
   useLayoutEffect(() => {

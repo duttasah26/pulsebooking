@@ -110,6 +110,8 @@ export default function CalendarPage() {
   const timelineDays = Math.min(366, span * windows);
   // "Month" in the timeline is the calendar month (1st to last day), not 30 days from today; next and previous then step by whole months.
   const monthAligned = view === 'timeline' && date === monthStart(date) && span === daysInMonth(date);
+  // A link that names a date opens on that date; otherwise "This month" opens with today in view (see RoomGrid).
+  const [linked] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('date'));
   const goMonth = (dir) => {
     const d = addMonths(date, dir);
     set({ date: d, span: daysInMonth(d) });
@@ -746,6 +748,7 @@ export default function CalendarPage() {
                   expectRef={expectSaved}
                   phone={phone}
                   back={back}
+                  peek={!linked && monthAligned && date === monthStart(today())}
                   onNeedMore={view === 'timeline' && timelineDays < 366 ? () => setWindows((w) => w + 1) : undefined}
                   bookings={bookingList}
                   onCreate={(range, opts) => { if (phone) return; if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone never creates on the grid: bookings and holds only through the form
