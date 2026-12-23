@@ -586,21 +586,24 @@ export default function CalendarPage() {
   // What is picked, with View / Delete / Done. It sits in the line under the grid (where the hint is), so it never pushes
   // the calendar down when it appears.
   // Nothing picked yet: the Select banner below already says what to do (and has Done), so the strip waits for the first pick.
+  // An upright phone has no room for it all in one line: the count, View and Unselect sit on the first, and the pair that acts
+  // on what is picked goes side by side on a second. A message stands above the strip, never over it.
+  const pairRow = 'contents max-sm:order-last max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:gap-2';
   const selectionStrip = selecting && pickedBookings.length > 0 ? (
-    <div role="status" data-below-grid className="no-scrollbar flex h-14 items-center gap-2 overflow-x-auto rounded-lg bg-bar px-2 text-[0.9375rem] text-on-ink">
+    <div role="status" data-below-grid data-toast-avoid className="no-scrollbar flex h-14 items-center gap-2 overflow-x-auto rounded-lg bg-bar px-2 text-[0.9375rem] text-on-ink max-sm:h-auto max-sm:flex-wrap max-sm:py-2">
       <span className="min-w-0 flex-1 shrink-0 whitespace-nowrap px-2 font-semibold">
         {pending ? 'Change not saved yet' : pickedBookings.length > 0 ? `${pickedBookings.length} selected` : 'Tap a booking to pick it'}
       </span>
       {/* A stretched or moved booking waits here, always in view, for a plain choice: keep it or drop it. */}
       {pending ? (
-        <>
+        <div className={pairRow}>
           <button type="button" className="btn btn-inverse shrink-0 max-sm:px-2" onClick={() => setPending(null)} title="Put the booking back as it was (or press Esc)">
             Cancel Change
           </button>
           <button type="button" className="btn btn-primary shrink-0 max-sm:px-2" onClick={savePending}>
             Save Change
           </button>
-        </>
+        </div>
       ) : (
         <>
         {!wide && pickedBookings.length > 0 && (
@@ -608,22 +611,24 @@ export default function CalendarPage() {
             View{pickedBookings.length > 1 ? <span className="max-sm:hidden"> {pickedBookings.length}</span> : null}
           </button>
         )}
+        <div className={pairRow}>
         {/* With the panel open beside the calendar, Put on Hold and Delete live at the foot of the panel; repeating them
             here gave two of each. The bar then just counts and lets go. */}
         {!(wide && formOpen) && holdable.length > 0 && (
-          <button type="button" className="btn btn-hold shrink-0 max-sm:px-2" onClick={() => holdPicked()} title="Put the confirmed bookings picked back on hold">
+          <button type="button" className="btn btn-hold shrink-0 max-sm:px-2 max-sm:gap-1" onClick={() => holdPicked()} title="Put the confirmed bookings picked back on hold">
             <Clock size={16} /> <span>Put on Hold<span className="max-sm:hidden"> {holdable.length}</span></span>
           </button>
         )}
         {wide && formOpen ? null : pickedHasBookings ? (
-          <HoldButton className="btn btn-danger shrink-0 max-sm:px-2" onConfirm={deletePicked}>
+          <HoldButton className="btn btn-danger shrink-0 max-sm:px-2 max-sm:gap-1" onConfirm={deletePicked}>
             <Trash size={16} /> <span>Hold to Delete<span className="max-sm:hidden"> {pickedBookings.length}</span></span>
           </HoldButton>
         ) : (
-          <button type="button" className="btn btn-danger shrink-0 max-sm:px-2" disabled={pickedBookings.length === 0} onClick={deletePicked}>
+          <button type="button" className="btn btn-danger shrink-0 max-sm:px-2 max-sm:gap-1" disabled={pickedBookings.length === 0} onClick={deletePicked}>
             <Trash size={16} /> <span>Delete{pickedBookings.length > 0 ? <span className="max-sm:hidden"> {pickedBookings.length}</span> : null}</span>
           </button>
         )}
+        </div>
         <button
           type="button"
           className="btn btn-inverse btn-quiet shrink-0 max-sm:px-2"
