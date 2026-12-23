@@ -925,6 +925,9 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
 .roll-in-down { animation: roll-in-down var(--dur-base) var(--ease-out); }
 .roll-out-up { animation: roll-out-up var(--dur-base) var(--ease-out) forwards; }
 .roll-out-down { animation: roll-out-down var(--dur-base) var(--ease-out) forwards; }
+/* Settings: "Saved" beside the thing that changed comes in, stays long enough to read, and goes. */
+@keyframes saved-note { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.saved-note { animation: saved-note 2s var(--ease-out) forwards; }
 /* components/DrawCheck.js */
 @keyframes draw-check { from { stroke-dashoffset: 1; } }
 .draw-check path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw-check 280ms var(--ease-in-out) backwards; }
