@@ -275,12 +275,11 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
   const roomButtons = (none) => !deleted && (
     <Expand open={!editing}>
       <div className={`flex gap-2 ${none ? '' : 'pt-2'}`}>
-        <button type="button" className="btn btn-quiet flex-1 px-2" onClick={(e) => start(rooms.map((r) => r.id), true, e.currentTarget)} disabled={rooms.some((r) => r.id < 0)}>
-          {none && <NotePencil size={20} aria-hidden="true" />}
-          {none ? <span>Add<span className="max-[419px]:hidden"> Note</span> to All<span className="max-[359px]:hidden"> Rooms</span></span> : 'Add to All Rooms'}
+        <button type="button" className="btn btn-quiet flex-1 basis-0 whitespace-normal px-2 leading-5" onClick={(e) => start(rooms.map((r) => r.id), true, e.currentTarget)} disabled={rooms.some((r) => r.id < 0)}>
+          {none ? 'Add Note to All Rooms' : 'Add to All Rooms'}
         </button>
         {(shape.mode === 'none' || byRoom) && (
-          <button type="button" className="btn btn-quiet flex-1 px-2" aria-expanded={byRoom} onClick={() => setByRoom((v) => !v)}>{byRoom ? 'Hide Rooms' : 'Note by Room'}</button>
+          <button type="button" className="btn btn-quiet flex-1 basis-0 whitespace-normal px-2 leading-5" aria-expanded={byRoom} onClick={() => setByRoom((v) => !v)}>{byRoom ? 'Hide Rooms' : 'Note by Room'}</button>
         )}
       </div>
     </Expand>
@@ -334,14 +333,16 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
               const on = same(ids);
               return (
                 <li key={ids.join('-')} className="py-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span className="sr-only">{nameOf(ids)}</span>
-                      {tags(ids)}
-                    </span>
+                  {/* While writing, the title takes the room numbers' place, so the words under it stay where they were. */}
+                  <div className="flex min-h-7 items-center justify-between gap-2">
+                    {on ? <p className="min-w-0 text-base font-semibold">Note for {nameOf(ids)}</p> : (
+                      <span className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="sr-only">{nameOf(ids)}</span>
+                        {tags(ids)}
+                      </span>
+                    )}
                     {text || on ? pencil(ids) : !deleted && addOne(ids[0], true)}
                   </div>
-                  {on && <p className="mt-1 text-base font-semibold">Note for {nameOf(ids)}</p>}
                   {(text || on) && <div className="mt-1">{words(on, text, `Note for ${nameOf(ids)}`)}</div>}
                   <Expand open={on}>{on && buttons}</Expand>
                 </li>
