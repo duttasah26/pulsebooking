@@ -214,6 +214,8 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
       setActive(-1);
     }
   };
+  // A long name is cut in its middle: the end of it, and the words around it, always show.
+  const cut = typed.length > 10 ? typed.length - 4 : typed.length;
 
   return (
     <div ref={box}>
@@ -280,11 +282,17 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
         </ul>
       )}
       {typed && rows.length > matches.length && <p className="mt-2 px-1 text-[0.9375rem] text-muted">Showing {matches.length} of {rows.length}. Type more to narrow it down.</p>}
-      {typed && (
-        <button type="button" data-guest-add className="btn btn-block btn-soft mt-2" onClick={addNew}>
-          <Plus className="ico-turn" size={18} weight="bold" aria-hidden="true" /> Add &ldquo;{typed}&rdquo; as a New Guest
-        </button>
-      )}
+      <button type="button" data-guest-add className="btn btn-block btn-primary mt-2 px-3" aria-label={typed ? `Add “${typed}” as New Guest` : undefined} onClick={addNew}>
+        <Plus size={20} weight="bold" aria-hidden="true" />
+        {typed ? (
+          <span className="flex min-w-0">
+            <span className="shrink-0">Add “</span>
+            <span className="truncate whitespace-pre">{typed.slice(0, cut)}</span>
+            <span className="shrink-0 whitespace-pre">{typed.slice(cut)}</span>
+            <span className="shrink-0">” as New Guest</span>
+          </span>
+        ) : 'Add New Guest'}
+      </button>
     </div>
   );
 }
