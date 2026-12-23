@@ -89,8 +89,9 @@ export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = 
   // The end as drawn. While it is being chosen only the day under a mouse shows as the end (touch has no preview).
   const previewEnd = over && checkIn && !outside(over) && (inclusive ? over >= checkIn : over > checkIn && clearThrough(over)) ? over : null;
   const shownEnd = single ? null : awaitingEnd ? previewEnd : lastDay;
-  // The band joining the two ends: a pale tint of the check-in colour; of the ink for a span of days, which has no check-in.
-  const band = `color-mix(in srgb, ${inclusive ? 'var(--ink) 16%' : `${inColor.chosen.backgroundColor} calc(22% + var(--tone-light, 100%) * 0.33)`}, var(--surface))`;
+  // The band joining the two ends: in light a pale wash of the check-in colour's resting pastel, so the bright ends stand out by their fill alone;
+  // in dark a quiet tint of it. Of the ink for a span of days, which has no check-in.
+  const band = inclusive ? 'color-mix(in srgb, var(--ink) 16%, var(--surface))' : `color-mix(in srgb, color-mix(in srgb, ${inColor.soft} 55%, var(--surface)) var(--tone-light, 100%), color-mix(in srgb, ${inColor.chosen.backgroundColor} 22%, var(--surface)))`;
 
   // A tap does what it says on the screen. After the Check-in box: the new check-in (the check-out stays if it still fits).
   // With a check-in already chosen: a later day is the check-out, and tapping another later day moves the check-out
@@ -196,9 +197,7 @@ export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = 
           const isToday = d === todayStr;
           const end = isStart || isEnd;
           // The two ends are full strength: the check-in and check-out colours; ink for a span of days or a single day.
-          const stayEnd = end && !inclusive && !single ? (isStart ? inColor : outColor).chosen : undefined;
-          // A bright end is too pale against the pale band on its own in light, so there it also has a dark edge (its own word colour).
-          const endStyle = stayEnd && { ...stayEnd, boxShadow: `inset 0 0 0 2px color-mix(in srgb, ${stayEnd.color} var(--tone-light, 100%), transparent)` };
+          const endStyle = end && !inclusive && !single ? (isStart ? inColor : outColor).chosen : undefined;
           // Today is only a green outline here, so it never competes with the stay (the calendar keeps its solid stamp).
           let tone = 'text-ink hover:bg-surface-2';
           if (end) tone = `font-bold ${endStyle ? '' : 'bg-ink text-canvas'} ${isToday ? 'outline outline-1 outline-offset-2 outline-accent-text' : ''}`;
