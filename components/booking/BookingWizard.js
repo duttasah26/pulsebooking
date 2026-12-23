@@ -12,7 +12,7 @@ import DrawCheck from '../DrawCheck';
 import TextMorph from '../TextMorph';
 import RollNumber from '../RollNumber';
 import { useSettings } from '../SettingsProvider';
-import RoomPicker from './RoomPicker';
+import RoomPicker, { chosenStyle } from './RoomPicker';
 import StatusPicker from './StatusPicker';
 import ColorPicker from './ColorPicker';
 import { Card, Moment, MomentPair, Stepper } from './formParts';
@@ -430,10 +430,11 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
                       aria-pressed={!forAll && id === activeId}
                       onClick={() => setChosenRoom(id)}
                       aria-label={`Room ${numberOf(id)}`}
-                      className={`btn px-3 font-mono font-semibold transition-[box-shadow,transform,background-color] duration-300 ease-out enabled:hover:scale-[1.04] motion-reduce:enabled:hover:scale-100 ${!forAll && id === activeId ? 'ring-2 ring-ink ring-offset-2' : ''}`}
-                      style={{ backgroundColor: shade.fill, borderColor: shade.edge }}
+                      className="btn relative px-4 font-mono font-semibold"
+                      style={!forAll && id === activeId ? chosenStyle(shade) : { backgroundColor: shade.fill, borderColor: shade.edge }}
                     >
                       {numberOf(id)}
+                      {!forAll && id === activeId && <DrawCheck size={12} className="absolute right-0.5 top-0.5" />}
                     </button>
                   );
                 })}
