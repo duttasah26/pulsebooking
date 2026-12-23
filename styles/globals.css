@@ -711,14 +711,6 @@ body {
 .chip-in { animation: chip-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 14) * 28ms + 80ms); }
 .tray-in { animation: tray-in var(--dur-base) var(--ease-out); }
 .cell-in { animation: fade-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 14ms); }
-/* A booking bar gives a very small sideways spring when it is clicked (width only, never height). */
-@keyframes boing {
-  0% { transform: none; }
-  35% { transform: scaleX(0.992); }
-  70% { transform: scaleX(1.004); }
-  100% { transform: none; }
-}
-.animate-boing { animation: boing 360ms cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 /* A small ring turns beside "Signing in" while the sign-in is on its way. Reduced motion: it holds still and breathes instead. */
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes spinner-breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
@@ -727,7 +719,6 @@ body {
   .spinner { animation: spinner-breathe 1400ms ease-in-out infinite; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-boing { animation: none; }
   .row-in { animation-name: fade-in; animation-delay: 0ms; }
   .chip-in, .tray-in, .cell-in { animation: none; }
 }
