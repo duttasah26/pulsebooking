@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { partyOf } from '../../lib/party';
-import Count from '../Count';
+import Count, { deepTone } from '../Count';
 import { Buildings, CalendarBlank, CaretDown, CaretRight, Check, Phone, PushPin, X } from '@phosphor-icons/react';
 import { usePinned } from '../../lib/pinned';
 import StatusBadge from '../StatusBadge';
@@ -40,6 +40,9 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
   const { ids: pinnedIds } = usePinned();
   const pinned = pinnedIds.includes(b.id) || Boolean(members?.some((m) => pinnedIds.includes(m.id))); // a pin beside the name, so a pinned booking is known without opening it
   const roomy = density !== 'compact';
+  const colour = colorFor(b, settings);
+  const deep = { color: deepTone(colour.border) }; // the row's icons are a deeper step of the booking's own colour
+  // With a mouse on the row the room tag lifts a pixel (the chevron nudges too: .ico-right).
   const chevron = !isDeleted && !members && b.status !== 'on_hold'; // its arrow sits in the same 3.5rem slot as the rooms caret, so they line up
   return (
     // content-visibility keeps long lists cheap: rows far off screen are not painted
@@ -50,11 +53,11 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
         data-row
         disabled={isDeleted}
         onClick={() => onOpen(b, members)}
-        className={`flex min-w-0 flex-1 items-center gap-3 pl-4 text-left ${chevron ? 'pr-0' : 'pr-4'} ${minimal ? 'min-h-14 py-3' : `md:pl-6 ${chevron ? '' : 'md:pr-6'} ${roomy ? 'min-h-[4.5rem] py-3' : 'min-h-11 py-1'}`} ${finished ? 'text-ink/75' : ''}`}
+        className={`${isDeleted ? '' : 'group'} flex min-w-0 flex-1 items-center gap-3 pl-4 text-left ${chevron ? 'pr-0' : 'pr-4'} ${minimal ? 'min-h-14 py-3' : `md:pl-6 ${chevron ? '' : 'md:pr-6'} ${roomy ? 'min-h-[4.5rem] py-3' : 'min-h-11 py-1'}`} ${finished ? 'text-ink/75' : ''}`}
       >
-        <span aria-hidden="true" className={`shrink-0 rounded-md ${minimal ? 'size-3.5' : 'size-4'}`} style={{ backgroundColor: colorFor(b, settings).bg, boxShadow: `inset 0 0 0 1.5px ${colorFor(b, settings).border}` }} />
+        <span aria-hidden="true" className={`shrink-0 rounded-[4px] ${minimal ? 'size-3.5' : 'size-4'}`} style={{ backgroundColor: colour.bg, boxShadow: `inset 0 0 0 1.5px ${colour.border}` }} />
         <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3">
+          <span className={`flex min-w-0 items-center gap-x-2 gap-y-1 sm:gap-x-3 ${b.status === 'confirmed' && !isDeleted ? '' : 'flex-wrap'}`}>
             <span className={`min-w-0 [overflow-wrap:break-word] sm:truncate ${minimal ? 'text-[0.9375rem]' : 'text-[1.0625rem]'} font-semibold ${isDeleted ? 'line-through' : ''}`}>{b.name}</span>
             {pinned && !isDeleted && <PushPin size={14} weight="fill" aria-label="Pinned" className="shrink-0 text-muted" />}
             {show('status') && (
@@ -67,7 +70,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
           </span>
           <span className={`mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 ${minimal ? 'text-[0.8125rem]' : 'text-[0.9375rem]'} text-muted`}>
             {show('room') && (
-              <span className="flex flex-wrap items-center gap-1" title={`Rooms ${rooms.join(', ')}`}>
+              <span className="flex flex-wrap items-center gap-1 transition-transform duration-150 group-hover:-translate-y-px motion-reduce:transform-none" title={`Rooms ${rooms.join(', ')}`}>
                 {rooms.length > 1 ? (
                   <>
                     <span className="font-semibold text-ink">{rooms.length} rooms</span>
@@ -82,7 +85,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
             )}
             {show('dates') && (
               <span className="flex items-center gap-1">
-                <CalendarBlank size={minimal ? 14 : 16} weight="fill" aria-hidden="true" className="shrink-0" />
+                <CalendarBlank size={minimal ? 16 : 18} weight="fill" aria-hidden="true" className="shrink-0" style={deep} />
                 <span>
                   <span className={minimal ? '' : 'font-semibold text-ink'}><Day d={b.check_in} /></span> to <span className={minimal ? '' : 'font-semibold text-ink'}><Day d={b.check_out} /></span>
                 </span>
@@ -90,21 +93,21 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
             )}
             <span className="flex items-center gap-4">
             {show('dates') && (
-              <Count kind="nights" n={roomNights} size={minimal ? 14 : 16} title={members ? `${roomNights} room-nights: ${members.length} rooms, ${b.nights} ${b.nights === 1 ? 'night' : 'nights'} each` : undefined} />
+              <Count words kind="nights" n={roomNights} size={minimal ? 16 : 18} iconStyle={deep} title={members ? `${roomNights} room-nights: ${members.length} rooms, ${b.nights} ${b.nights === 1 ? 'night' : 'nights'} each` : undefined} />
             )}
             {b.adults != null && (
-              <Count kind="guests" n={party.adults + party.children} size={minimal ? 14 : 16} title={`${party.adults} adult${party.adults === 1 ? '' : 's'}${party.children ? `, ${party.children} child${party.children === 1 ? '' : 'ren'}` : ''}`} />
+              <Count words kind="guests" n={party.adults + party.children} size={minimal ? 16 : 18} iconStyle={deep} title={`${party.adults} adult${party.adults === 1 ? '' : 's'}${party.children ? `, ${party.children} child${party.children === 1 ? '' : 'ren'}` : ''}`} />
             )}
             </span>
             {show('organization') && b.organization && (
               <span className="flex min-w-0 items-center gap-1 max-sm:hidden">
-                <Buildings size={16} weight="fill" aria-hidden="true" className="shrink-0" />
+                <Buildings size={18} weight="fill" aria-hidden="true" className="shrink-0" style={deep} />
                 <span className="min-w-0 [overflow-wrap:break-word] sm:truncate">{b.organization}</span>
               </span>
             )}
             {show('contact') && (
               <span className="flex min-w-0 items-center gap-1 max-sm:hidden">
-                {contact && <Phone size={16} weight="fill" aria-hidden="true" className="shrink-0" />}
+                {contact && <Phone size={18} weight="fill" aria-hidden="true" className="shrink-0" style={deep} />}
                 <span className="min-w-0 [overflow-wrap:break-word] sm:truncate">{b.guest_id ? contact || 'No phone or email' : 'No guest yet'}</span>
               </span>
             )}
@@ -114,7 +117,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
       </button>
       {!isDeleted && b.status === 'on_hold' && onConfirm && (
         <div className="flex shrink-0 items-center gap-3 pr-3 sm:gap-2">
-          <button type="button" className="btn btn-sm" onClick={() => onConfirm(b)} aria-label={`Confirm hold, ${b.name}`}>
+          <button type="button" className="btn btn-sm btn-soft" onClick={() => onConfirm(b)} aria-label={`Confirm hold, ${b.name}`}>
             <Check size={16} weight="bold" aria-hidden="true" /> <span className="hidden sm:inline">Confirm</span>
           </button>
           <button type="button" className="btn btn-sm btn-quiet" onClick={() => onCancelHold(b)} aria-label={`Cancel hold, ${b.name}`}>
@@ -141,7 +144,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
             const shade = roomShade({ number: m.room_number }, settings);
             return (
               <li key={m.id} className="chip-in" style={{ '--i': mi }}>
-                <button type="button" className="rounded-md px-3 py-1 font-mono text-base font-semibold transition-[filter] duration-150 hover:brightness-95" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }} onClick={() => onOpen(m, members)}>
+                <button type="button" className="rounded-sm px-3 py-1 font-mono text-base font-semibold transition-[filter] duration-150 hover:brightness-95" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }} onClick={() => onOpen(m, members)}>
                   <span className="sr-only">Room </span>{m.room_number}
                 </button>
               </li>
