@@ -44,6 +44,7 @@
   --field-line: #948b80;
   --danger: #a3301e;        /* brick, 7.0:1 on white */
   --danger-soft: #f8e7e3;
+  --danger-solid: #a3301e;  /* the last step of a confirm: white on it 7.0:1 */
   --hold: #f6ebc8;          /* straw: on hold, and nothing else */
   --hold-edge: #a87708;     /* 3.96:1, a visible dashed edge */
   --hold-ink: #7a4e05;      /* 6.0:1 on the hold fill */
@@ -129,6 +130,7 @@
   --field-line: #7a7167;   /* 3.9:1 on --surface */
   --danger: #ff9a86;       /* 7.6:1 on --surface */
   --danger-soft: rgb(255 130 110 / 0.15);
+  --danger-solid: #b3402c; /* white on it 5.6:1, and it still stands off the dark surfaces */
   --hold: rgb(240 190 70 / 0.16);
   --hold-edge: #d9b04a;
   --hold-ink: #f5d98a;
@@ -187,6 +189,7 @@
     --accent-text: #134f3a;
     --ok-text: #0a5a60;
     --danger: #8a2616;
+    --danger-solid: #8a2616;
   }
   :root[data-theme="dark"] {
     --ink: #fffaf3;
@@ -197,6 +200,7 @@
     --accent-text: #86e0b9;
     --ok-text: #8fe0ea;
     --danger: #ffb3a3;
+    --danger-solid: #9a3323;
   }
 }
 
@@ -483,7 +487,9 @@ body {
   }
 
   /*
-    Buttons. Filled, never outlined, one corner. Pick one size and one style; never restyle a button inline.
+    Buttons. Never outlined, one corner. Pick one size and one rank; never restyle a button inline. The rank says what the button is for,
+    never taste: in any view at most one rank 1 and at most two rank 2, and two buttons side by side share a rank only when they are a pair
+    of the same kind (previous and next, minus and plus, a set of choices).
 
     Sizes (touch / pointer). Every button in a row shares one size; style, not size, says which matters more.
       btn-sm       40 / 32px  chips, quick filters, small actions inside a row or a message
@@ -492,14 +498,17 @@ body {
       btn-block    btn-lg at full width
       btn-icon     makes any of the above square (always with an aria-label)
 
-    Styles
-      btn          ordinary action: a light ink tint that deepens on hover and when pressed
-      btn-primary  the one action that matters here: green, white, semibold. At most one per view, never destructive
-      btn-quiet    leaving or going back (Cancel, Back, Clear): no fill until you point at it
-      btn-danger   delete or cancel a stay: brick words on a brick tint. Never the primary
+    Ranks
+      1 btn-primary       the one thing this screen is for (New Booking, Next, Save, Confirm Booking): solid green, white, semibold
+      2 btn-soft          the next most useful (Edit, New Guest, Confirm on a hold's row, Call): green tint, green words, semibold
+      3 btn               a tool that changes what you see (arrows, View, Filter, steppers): warm grey tint, ink
+      4 btn-quiet         leaving and extras (Cancel, Back, Close, Hide, pin, header icons): no fill; lone icons add text-muted
+      5 btn-danger        leaving for good (Delete, Cancel this hold): no fill at rest, brick words, a brick tint when pointed at or pressed
+        btn-danger-solid  only the last step of a confirm: solid brick, white words
+    Not ranks
       btn-hold     put on hold, keep on hold: straw with a dashed edge, the hold's own look
-      btn-on       a button that is switched on (a chosen filter, tab or tool): solid ink, white words
-      btn-inverse  any button sitting on an ink bar (the mode banner, the selection bar, the toast)
+      btn-on       selected (a chosen filter, tab or tool; chip-on looks the same): solid ink. A green tint never means "chosen"
+      btn-inverse  any button sitting on an ink bar (the mode banner, the selection bar, the toast); a btn-danger there turns solid
 
     The transparent 1px edge stays so a chip can colour it (floors, colours, statuses).
   */
@@ -532,18 +541,34 @@ body {
   .btn-primary:active { background-color: var(--accent-press); }
   .btn-primary:disabled { background-color: var(--accent); }
 
+  .btn-soft {
+    @apply font-semibold text-accent-text;
+    background-color: var(--accent-soft);
+  }
+  @media (hover: hover) { .btn-soft:hover { background-color: color-mix(in srgb, var(--accent) 8%, var(--accent-soft)); } }
+  .btn-soft:active { background-color: color-mix(in srgb, var(--accent) 18%, var(--accent-soft)); }
+  .btn-soft:disabled { background-color: var(--accent-soft); }
+
   .btn-quiet { @apply text-ink; background-color: transparent; }
   @media (hover: hover) { .btn-quiet:hover { background-color: var(--tint-hover); } }
   .btn-quiet:active { background-color: var(--tint-press); }
   .btn-quiet:disabled { background-color: transparent; }
 
   .btn-danger {
-    @apply text-danger;
-    background-color: var(--danger-btn);
+    @apply font-semibold text-danger;
+    background-color: transparent;
   }
-  @media (hover: hover) { .btn-danger:hover { background-color: var(--danger-hover); } }
-  .btn-danger:active { background-color: var(--danger-press); }
-  .btn-danger:disabled { background-color: var(--danger-btn); }
+  @media (hover: hover) { .btn-danger:hover { background-color: var(--danger-btn); } }
+  .btn-danger:active { background-color: var(--danger-hover); }
+  .btn-danger:disabled { background-color: transparent; }
+  /* Solid: the last step of a confirm, and any btn-danger on an ink bar, where brick words would not read. */
+  .btn-danger-solid, .bg-bar .btn-danger {
+    @apply font-semibold text-accent-ink;
+    background-color: var(--danger-solid);
+  }
+  @media (hover: hover) { .btn-danger-solid:hover, .bg-bar .btn-danger:hover { background-color: color-mix(in srgb, black 10%, var(--danger-solid)); } }
+  .btn-danger-solid:active, .bg-bar .btn-danger:active { background-color: color-mix(in srgb, black 20%, var(--danger-solid)); }
+  .btn-danger-solid:disabled, .bg-bar .btn-danger:disabled { background-color: var(--danger-solid); }
 
   .btn-hold {
     @apply border-dashed border-hold-edge text-hold-ink;
@@ -571,12 +596,13 @@ body {
   .form-area .label { @apply lg:mb-2; }
   /* Cards inside a side panel or sheet: 16px, so the fields keep their width (the panel itself has 16px at each side). */
   .form-area .card { @apply p-4; }
-  /* A choice that is on (booked via, meals): green edge, green tint, green words. */
+  /* A choice that is on (booked via, meals): ink, like any selected button. */
   .chip-on {
-    @apply border-accent font-semibold text-accent-strong;
-    background-color: var(--accent-soft);
+    @apply font-semibold text-on-ink;
+    background-color: var(--bar);
   }
-  @media (hover: hover) { .chip-on:hover { background-color: var(--accent-soft); } }
+  .chip-on:active { background-color: var(--bar); }
+  @media (hover: hover) { .chip-on:hover { background-color: var(--bar); } }
 
   /* Segmented control: a tinted track, the chosen segment a raised white tab. Views, navigation, floors. */
   .seg {

@@ -95,11 +95,11 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
           <div className="flex shrink-0 items-center gap-1">
             {actions}
             {dockable && (
-              <button type="button" className="btn btn-icon" data-sheet-dock-btn onClick={() => dock(true)} aria-label="Hide booking form" title="Hide booking form">
+              <button type="button" className="btn btn-quiet btn-icon text-muted" data-sheet-dock-btn onClick={() => dock(true)} aria-label="Hide booking form" title="Hide booking form">
                 <CaretDown size={20} weight="bold" />
               </button>
             )}
-            <button type="button" className="btn btn-icon" onClick={onClose} aria-label="Close">
+            <button type="button" className="btn btn-quiet btn-icon text-muted" onClick={onClose} aria-label="Close">
               <X size={20} weight="bold" />
             </button>
           </div>

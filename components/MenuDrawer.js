@@ -101,7 +101,7 @@ export default function MenuDrawer({ onClose: closeNow }) {
       >
         <div className="flex min-h-bar items-center justify-between gap-3 border-b border-line px-4">
           <h2 className="t-title">Menu</h2>
-          <button type="button" className="btn btn-icon" onClick={onClose} aria-label="Close the menu">
+          <button type="button" className="btn btn-quiet btn-icon text-muted" onClick={onClose} aria-label="Close the menu">
             <X size={20} weight="bold" />
           </button>
         </div>
