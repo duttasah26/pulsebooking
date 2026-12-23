@@ -54,7 +54,7 @@ export default function Login() {
     const at = still ? SWITCH_AT_STILL : SWITCH_AT;
     timers.current = [
       setTimeout(() => {
-        setWaiting(true);
+        setWaiting(to === '/' || to.startsWith('/?')); // the outline is the calendar's; other pages draw their own
         paintThemeColor('/');
         router.push(to); // if the app is ready it replaces this page before the outline shows
       }, at),
