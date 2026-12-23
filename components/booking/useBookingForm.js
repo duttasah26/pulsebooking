@@ -5,6 +5,7 @@ import { useSettings } from '../SettingsProvider';
 import { shareOut } from '../../lib/party';
 import { addDays, diffDays } from '../../lib/dates';
 import { success } from '../../lib/haptics';
+import { WORD_AFTER, WORD_MIN } from '../SaveButton';
 
 const NEVER_BUSY = () => false;
 
@@ -260,6 +261,7 @@ export function useBookingForm({
     }
 
     setBusy(true);
+    const started = Date.now();
     let savedIds = [];
     try {
       const common = commonFields(finalStatus);
@@ -351,7 +353,9 @@ export function useBookingForm({
       if (!edit) clearBookingDraft();
       setSaved(true);
       if (!edit) success(); // an edit's save bar gives its own
-      await new Promise((resolve) => { setTimeout(resolve, 400); });
+      // Saved is seen for 400ms. Where the button had already said Saving, that word gets its full time first.
+      const took = Date.now() - started;
+      await new Promise((resolve) => { setTimeout(resolve, 400 + (took > WORD_AFTER ? Math.max(0, WORD_AFTER + WORD_MIN - took) : 0)); });
       onDone();
       // Once the sheet has left, the calendar may stamp the new booking into place.
       if (savedIds.length) setTimeout(() => window.dispatchEvent(new CustomEvent('pulse:booking-saved', { detail: { ids: savedIds } })), 200);

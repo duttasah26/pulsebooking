@@ -1,6 +1,5 @@
 import { Clock } from '@phosphor-icons/react';
-import DrawCheck from '../DrawCheck';
-import TextMorph from '../TextMorph';
+import SaveButton from '../SaveButton';
 import SaveToast from '../SaveToast';
 
 // What went wrong, right above the button that was pressed.
@@ -23,7 +22,7 @@ export default function FormFooter({ f, onCancel }) {
         {isHoldEdit ? (
           <SaveToast state={state} text="On hold" successText="Confirmed" resetText="Keep on hold" resetClass="btn-hold" onReset={() => f.submit(true)} saveText="Confirm" onSave={() => f.submit(false, 'confirmed')} />
         ) : (
-          <SaveToast state={state} text="Editing" resetText="Cancel" onReset={onCancel} saveText="Save" saveType="submit" saveClass={!f.changed ? 'text-muted disabled:opacity-100' : f.isHold ? 'btn-hold-solid' : 'btn-primary'} saveDisabled={!f.changed} />
+          <SaveToast state={state} text="Editing" resetText="Cancel" onReset={onCancel} saveText="Save" saveType="submit" saveClass={f.isHold ? 'btn-hold-solid' : 'btn-primary'} saveDisabled={!f.changed} />
         )}
       </div>
     );
@@ -43,15 +42,14 @@ export default function FormFooter({ f, onCancel }) {
             <Clock size={18} aria-hidden="true" /> Keep On Hold
           </button>
         )}
-        <button
+        <SaveButton
           type={isHoldEdit ? 'button' : 'submit'}
           onClick={isHoldEdit ? () => f.submit(false, 'confirmed') : undefined}
-          className={`btn btn-lg ${f.isHold && !isHoldEdit ? 'btn-hold-solid' : 'btn-primary'} min-h-13 flex-1 disabled:opacity-100`}
-          disabled={saving}
-        >
-          {f.saved && <DrawCheck />}
-          <TextMorph>{f.saved ? 'Saved' : saving ? 'Saving' : !isHoldEdit && roomIds.length > 1 ? `Confirm ${roomIds.length} Rooms` : 'Confirm Booking'}</TextMorph>
-        </button>
+          colour={f.isHold && !isHoldEdit ? 'btn-hold-solid' : 'btn-primary'}
+          className="btn-lg min-h-13 flex-1"
+          state={f.saved ? 'saved' : saving ? 'saving' : 'idle'}
+          words={{ idle: !isHoldEdit && roomIds.length > 1 ? `Confirm ${roomIds.length} Rooms` : 'Confirm Booking', saving: 'Saving', saved: 'Saved' }}
+        />
       </div>
     </div>
   );
