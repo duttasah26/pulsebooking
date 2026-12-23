@@ -32,31 +32,39 @@
 /* This page fills the window exactly and scrolls inside itself, so no room is held for a page scrollbar. */
 :root:has(.login) { scrollbar-gutter: auto; }
 
-/* Upright: the building over the form. The green row is about 48% of the height and gives way first when the screen is short
-   (or the keyboard is up), so Sign In stays in view; if even that is not enough the page scrolls. */
+/* Upright: the form's panel is only as tall as what is in it and stands on the bottom edge; the green has all the rest, up to the
+   very top behind the status bar. --vvh is the height left above a keyboard (pages/login.js). */
 .login {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   display: grid;
-  grid-template-rows: minmax(8rem, 48dvh) minmax(max-content, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
-  height: 100dvh;
-  overflow-y: auto;
+  height: var(--vvh, 100dvh);
+  overflow: hidden auto;
   overscroll-behavior: none;
   background: var(--hotel-sky);
 }
+/* Short of room (a small phone, the keyboard up, an error showing), the building gives up its place first, then the logo. */
 .login-front {
+  container: front / size;
   display: flex;
   min-height: 0;
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  padding: max(1rem, env(safe-area-inset-top)) 1rem 0;
+  padding: calc(var(--safe-top) + 1rem) var(--safe-right) 0 var(--safe-left);
 }
 /* The panel's rounded top sits on the green (the page behind it), so the drawing's base meets its edge. */
 .login-panel {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 1.5rem 1rem max(1rem, env(safe-area-inset-bottom));
+  padding: 1.5rem max(1rem, var(--safe-right)) max(1rem, var(--safe-bottom)) max(1rem, var(--safe-left));
   background: var(--surface);
   border-radius: 20px 20px 0 0;
 }
@@ -71,7 +79,9 @@
 .login-logo img:first-child { clip-path: inset(0 0 14% 0); }
 .login-logo img + img { position: absolute; inset: 0; clip-path: inset(86% 0 0 0); filter: brightness(0) invert(1); opacity: 0.75; }
 
-.hf { display: block; flex: 1 1 0; min-height: 0; width: 100%; max-width: 22rem; }
+.hf { display: block; flex: 1 1 0; min-height: 0; width: 100%; max-width: 30rem; }
+@container front (max-height: 8rem) { .hf { display: none; } }
+@container front (max-height: 4.5rem) { .login-logo { display: none; } }
 .hf-wall { fill: var(--hotel-wall); }
 .hf-bay { fill: var(--hotel-bay); }
 .hf-trim { fill: var(--hotel-trim); }
@@ -99,30 +109,22 @@
 .btn.btn-gold:active { background-color: var(--gold-btn-press); }
 .btn.btn-gold:disabled { background-color: var(--gold-btn); opacity: 1; cursor: default; }
 
-/* Upright with the keyboard up: no room for the building to be read, so the logo stands alone. */
-@media (orientation: portrait) and (max-height: 500px) {
-  .login { grid-template-rows: auto minmax(max-content, 1fr); }
-  .login-front { padding-bottom: 1.5rem; }
-  .hf { display: none; }
-}
-
 /* Room across (a phone on its side, a tablet on its side, a desk): the building on the left, the form on the right. */
 @media (min-width: 640px) and (orientation: landscape), (min-width: 1024px) {
-  .login { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); grid-template-rows: minmax(max-content, 1fr); background: var(--surface); }
+  .login { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); grid-template-rows: minmax(100%, max-content); background: var(--surface); }
   .login-front {
     justify-content: center;
     gap: 1rem;
-    height: 100dvh;
+    height: var(--vvh, 100dvh);
     position: sticky;
     top: 0;
     background: var(--hotel-sky);
-    padding: 1rem 1.5rem;
-    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding: max(1rem, var(--safe-top)) 1.5rem max(1rem, var(--safe-bottom)) max(1.5rem, var(--safe-left));
   }
   .login-logo { width: clamp(8.5rem, 30dvh, 17.5rem); }
   .hf { flex: 0 1 26rem; max-width: 36rem; }
   .login-panel, .login-panel > form { justify-content: center; }
-  .login-panel { padding: 1rem 1.5rem; padding-right: max(1.5rem, env(safe-area-inset-right)); border-radius: 0; }
+  .login-panel { padding: max(1rem, var(--safe-top)) max(1.5rem, var(--safe-right)) max(1rem, var(--safe-bottom)) 1.5rem; border-radius: 0; }
 }
 
 /* Reduced motion: the windows are simply lit. */
