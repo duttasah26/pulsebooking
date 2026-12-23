@@ -1,22 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import Image from 'next/image';
+import { useRouter } from 'next/router';
 import SignInForm from '../components/ui/sign-in-form';
 import HotelFront from '../components/ui/HotelFront';
+import Layout from '../components/Layout';
+import PageSkeleton from '../components/calendar/PageSkeleton';
 import { paintThemeColor } from '../lib/theme';
+import { prefetchApi } from '../lib/useApi';
+import { addDays, addMonths, monthStart, today } from '../lib/dates';
 
-// Signed in (ms; the pictures are timed in styles/login.css). The app starts loading as the view goes in through the door.
-const LOAD_AT = 400;
-const LOAD_AT_STILL = 150; // reduced motion: after the fade
-const SETTLED_AT = 850;
-const OUTLINE_AFTER = 1000; // still here this long after it settled: show that the app is coming
+// Signed in (ms; the pictures are timed in styles/login.css). The app is fetched as soon as the password is accepted and takes over
+// when the view is through the door, so a fast server does not cut the way in and a slow one does not add to it.
+const SWITCH_AT = 700;
+const SWITCH_AT_STILL = 150; // reduced motion: after the fade
+
+// The app's code and the first things the calendar asks for.
+function fetchAhead(router, to) {
+  router.prefetch(to);
+  window.dispatchEvent(new Event('pulse:data-changed')); // the settings, asked for again now that there is a session
+  if (to !== '/') return;
+  prefetchApi('/api/rooms');
+  prefetchApi(`/api/bookings?from=${addDays(today(), -1)}&to=${addDays(today(), 1)}`);
+  prefetchApi(`/api/bookings?from=${monthStart(today())}&to=${addMonths(monthStart(today()), 1)}`);
+}
 
 export default function Login() {
   const [phase, setPhase] = useState('idle'); // idle, busy, done or error: what the building's windows are doing
   const [arriving, setArriving] = useState(true); // the windows come on one by one only once
 
   const [door, setDoor] = useState(null); // where the doorway is, once on the way in
-  const [slow, setSlow] = useState(false);
+  const [waiting, setWaiting] = useState(false); // through the door and the app is not there yet: its outline
+  const router = useRouter();
   const page = useRef(null);
   const timers = useRef([]);
 
@@ -25,19 +40,24 @@ export default function Login() {
     const way = box.querySelector('.hf-door').getBoundingClientRect();
     const front = box.querySelector('.login-front').getBoundingClientRect();
     const [w, h] = [window.innerWidth, window.innerHeight];
-    // A building that gave up its place (keyboard up) has no doorway: the light comes from where it would be.
+    // A building that gave up its place (keyboard up) has no doorway: the light comes from the foot of the green.
     const x = way.width ? way.left + way.width / 2 : front.left + front.width / 2;
-    const y = way.width ? way.top + way.height / 2 : front.top + front.height / 2;
+    const ground = way.width ? way.bottom : front.bottom;
     setDoor({
-      '--door-in-x': `${x - front.left}px`, '--door-in-y': `${y - front.top}px`,
-      '--light-x': `${x - w / 2}px`, '--light-y': `${y - h / 2}px`,
-      '--light-sx': (way.width || 26) / (w * 1.5), '--light-sy': (way.height || 30) / (h * 1.5),
+      '--door-in-x': `${x - front.left}px`, '--ground-in-y': `${ground - front.top}px`, '--ground-drop': `${h - ground}px`,
+      // The sheet is half as wide again as the screen and a quarter taller, and stands on the foot of the screen.
+      '--light-x': `${x - w / 2}px`, '--light-y': `${ground - h}px`,
+      '--light-sx': (way.width || 26) / (w * 1.5), '--light-sy': (way.height || 30) / (h * 1.25),
     });
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fetchAhead(router, to);
+    const at = still ? SWITCH_AT_STILL : SWITCH_AT;
     timers.current = [
-      setTimeout(() => window.location.assign(to), still ? LOAD_AT_STILL : LOAD_AT), // a full load, so every request starts with the new session
-      setTimeout(() => paintThemeColor('/'), SETTLED_AT),
-      setTimeout(() => setSlow(true), SETTLED_AT + OUTLINE_AFTER),
+      setTimeout(() => {
+        setWaiting(true);
+        paintThemeColor('/');
+        router.push(to); // if the app is ready it replaces this page before the outline shows
+      }, at),
     ];
   };
   const change = (next, to) => {
@@ -91,11 +111,11 @@ export default function Login() {
             <div className="login-canvas" aria-hidden="true" />
           </>
         )}
-        {slow && (
-          <div className="login-outline" role="status" aria-label="Opening the app">
-            <i className="skeleton" />
-            <i className="skeleton" />
-            <i className="skeleton" />
+        {waiting && (
+          <div className="login-outline" inert="">
+            <Layout title="Calendar" wide at="/">
+              <PageSkeleton />
+            </Layout>
           </div>
         )}
       </main>

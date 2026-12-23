@@ -62,10 +62,12 @@ function useCentred(ref, page) {
 }
 
 // wide: the calendar and the Overview use the full screen width; Bookings, Guests and Settings stay in a readable, centred column.
-export default function Layout({ title, wide = false, children }) {
+// `at`: the page this stands for, where it is not the address (the sign-in page's picture of the calendar).
+export default function Layout({ title, wide = false, at, children }) {
   const max = wide ? 'max-w-none' : 'max-w-[1280px]';
   const router = useRouter();
-  const { pathname, query } = router;
+  const { query } = router;
+  const pathname = at ?? router.pathname;
   // Settings and Account are two tabs of one page, so the current tab says which of the two is lit.
   const here = pathname === '/settings' ? (query.tab === 'account' ? '/settings?tab=account' : '/settings') : pathname;
   const [menu, setMenu] = useState(false); // the burger menu of an upright phone

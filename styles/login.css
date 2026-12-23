@@ -127,13 +127,14 @@
 }
 
  
-/* The hotel lets you in, after a sign-in that works. Times in ms, 850 in all:
+/* The hotel lets you in, after a sign-in that works. Times in ms, 700 in all:
 //     0  the last windows light (150)
-//   150  the door's two leaves open on warm light (250)
-//   400  the panel drops away (250); the view goes in through the door (450) as the light spreads from it
-//   650  the light settles into the app's own ground (200), which the app then opens on */
-:root { --enter-door: 150ms; --enter-in: 400ms; --enter-settle: 650ms; }
-.hf-leaf-door { fill: var(--hotel-glass); transform-box: fill-box; transition: transform 250ms var(--ease-out) var(--enter-door); }
+//   100  the door's two leaves open on warm light (200)
+//   250  the view goes in through the door (400). The ground line stays under the doorway: it sinks to the foot of the screen,
+//        carrying the form's panel with it, as the building grows up from it and the light spreads from the door
+//   500  the light settles into the app's own ground (200); at 700 the app takes over (pages/login.js) */
+:root { --enter-door: 100ms; --enter-in: 250ms; --enter-zoom: 400ms; --enter-settle: 500ms; }
+.hf-leaf-door { fill: var(--hotel-glass); transform-box: fill-box; transition: transform 200ms var(--ease-out) var(--enter-door); }
 .hf-left { transform-origin: left center; }
 .hf-right { transform-origin: right center; }
 .hf-split { transition: opacity 100ms var(--ease-out) var(--enter-door); }
@@ -143,27 +144,28 @@
 .hf[data-phase="done"] .hf-split { opacity: 0; }
 
 .login[data-enter] { overflow: hidden; }
-.login[data-enter] .login-front { transform-origin: var(--door-in-x) var(--door-in-y); animation: enter-front 450ms var(--ease-in-out) var(--enter-in) forwards; }
-.login[data-enter] .login-panel { animation: enter-panel 250ms var(--ease-in-out) var(--enter-in) forwards; }
-/* The light: an arched sheet half as big again as the screen, which starts the size and shape of the doorway. */
+.login[data-enter] .login-front { transform-origin: var(--door-in-x) var(--ground-in-y); animation: enter-front var(--enter-zoom) var(--ease-in-out) var(--enter-in) forwards; }
+.login[data-enter] .login-panel { animation: enter-panel var(--enter-zoom) var(--ease-in-out) var(--enter-in) forwards; }
+/* The light: an arched sheet bigger than the screen, standing on its foot, which starts the size and shape of the doorway. Its
+   foot, the building's and the panel's top move on one curve, so the doorway never leaves the ground. */
 .login-light, .login-canvas, .login-outline { position: fixed; pointer-events: none; }
 .login-light {
-  inset: -25%;
+  inset: -25% -25% 0;
+  transform-origin: 50% 100%;
   z-index: 2;
   background: var(--hotel-lit);
   border-radius: 50% 50% 0 0 / 43% 43% 0 0;
-  animation: enter-light 450ms var(--ease-in-out) var(--enter-in) both;
+  animation: enter-light var(--enter-zoom) var(--ease-in-out) var(--enter-in) both;
 }
-.login-canvas { inset: 0; z-index: 3; background: var(--canvas); animation: fade-in 200ms var(--ease-out) var(--enter-settle) both; }
-.login-outline { inset: 0; z-index: 4; display: flex; flex-direction: column; gap: 1rem; padding: calc(var(--safe-top) + 1rem) 1rem 1rem; }
-.login-outline i { display: block; flex: none; height: 2.75rem; border-radius: 0.5rem; }
-.login-outline i:last-child { flex: 1; }
-@keyframes enter-front { to { transform: scale(6); } }
+.login-canvas { inset: 0; z-index: 30; background: var(--canvas); animation: fade-in 200ms var(--ease-out) var(--enter-settle) both; }
+/* The calendar's own outline, in the app's own frame, over the canvas. */
+.login-outline { inset: 0; z-index: 31; overflow: hidden; background: var(--canvas); animation: fade-in 200ms var(--ease-out) both; }
+@keyframes enter-front { from { transform: translateY(0) scale(1); } to { transform: translateY(var(--ground-drop)) scale(6); } }
 @keyframes enter-panel { to { transform: translateY(100%); } }
 @keyframes enter-light {
   from { opacity: 0; transform: translate(var(--light-x), var(--light-y)) scale(var(--light-sx), var(--light-sy)); }
   15% { opacity: 1; }
-  to { opacity: 1; transform: none; }
+  to { opacity: 1; transform: translate(0, 0) scale(1, 1); }
 }
 @media (min-width: 640px) and (orientation: landscape), (min-width: 1024px) {
   .login[data-enter] .login-panel { animation-name: enter-panel-across; }
