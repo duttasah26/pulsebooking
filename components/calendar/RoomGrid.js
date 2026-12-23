@@ -167,7 +167,8 @@ export default function RoomGrid({
       const first = el.scrollLeft / dayPx; // read only: firstRef is the day to hold on to, set by going home and by scrolling
       const shown = (el.clientWidth / zoom - LABEL) / cellW;
       viewStore.set({
-        shift: Math.floor(first + 0.05) - lead,
+        // (resting a little past the 1st so today clears the booking panel is still "This month", title and all)
+        shift: peek && Math.abs(first - rested.current) < 0.5 ? 0 : Math.floor(first + 0.05) - lead,
         side: at + 0.5 < first ? -1 : at + 0.5 > first + shown ? 1 : 0,
       });
     } else {
