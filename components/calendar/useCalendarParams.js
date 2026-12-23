@@ -26,23 +26,32 @@ const readStore = () => {
   }
 };
 
+// What a bare address stands for: what was kept from earlier in this visit, and on a phone, today.
+const bareDefaults = () => {
+  const saved = readStore();
+  const next = {};
+  if (VIEWS.some((v) => v.key === saved.view)) next.view = saved.view;
+  if (isDate(saved.date)) next.date = saved.date;
+  if (Number.isInteger(saved.span) && saved.span >= 1 && saved.span <= MAX_SPAN) next.span = saved.span;
+  if (typeof saved.floors === 'string' && saved.floors) next.floors = saved.floors;
+  // A phone, upright or sideways, is for looking at what is happening now: with no day kept from earlier in this visit, it opens on today.
+  if (!next.date && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px) and (max-width: 1023px)').matches) next.date = today();
+  return next;
+};
+
 // The view, date, span and floors live in the URL, so a view can be bookmarked or shared.
 // floors is null for "every floor", otherwise a list of floor digits like ['1', '3'].
 export function useCalendarParams() {
   const router = useRouter();
-  const q = router.query;
+  const bare = !router.query.view && !router.query.date && !router.query.span && !router.query.floors;
+  // A bare address is read through its defaults from the first paint on, so no other date is ever drawn while the address catches up.
+  // (The server has no device to ask; the page draws only its loading outline there.)
+  const q = bare && typeof window !== 'undefined' ? { ...router.query, ...bareDefaults() } : router.query;
   useEffect(() => {
-    if (!router.isReady || q.view || q.date || q.span || q.floors) return;
-    const saved = readStore();
-    const next = {};
-    if (VIEWS.some((v) => v.key === saved.view)) next.view = saved.view;
-    if (isDate(saved.date)) next.date = saved.date;
-    if (Number.isInteger(saved.span) && saved.span >= 1 && saved.span <= MAX_SPAN) next.span = saved.span;
-    if (typeof saved.floors === 'string' && saved.floors) next.floors = saved.floors;
-    // A phone, upright or sideways, is for looking at what is happening now: with no day kept from earlier in this visit, it opens on today.
-    if (!next.date && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px) and (max-width: 1023px)').matches) next.date = today();
+    if (!router.isReady || !bare) return;
+    const next = bareDefaults();
     // A moment later, so the router has finished its own first update of the address (a hard reload otherwise undoes this).
-    const timer = Object.keys(next).length ? setTimeout(() => router.replace({ pathname: '/', query: next }, undefined, { shallow: true }), 50) : null;
+    const timer = Object.keys(next).length ? setTimeout(() => router.replace({ pathname: '/', query: { ...router.query, ...next } }, undefined, { shallow: true }), 50) : null;
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady]);
@@ -50,7 +59,7 @@ export function useCalendarParams() {
   const [firstView] = useFirstView();
   const view = VIEWS.some((v) => v.key === q.view) ? q.view : firstView;
   // With no date in the address the timeline opens on the first day of this month (Today still jumps to today). A phone opens
-  // on today instead (see the effect above).
+  // on today instead (see bareDefaults).
   const date = isDate(q.date) ? q.date : view === 'timeline' ? monthStart(today()) : today();
   const spanParam = Number(q.span);
   const fallbackSpan = daysInMonth(isDate(q.date) ? monthStart(q.date) : monthStart(today())); // a whole month, not 14 days
