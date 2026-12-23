@@ -18,7 +18,7 @@ import { addDays, diffDays } from '../../../lib/dates';
   pointer is down, so the grid can draw it live.
   Timeline: days run across, rooms down. Month sheet: days run down, rooms across.
 */
-export function useBarResize({ enabled, rows, days, rooms, gridRef, zoom, isBusy, linkedFor, onResize }) {
+export function useBarResize({ enabled, rows, days, rooms, gridRef, zoom, isBusy, linkedFor, onResize, head = HEAD }) {
   const [drag, setDrag] = useState(null);
 
   const startResize = (e, b, edge) => {
@@ -46,8 +46,8 @@ export function useBarResize({ enabled, rows, days, rooms, gridRef, zoom, isBusy
       const h = rect.height / zoom;
       const dayAlong = rows ? x - LABEL : y - MONTH_HEAD;
       const dayRange = rows ? w - LABEL : h - MONTH_HEAD;
-      const roomAlong = rows ? y - HEAD : x - DATE_LABEL;
-      const roomRange = rows ? h - HEAD : w - DATE_LABEL;
+      const roomAlong = rows ? y - head : x - DATE_LABEL;
+      const roomRange = rows ? h - head : w - DATE_LABEL;
       const clamp = (v, max) => Math.max(0, Math.min(max - 1, v));
       return {
         day: clamp(Math.floor(dayAlong / (dayRange / n)), n),

@@ -41,9 +41,9 @@ export function DayHeader({ d, i, isToday, spot = false, onPick, narrow = false,
       className={`${onPick ? 'cursor-pointer hover:brightness-95 ' : ''}sticky top-0 z-[2] flex flex-col items-center justify-center border-b border-grid-line text-sm ${spot && !isToday ? 'bg-accent-soft font-semibold text-accent-text' : `${tint(d)} text-muted`}`}
       style={{ gridRow: 1, gridColumn: i + 2 }}
     >
-      <span data-today-stamp={isToday || undefined} className={`flex flex-col items-center justify-center self-stretch ${isToday ? 'today-stamp mx-0.5 h-11' : ''}`}>
-        <span className={narrow ? 'text-xs' : phone ? 'text-[0.8125rem] leading-4' : undefined}>{i === 0 || dayOfMonth(d) === 1 ? fmtMonthShort(d) : narrow ? fmtWeekday(d).slice(0, 2) : fmtWeekday(d)}</span>
-        <span className={`font-mono ${phone ? 'text-[1.0625rem] font-bold leading-5' : 'text-base font-semibold'} ${isToday ? '' : 'text-ink'}`}>{dayOfMonth(d)}</span>
+      <span data-today-stamp={isToday || undefined} className={`flex flex-col items-center justify-center self-stretch short:flex-row short:gap-1 ${isToday ? 'today-stamp mx-0.5 h-11 short:h-7' : ''}`}>
+        <span className={narrow ? 'text-xs' : phone ? 'text-[0.8125rem] leading-4 short:text-xs' : undefined}>{i === 0 || dayOfMonth(d) === 1 ? fmtMonthShort(d) : narrow ? fmtWeekday(d).slice(0, 2) : fmtWeekday(d)}</span>
+        <span className={`font-mono ${phone ? 'text-[1.0625rem] font-bold leading-5 short:text-sm' : 'text-base font-semibold short:text-sm'} ${isToday ? '' : 'text-ink'}`}>{dayOfMonth(d)}</span>
       </span>
     </Tag>
   );
@@ -74,11 +74,11 @@ export function DayLabel({ d, i, isToday, spot = false, onPick }) {
 // Room header (month sheet) or room label (timeline): a box in its floor's colour (set in Settings). While a hold is
 // open it is also a button that puts the room on the hold or takes it off: that is how rooms that are not next to each
 // other are picked; a room on the hold is filled with its colour at full strength.
-export function RoomHead({ room, r, rows, active, onToggle, onPick, spot = false, compact = false }) {
+export function RoomHead({ room, r, rows, active, onToggle, onPick, spot = false, compact = false, tiny = false }) {
   const { settings } = useSettings();
   const tone = roomShade(room, settings);
   const cls = rows
-    ? `sticky left-0 z-[2] flex items-center gap-2 border-r border-t px-3 font-mono ${compact ? 'text-sm' : 'text-base'} font-semibold transition-[background-color,color] duration-150`
+    ? `sticky left-0 z-[2] flex items-center gap-2 border-r border-t px-3 font-mono ${tiny ? 'text-xs leading-none' : compact ? 'text-sm' : 'text-base'} font-semibold transition-[background-color,color] duration-150`
     : 'sticky top-0 z-[2] flex items-center justify-center gap-2 border-b border-l font-mono text-base font-semibold transition-[background-color,color] duration-150';
   const style = {
     ...(rows ? { gridRow: r + 2, gridColumn: 1 } : { gridRow: 1, gridColumn: r + 2 }),

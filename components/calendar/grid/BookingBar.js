@@ -91,7 +91,7 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
 
   // Open or picked: the bar takes its colour's chosen look (lib/colors): a bright fill with dark words. Everything on it takes the same words; no outline, no ring, no change of size, no hatching.
   const chosen = active || picked;
-  const shape = `data-[chosen]:[&_*]:!text-inherit data-[chosen]:[&_[data-chip]]:!bg-transparent data-[chosen]:[&_[data-chip]]:!bg-none data-[chosen]:[&_[data-chip]]:!shadow-none data-[chosen]:[&_button]:!bg-transparent ${faded ? 'opacity-40 ' : ''}[&[data-cut]_svg]:hidden [&[data-cut]_[data-room-chip]]:hidden [&[data-tight]_[data-remove]]:hidden [&[data-cut]_[data-remove]_svg]:block animate-bar-in @container relative z-[1] flex min-w-0 ${rows ? 'items-center' : 'items-start py-1'} gap-1 overflow-clip rounded-lg border text-left ${size.h === 0 || size.h >= 26 ? (large ? 'text-base' : phone ? (rows ? 'text-sm font-semibold' : 'text-[13px] leading-4 font-semibold') : 'text-sm') : size.h >= 14 ? 'text-[13px] leading-[1.25]' : 'text-[11px] leading-none'} font-medium ${finished && !chosen ? 'text-ink/75 saturate-[0.6]' : 'text-ink'} ${
+  const shape = `data-[chosen]:[&_*]:!text-inherit data-[chosen]:[&_[data-chip]]:!bg-transparent data-[chosen]:[&_[data-chip]]:!bg-none data-[chosen]:[&_[data-chip]]:!shadow-none data-[chosen]:[&_button]:!bg-transparent ${faded ? 'opacity-40 ' : ''}[&[data-cut]_svg]:hidden [&[data-cut]_[data-room-chip]]:hidden [&[data-tight]_[data-remove]]:hidden [&[data-cut]_[data-remove]_svg]:block animate-bar-in @container relative z-[1] flex min-w-0 ${rows ? 'items-center' : 'items-start py-1'} gap-1 overflow-clip rounded-lg border text-left ${g.tight ? `!py-0 text-xs [&_svg]:!size-3 ${phone ? 'font-semibold' : ''}` : size.h === 0 || size.h >= 26 ? (large ? 'text-base' : phone ? (rows ? 'text-sm font-semibold' : 'text-[13px] leading-4 font-semibold') : 'text-sm') : size.h >= 14 ? 'text-[13px] leading-[1.25]' : 'text-[11px] leading-none'} font-medium ${finished && !chosen ? 'text-ink/75 saturate-[0.6]' : 'text-ink'} ${
     hold ? 'border-dashed' : ''
   } ${
     g.cutStart ? (rows ? 'rounded-l-none border-l-0' : 'rounded-t-none border-t-0') : ''
@@ -100,6 +100,7 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
   const style = {
     ...placement,
     ...g.margin,
+    ...(g.tight ? { lineHeight: `${g.inner}px` } : {}), // the line is exactly as tall as the bar's inside, so g, y and p stay whole
     // A finished stay is clearly faded: its colour washed toward the page, less saturated, its text at 75% (still above 5:1).
     backgroundColor: finished ? `color-mix(in srgb, ${c.bg} 35%, var(--surface))` : c.bg,
     borderColor: finished ? `color-mix(in srgb, ${c.border} 40%, var(--surface))` : c.border,

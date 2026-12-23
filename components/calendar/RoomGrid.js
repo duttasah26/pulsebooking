@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { addDays, diffDays, fmtDayMonth, nightsLabel, today } from '../../lib/dates';
-import { HEAD, LABEL, MONTH_HEAD, barGeometry, cellSize, dayFraction, gridMinWidth, gridTemplate, placeAt } from './grid/gridLayout';
+import { HEAD, LABEL, LOW_HEAD, MONTH_HEAD, barGeometry, cellSize, dayFraction, gridMinWidth, gridTemplate, placeAt } from './grid/gridLayout';
 import { useSettings } from '../SettingsProvider';
 import { colorFor } from '../../lib/colors';
 import { useOccupancy } from './grid/useOccupancy';
@@ -80,6 +80,7 @@ export default function RoomGrid({
   // so it keeps less in reserve and may go lower than the usual 240px minimum.
   const [avail, setAvail] = useState(null);
   const [small, setSmall] = useState(false); // a phone, upright or sideways
+  const [low, setLow] = useState(false); // held sideways: the day header goes on one line
   const [boxW, setBoxW] = useState(0); // width of the scrolling box, so `visibleDays` days fill it exactly
   useEffect(() => {
     const measure = () => {
@@ -91,10 +92,11 @@ export default function RoomGrid({
       // data-below-grid, so the grid leaves exactly that much room, plus the bottom nav on a phone and the page padding.
       const below = [...document.querySelectorAll('[data-below-grid]')].filter((n) => !n.closest('[data-leaving]')).reduce((total, n) => total + n.offsetHeight + 8, 0);
       const tabbar = document.querySelector('[data-tabbar]')?.offsetHeight ?? 0; // the phone tab bar, with the home bar on phones that have one (0 when hidden)
-      const base = short ? 20 + homeBar() : window.innerWidth < 768 ? tabbar + 28 : 22; // short 20: the 12px page padding and the 8px gap under the grid. Phones: the tab bar, its 16px clearance, the 8px gap and 4px to spare. 22: the page padding under the grid (8 on the calendar) and a little for the day bar being taller than counted, so the page itself does not scroll (measured: it overflowed by 5px at 16 and had 12px of slack at 28)
+      const base = short ? 16 + homeBar() : window.innerWidth < 768 ? tabbar + 16 : 22; // short 16: the page padding and the gap under the grid. Phones: the tab bar and the 12px its raised button stands above it, and 4px to spare. 22: the page padding under the grid (8 on the calendar) and a little for the day bar being taller than counted, so the page itself does not scroll (measured: it overflowed by 5px at 16 and had 12px of slack at 28)
       const reserve = base + navigator + below; // the line under the grid, page padding, the status bar (phones: and the bottom nav)
       setBoxW(el.clientWidth);
       setSmall(short || window.innerWidth < 768);
+      setLow(short);
       setAvail(Math.max(short ? 130 : window.innerWidth < 768 ? 180 : 240, Math.floor(window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - reserve)));
     };
     measure();
@@ -106,7 +108,8 @@ export default function RoomGrid({
       ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [rows, rooms.length, touchUi, extraReserve]);
+    // (the picked-bookings strip coming or going changes what is free, without changing the page's height)
+  }, [rows, rooms.length, touchUi, extraReserve, Boolean(picked?.size)]);
 
   const base = cellSize(rows);
   const baseH = base.cellH;
@@ -249,19 +252,20 @@ export default function RoomGrid({
   const topRowRef = useRef(0);
   const [rowSize] = useRowSize();
   const roomy = rowSize === 'roomy'; // Settings: rows at least 40px tall, with larger names, even if the rooms then scroll
-  const minRow = roomy ? 40 : small ? PHONE_MIN_ROW_PX : MIN_ROW_PX;
-  const fitRow = rows && avail ? Math.min(160, Math.max(minRow, Math.floor((avail / Math.min(1, zoom) - HEAD) / rooms.length))) : baseH;
+  const minRow = roomy ? 40 : low ? PHONE_MIN_ROW_PX - 1 : small ? PHONE_MIN_ROW_PX : MIN_ROW_PX;
+  const head = rows && low ? LOW_HEAD : HEAD;
+  const fitRow = rows && avail ? Math.min(160, Math.max(minRow, Math.floor((avail / Math.min(1, zoom) - head - (small ? 2 : 0)) / rooms.length))) : baseH;
   const cellH = rows && avail ? Math.min(MAX_ROW_PX, Math.max(minRow, Math.round(fitRow * heightScale))) : baseH;
   const rowPx = cellH * zoom;
   // Rows are whole pixels, so up to a row's worth of height can be left over under the last room. Rather than stretch the rows (the
   // calendar would change size), the window ends where the last room ends. If the rooms do not fit, or fill takes the rest, it is `avail`.
-  const fillRows = Boolean(rows && avail && (HEAD + rooms.length * cellH) * zoom < avail - 2 - rooms.length);
-  const winH = rows && avail && !fillRows ? Math.min(avail, Math.ceil((HEAD + rooms.length * cellH) * zoom) + 2) : avail;
+  const fillRows = Boolean(rows && avail && (head + rooms.length * cellH) * zoom < avail - 2 - rooms.length);
+  const winH = rows && avail && !fillRows ? Math.min(avail, Math.ceil((head + rooms.length * cellH) * zoom) + 2) : avail;
   const boxH = Math.max(0, (avail ?? 0) - 2); // the scrolling box, less its border
-  const rowsInView = rows && avail ? (boxH / zoom - HEAD) / cellH : rooms.length; // rooms in view, exactly
+  const rowsInView = rows && avail ? (boxH / zoom - head) / cellH : rooms.length; // rooms in view, exactly
   const changeRowView = (view, anchorRow) => {
     rowAnchor.current = anchorRow;
-    const target = (boxH / zoom - HEAD) / view; // the row height that shows `view` rooms
+    const target = (boxH / zoom - head) / view; // the row height that shows `view` rooms
     setHeightScale(Math.min(MAX_HEIGHT_SCALE, Math.max(1, Math.round((target / fitRow) * 100) / 100)));
   };
   // When the row height changes, keep the same room at the top.
@@ -315,7 +319,7 @@ export default function RoomGrid({
     nudge(e.shiftKey ? 'end' : e.ctrlKey ? 'start' : 'move', e.key === 'ArrowRight' ? 1 : -1);
   };
 
-  const resize = useBarResize({ enabled: editBars || tabsOnPicked, rows, days, rooms, gridRef, zoom, isBusy, linkedFor, onResize: onPending });
+  const resize = useBarResize({ head: rows && low ? LOW_HEAD : HEAD, enabled: editBars || tabsOnPicked, rows, days, rooms, gridRef, zoom, isBusy, linkedFor, onResize: onPending });
   const changes = resize.drag?.items ?? pending?.items ?? null;
   const drawn = useMemo(() => {
     if (!changes) return bookings;
@@ -645,6 +649,7 @@ export default function RoomGrid({
       spot={spot?.roomId === room.id}
       onPick={canPick ? () => { wash(r); onBlank({ roomId: room.id }); } : undefined}
       compact={rows && cellH < (phone ? 22 : 30)}
+      tiny={rows && cellH < 18}
       onToggle={onToggleRoom}
     />
   ));
@@ -688,7 +693,7 @@ export default function RoomGrid({
           ref={gridRef}
           role="grid"
           aria-label="Room availability"
-          style={{ ...gridTemplate({ rows, n, rooms, cellW, cellH, fill: fillRows }), minWidth: gridMinWidth({ rows, n, rooms, cellW }), minHeight: rows && avail ? Math.max(0, (winH - 2) / zoom) : undefined, zoom }}
+          style={{ ...gridTemplate({ rows, n, rooms, cellW, cellH, fill: fillRows, head }), minWidth: gridMinWidth({ rows, n, rooms, cellW }), minHeight: rows && avail ? Math.max(0, (winH - 2) / zoom) : undefined, zoom }}
         >
           <GridCorner />
           {rows ? days.map((d, i) => <DayHeader key={d} d={d} i={i} isToday={d === todayStr} narrow={cellW * zoom < 36} phone={phone} spot={spot?.d === d} onPick={canPick ? () => onBlank({ d }) : undefined} />) : heads}
@@ -768,8 +773,8 @@ export default function RoomGrid({
           inView={rowsInView}
           width={navW}
           height={winH}
-          minView={(boxH / zoom - HEAD) / MAX_ROW_PX}
-          maxView={(boxH / zoom - HEAD) / fitRow}
+          minView={(boxH / zoom - head) / MAX_ROW_PX}
+          maxView={(boxH / zoom - head) / fitRow}
           onView={changeRowView}
           rowPx={rowPx}
         />
