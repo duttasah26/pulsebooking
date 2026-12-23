@@ -11,7 +11,7 @@ import { useSettings } from '../SettingsProvider';
 import StatusPicker from './StatusPicker';
 import ColorPicker from './ColorPicker';
 import RoomPicker from './RoomPicker';
-import MoreOptions from './MoreOptions';
+import MoreOptions, { NOTE_FIELD } from './MoreOptions';
 import FormFooter from './FormFooter';
 import { useBookingForm } from './useBookingForm';
 import FoldSection, { FoldGroup } from './FoldSection';
@@ -97,10 +97,11 @@ export default function EditBooking({ rooms, onCancel, onPreview, ...rest }) {
 
   const guestName = (f.guestChoice?.guest?.name ?? f.guestChoice?.newGuest?.name ?? f.typedGuest.trim()) || f.initialGuest?.name || original.name || '';
   const roomNumbers = several ? f.targets.map((t) => t.room_number) : [rooms.find((r) => r.id === f.roomIds[0])?.number ?? original.room_number];
-  const noteWords = f.notes.trim();
+  const noteWords = f.mixedNotes ? 'Different notes' : f.notes.trim();
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); f.submit(false); }} className="form-area flex flex-1 flex-col gap-4 pb-1">
+      <div data-rubber className="flex flex-col gap-4">
       {f.isHoldEdit ? (
         <ConfirmSteps hasGuest={Boolean(f.guestChoice)} onCancel={onCancel} busy={f.busy} />
       ) : (
@@ -184,11 +185,22 @@ export default function EditBooking({ rooms, onCancel, onPreview, ...rest }) {
         </FoldSection>
 
         <FoldSection id="eb-notes" icon={Note} title="Notes" summary={noteWords || 'Add a note'} open={Boolean(open.notes)} onToggle={() => toggle('notes')}>
-          <textarea id="b-notes" name="notes" rows={3} aria-label="Notes" className="field" value={f.notes} onChange={(e) => f.setNotes(e.target.value)} />
+          {f.mixedNotes ? (
+            f.targets.map((t) => (
+              <div key={t.id}>
+                <FieldLabel htmlFor={`b-notes-${t.id}`}>Room {t.room_number}</FieldLabel>
+                <textarea id={`b-notes-${t.id}`} name={`notes-${t.id}`} rows={2} className={NOTE_FIELD} value={f.roomNotes[t.id] ?? ''} onChange={(e) => f.setRoomNote(t.id, e.target.value)} />
+              </div>
+            ))
+          ) : (
+            <div>
+              {several && <FieldLabel htmlFor="b-notes">Note for all {f.targets.length} rooms</FieldLabel>}
+              <textarea id="b-notes" name="notes" rows={3} aria-label={several ? undefined : 'Notes'} className={NOTE_FIELD} value={f.notes} onChange={(e) => f.setNotes(e.target.value)} />
+            </div>
+          )}
         </FoldSection>
       </FoldGroup>
-
-      {f.error && <p role="alert" className="animate-shake rounded-lg bg-danger-soft px-4 py-3 text-base font-medium text-danger">{f.error}</p>}
+      </div>
 
       <FormFooter f={f} onCancel={f.isHoldEdit ? undefined : onCancel} />
     </form>

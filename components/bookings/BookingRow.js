@@ -41,7 +41,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
   const pinned = pinnedIds.includes(b.id) || Boolean(members?.some((m) => pinnedIds.includes(m.id))); // a pin beside the name, so a pinned booking is known without opening it
   const roomy = density !== 'compact';
   const colour = colorFor(b, settings);
-  const deep = { color: deepTone(colour.border) }; // the row's icons are a deeper step of the booking's own colour
+  const deep = { color: deepTone(colour) }; // the row's icons are a deeper step of the booking's own colour
   // With a mouse on the row the room tag lifts a pixel (the chevron nudges too: .ico-right).
   const chevron = !isDeleted && !members && b.status !== 'on_hold'; // its arrow sits in the same 3.5rem slot as the rooms caret, so they line up
   return (

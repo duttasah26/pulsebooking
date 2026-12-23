@@ -41,6 +41,7 @@ export default function BookingSheet({ onClose: closeNow, editing: editingProp, 
           onClose={onClose}
           booking={props.booking}
           group={props.group}
+          mates={props.mates}
           rooms={props.rooms}
           isBusy={props.isBusy}
           onSaved={props.onSaved}

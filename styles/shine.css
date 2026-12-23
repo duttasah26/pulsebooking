@@ -38,3 +38,7 @@
   .shine-card, .shine-card[data-hover] { transform: none; transition: background-color var(--dur-base), border-color var(--dur-base), box-shadow var(--dur-base); }
   .shine-card::before, .shine-card::after { display: none; }
 }
+/* The note card opening its field or list (components/booking/NoteCard.js): by height on grid rows. Reduced motion: a fade only. */
+@keyframes note-open { from { grid-template-rows: 0fr; opacity: 0; } }
+.note-open { animation: note-open 200ms var(--ease-out) backwards; }
+@media (prefers-reduced-motion: reduce) { .note-open { animation-name: fade-in; animation-duration: 150ms; } }

@@ -1,16 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { Bed, Buildings, Moon, Check, Clock, Envelope, Megaphone, Note, Phone, Receipt, SignIn, SignOut, Users, Stack, Trash, PencilSimple, NotePencil, User, ArrowUpRight } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { Bed, Buildings, Moon, Check, Clock, Envelope, Megaphone, Phone, Receipt, SignIn, SignOut, Users, Stack, Trash, PencilSimple, User, ArrowUpRight } from '@phosphor-icons/react';
 import StatusBadge from '../StatusBadge';
 import ShineCard from '../ShineCard';
 import HoldButton from '../HoldButton';
 import PendingBanner from '../calendar/PendingBanner';
 import { partyOf, partyText } from '../../lib/party';
 import { useSettings } from '../SettingsProvider';
-import DrawCheck from '../DrawCheck';
+import NoteCard from './NoteCard';
 import { deepTone } from '../Count';
-import { api } from '../../lib/useApi';
-import { success } from '../../lib/haptics';
 import { useRemoveBooking } from './useRemoveBooking';
 import { formatTime } from '../TimeSelect';
 import { colorFor, roomShade } from '../../lib/colors';
@@ -43,152 +40,10 @@ function Line({ icon: Icon, children, className = '', title, tone }) {
   );
 }
 
-const draftKey = (id) => `pulse.noteDraft.${id}`;
-const readDraft = (id) => {
-  try {
-    return sessionStorage.getItem(draftKey(id));
-  } catch {
-    return null;
-  }
-};
-const keepDraft = (id, text) => {
-  try {
-    if (text === null) sessionStorage.removeItem(draftKey(id));
-    else sessionStorage.setItem(draftKey(id), text);
-  } catch {}
-};
-
-// The note: read it, or change it on the spot. An ink edge, never yellow (that is on hold). Saving sends only the note, to every room of the
-// stay, with the same rules as the edit form (trimmed, empty removes it, unchanged saves nothing). Words typed and not saved are kept for this
-// tab (sessionStorage), so closing the sheet does not lose them: opening the booking again brings the field back. The field holds its own
-// text, so a live update never writes over it.
-function NoteCard({ booking: b, targets, onSaved, onEditing }) {
-  const [draft, setDraft] = useState(() => (b.deleted_at ? null : readDraft(b.id))); // null: reading, a string: editing
-  const [phase, setPhase] = useState(''); // '', 'saving', 'saved'
-  const [error, setError] = useState('');
-  const [, redraw] = useState(0);
-  const field = useRef(null);
-  const actions = useRef(null);
-  const pencil = useRef(null);
-  const timer = useRef(null);
-  const note = b.notes?.trim() ?? '';
-  const editing = draft !== null;
-
-  useEffect(() => { onEditing(editing); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => clearTimeout(timer.current), []);
-  // The field grows with its words.
-  useLayoutEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    el.style.height = '0px';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [draft]);
-
-  const start = () => {
-    flushSync(() => { setError(''); setPhase(''); setDraft(note); }); // the field exists inside the tap, so a phone opens its keyboard
-    const el = field.current;
-    el?.focus({ preventScroll: true });
-    el?.setSelectionRange(el.value.length, el.value.length);
-    actions.current?.scrollIntoView({ block: 'nearest' });
-  };
-  const stop = () => {
-    keepDraft(b.id, null);
-    flushSync(() => { setDraft(null); setPhase(''); setError(''); });
-    pencil.current?.focus({ preventScroll: true });
-  };
-  const type = (text) => {
-    setDraft(text);
-    keepDraft(b.id, text === note ? null : text);
-  };
-
-  const save = async () => {
-    if (phase) return;
-    const next = draft.trim() || null;
-    const before = targets.map((t) => t.notes ?? null);
-    if (before.every((v) => (v ?? '') === (next ?? ''))) return stop();
-    setError('');
-    setPhase('saving');
-    const send = async (values) => {
-      await Promise.all(targets.map((t, i) => api(`/api/bookings/${t.id}`, { method: 'PATCH', body: { notes: values[i] } })));
-      // Some pages keep the copy of the booking this sheet was opened with, so the copy is brought up to date too: the edit form starts from it.
-      targets.forEach((t, i) => { t.notes = values[i]; });
-      b.notes = values[Math.max(0, targets.findIndex((t) => t.id === b.id))];
-    };
-    try {
-      const after = targets.map(() => next);
-      await send(after);
-      keepDraft(b.id, null);
-      setPhase('saved');
-      success();
-      onSaved?.(undefined, {
-        label: 'Note edited',
-        undo: async () => { await send(before); redraw((n) => n + 1); onSaved(); },
-        redo: async () => { await send(after); redraw((n) => n + 1); onSaved(); },
-      });
-      timer.current = setTimeout(() => { setDraft(null); setPhase(''); }, 900);
-    } catch (err) {
-      setPhase('');
-      setError(`Note not saved. ${err instanceof TypeError ? 'Check the connection and try again.' : err.message}`);
-    }
-  };
-
-  if (!editing && !note) {
-    if (b.deleted_at) return null;
-    return (
-      <button type="button" ref={pencil} className="btn btn-quiet self-start" onClick={start} disabled={b.id < 0}>
-        <NotePencil size={20} aria-hidden="true" /> Add Note
-      </button>
-    );
-  }
-  return (
-    <section aria-labelledby="booking-note" className="rounded-lg border-2 border-ink bg-surface p-3">
-      <div className="flex items-center justify-between gap-2">
-        <h4 id="booking-note" className="flex items-center gap-2 text-base font-semibold">
-          <Note size={20} weight="fill" aria-hidden="true" className="shrink-0" /> Note
-        </h4>
-        {!editing && !b.deleted_at && (
-          <button type="button" ref={pencil} className="btn btn-quiet btn-icon -my-2 -mr-2 size-11" aria-label="Edit note" title="Edit note" onClick={start} disabled={b.id < 0}>
-            <PencilSimple size={20} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-      {!editing ? (
-        <p className="mt-1 whitespace-pre-wrap text-lg leading-7 [overflow-wrap:anywhere]">{note}</p>
-      ) : (
-        <>
-          <textarea
-            ref={field}
-            aria-label="Note"
-            rows={1}
-            value={draft}
-            readOnly={Boolean(phase)}
-            onChange={(e) => type(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Escape') return;
-              e.preventDefault();
-              e.stopPropagation(); // Escape drops the words, not the sheet
-              stop();
-            }}
-            className="-mx-2 mt-1 block w-[calc(100%+1rem)] resize-none overflow-hidden rounded-md bg-surface-2 px-2 text-lg leading-7 text-ink"
-          />
-          {error && <p role="alert" className="mt-2 text-base font-medium text-danger">{error}</p>}
-          <div ref={actions} className="mt-2 grid scroll-mb-4 grid-cols-2 gap-2">
-            <button type="button" className="btn btn-quiet" onClick={stop} disabled={Boolean(phase)}>Cancel</button>
-            <button type="button" className="btn btn-primary" onClick={save} aria-busy={phase === 'saving'}>
-              {phase === 'saved' && <DrawCheck />}
-              <span aria-live="polite">{phase === 'saving' ? 'Saving' : phase === 'saved' ? 'Saved' : 'Save Note'}</span>
-            </button>
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
-
 // A booking as plain details. The first card takes the booking's colour, so it matches its bar on the calendar.
 // The pencil in the panel header switches to the form.
 export default function BookingDetails({
-  booking: b, group, rooms = [], onRemove, onSaved, onDone, onRemoved, onConfirm, onPutOnHold, groupCount = 0, onShowGroup, onShowInCalendar, pending, onSavePending, onCancelPending,
+  booking: b, group, mates, rooms = [], onRemove, onSaved, onDone, onRemoved, onConfirm, onPutOnHold, groupCount = 0, onShowGroup, onShowInCalendar, pending, onSavePending, onCancelPending,
 }) {
   const targets = group && group.length > 1 ? group : [b];
   const roomNights = targets.reduce((n, t) => n + Number(t.nights ?? 0), 0); // every room's nights added up when several are selected
@@ -196,10 +51,12 @@ export default function BookingDetails({
   const { settings } = useSettings();
   const c = colorFor(b, settings);
   // Everything on the coloured card is from its own family: icons a deeper step of it, the hairline and the small buttons fainter ones.
-  const deep = deepTone(c.border);
+  const deep = deepTone(c);
   const hair = `color-mix(in srgb, ${c.border} 40%, transparent)`;
   const wash = `color-mix(in srgb, ${c.border} 16%, transparent)`;
   const party = partyOf(targets);
+  // Every room booked together, also when only one of them is open: the note card shows and saves each room's own.
+  const noteRooms = (mates?.length > 1 ? mates : targets).filter((t) => t.id === b.id || !t.deleted_at);
   const [noteOpen, setNoteOpen] = useState(false);
   // Edited = changed more than a minute after it was made (a booking's updated_at starts out equal to created_at).
   const edited = b.updated_at && b.created_at && new Date(b.updated_at) - new Date(b.created_at) > 60000;
@@ -284,8 +141,8 @@ export default function BookingDetails({
         <p className="border-t border-line px-4 py-3 text-center text-[0.9375rem] font-semibold text-muted">{nightsLabel(b.nights)}</p>
       </section>
 
-      {/* The note, on its own so it is not missed, with a pencil to change it on the spot (not on a deleted booking). */}
-      <NoteCard key={b.id} booking={b} targets={targets} onSaved={onSaved} onEditing={setNoteOpen} />
+      {/* The note, on its own so it is not missed, with a pencil to change it on the spot (not on a deleted booking). Several rooms: see NoteCard. */}
+      <NoteCard key={b.id} booking={b} mates={noteRooms.some((t) => t.id === b.id) ? noteRooms : [b]} onSaved={onSaved} onEditing={setNoteOpen} />
 
       <ul className="space-y-2 px-1 text-base">
         {b.created_at && (

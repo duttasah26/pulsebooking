@@ -4,6 +4,7 @@ import { api, useApi } from '../../lib/useApi';
 import { useSettings } from '../SettingsProvider';
 import { shareOut } from '../../lib/party';
 import { addDays, diffDays } from '../../lib/dates';
+import { success } from '../../lib/haptics';
 
 const NEVER_BUSY = () => false;
 
@@ -68,6 +69,14 @@ export function useBookingForm({
   const [adults, setAdults] = useState(edit ? sumOf('adults') : 1);
   const [children, setChildren] = useState(edit ? sumOf('children') : 0);
   const [notes, setNotes] = useState(edit ? booking.notes ?? '' : '');
+  // Rooms booked together may each have their own note. Each room's note as it was when the form opened: a note is only sent to a room
+  // when that room's note was changed here, so saving something else never writes one room's note over another's.
+  const [firstNotes] = useState(() => (edit ? Object.fromEntries((group && group.length > 1 ? group : [booking]).map((t) => [t.id, (t.notes ?? '').trim()])) : {}));
+  const mixedNotes = new Set(Object.values(firstNotes)).size > 1;
+  const [roomNotes, setRoomNotes] = useState(firstNotes); // used when the rooms' notes differ: one field each
+  // What the form opened with. Several rooms saved together only take what was changed here, so each keeps its own dates, times,
+  // colour and so on otherwise.
+  const [opened] = useState(() => (edit ? booking : null));
   const [color, setColor] = useState(edit ? booking.color ?? null : defaults.color ?? null); // palette key, #hex, or null = automatic
   const [organization, setOrganization] = useState(edit ? booking.organization ?? '' : '');
   const [label, setLabel] = useState(edit ? booking.label ?? '' : '');
@@ -79,7 +88,7 @@ export function useBookingForm({
   const [extraStays, setExtraStays] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false); // an edit went through: the save pill says so for a moment before the form closes
+  const [saved, setSaved] = useState(false); // it went through: the save button says so for a moment before the form closes
   const orgTouched = useRef(edit);
   const timesTouched = useRef(edit);
   const adultsTouched = useRef(edit);
@@ -202,6 +211,7 @@ export function useBookingForm({
     }
 
     setBusy(true);
+    let savedIds = [];
     try {
       // A hold shows a name on the calendar: the label you typed, else the organization, else the guest text.
       const holdLabel = label.trim() || organization.trim() || guestChoice?.newGuest?.name || typedGuest.trim() || null;
@@ -217,23 +227,42 @@ export function useBookingForm({
         if (guestChoice?.newGuest) guestId = (await api('/api/guests', { method: 'POST', body: guestChoice.newGuest })).id;
         const adultsPer = shareOut(adults, targets.length, 1);
         const childrenPer = shareOut(children, targets.length, 0);
+        const { notes: _all, ...shared } = common;
+        const noteFor = (t) => ((mixedNotes ? roomNotes[t.id] : notes) ?? '').trim();
+        const noteChanged = (t) => t.id in firstNotes && noteFor(t) !== firstNotes[t.id];
+        // A note changed here, but also by someone else since the form opened, is shown first; only a second Save writes over it.
+        for (const t of targets.filter(noteChanged)) {
+          const theirs = ((await api(`/api/bookings/${t.id}`)).notes ?? '').trim();
+          if (theirs !== firstNotes[t.id] && theirs !== noteFor(t)) {
+            firstNotes[t.id] = theirs;
+            throw new Error(`Room ${t.room_number} note was changed by someone else to “${theirs || 'nothing'}”. Save again to replace it.`);
+          }
+        }
+        if (targets.length > 1) {
+          const keep = (changed, ...keys) => { if (!changed) keys.forEach((k) => delete shared[k]); };
+          const differs = (key) => String(shared[key] ?? '') !== String(opened[key] ?? '');
+          keep(differs('check_in') || differs('check_out'), 'check_in', 'check_out');
+          for (const key of ['status', 'channel', 'rate_plan', 'color', 'organization']) keep(differs(key), key);
+          for (const key of ['check_in_time', 'check_out_time']) keep(differs(key), key);
+          keep(label.trim() !== (opened.label ?? '') || differs('organization') || differs('status') || Boolean(guestChoice?.newGuest), 'label');
+          delete shared.adults;
+          delete shared.children;
+        }
+        const partyChanged = Number(adults) !== Number(sumOf('adults')) || Number(children) !== Number(sumOf('children'));
         const bodies = targets.map((t, i) => ({
-          ...common,
-          ...(targets.length === 1 ? { room_id: roomIds[0] } : { adults: adultsPer[i], children: childrenPer[i] }),
+          ...shared,
+          ...(noteChanged(t) ? { notes: noteFor(t) || null } : {}),
+          ...(targets.length === 1 ? { room_id: roomIds[0] } : partyChanged ? { adults: adultsPer[i], children: childrenPer[i] } : {}),
           ...(guestId ? { guest_id: guestId } : {}),
         }));
-        // What each room was before, for Undo (only the fields this form can change).
-        const before = targets.map((t) => ({
-          check_in: t.check_in, check_out: t.check_out, status: t.status, channel: t.channel, rate_plan: t.rate_plan,
-          check_in_time: t.check_in_time ?? null, check_out_time: t.check_out_time ?? null, adults: t.adults, children: t.children,
-          notes: t.notes ?? null, color: t.color ?? null, organization: t.organization ?? null, label: t.label ?? null,
-          room_id: t.room_id, ...(t.guest_id && guestId ? { guest_id: t.guest_id } : {}),
-        }));
-        const send = (list) => Promise.all(targets.map((t, i) => api(`/api/bookings/${t.id}`, { method: 'PATCH', body: list[i] })));
+        // What each room was before, for Undo: the same fields that are sent, each room's own.
+        const before = targets.map((t, i) => Object.fromEntries(Object.keys(bodies[i]).map((key) => [key, t[key] ?? null])));
+        const send = (list) => Promise.all(targets.map((t, i) => Object.keys(list[i]).length && api(`/api/bookings/${t.id}`, { method: 'PATCH', body: list[i] })));
         // Pressing Save with nothing changed saves nothing, so "last edited" does not move.
         const unchanged = !guestChoice?.newGuest && bodies.every((body, i) => Object.keys(body).every((k) => String(body[k] ?? '') === String(before[i][k] ?? '')));
         if (!unchanged) {
           await send(bodies);
+          savedIds = targets.map((t) => t.id);
           const entry = {
             label: 'Booking edited',
             undo: async () => { await send(before); onSaved(); },
@@ -282,6 +311,7 @@ export function useBookingForm({
           }
         }
         const knownGuest = made[0]?.guest_id ?? null;
+        savedIds = made.map((m) => m.id);
         const entry = {
           label: finalStatus === 'on_hold' ? 'Hold placed' : 'Booking created',
           undo: async () => { await Promise.all(made.map((m) => api(`/api/bookings/${m.id}`, { method: 'DELETE' }))); onSaved(); },
@@ -298,13 +328,14 @@ export function useBookingForm({
         onSaved(away ? 'Booking created in two parts' : finalStatus === 'on_hold' ? 'Hold placed' : extraBodies.length ? `${made.length} bookings created` : roomIds.length > 1 ? `${roomIds.length} rooms booked` : 'Booking created', entry);
       }
       if (!edit) clearBookingDraft();
-      if (edit) {
-        setSaved(true);
-        await new Promise((resolve) => { setTimeout(resolve, 900); });
-      }
+      setSaved(true);
+      if (!edit) success(); // an edit's save bar gives its own
+      await new Promise((resolve) => { setTimeout(resolve, 400); });
       onDone();
+      // Once the sheet has left, the calendar may stamp the new booking into place.
+      if (savedIds.length) setTimeout(() => window.dispatchEvent(new CustomEvent('pulse:booking-saved', { detail: { ids: savedIds } })), 200);
     } catch (err) {
-      setError(err.message);
+      setError(err instanceof TypeError ? 'Not saved. Check the connection and try again.' : err.message);
       setBusy(false);
     }
   };
@@ -318,7 +349,7 @@ export function useBookingForm({
     setCheckInTime: (v) => { timesTouched.current = true; setCheckInTime(v); },
     setCheckOutTime: (v) => { timesTouched.current = true; setCheckOutTime(v); },
     status, setStatus, channel, setChannel, ratePlan, setRatePlan, adults, children, setChildren,
-    notes, setNotes, color, setColor: (v) => { colorTouched.current = true; setColor(v); }, companies: companyList, organization, editOrganization, label, setLabel,
+    notes, setNotes, mixedNotes, roomNotes, setRoomNote: (id, text) => setRoomNotes((all) => ({ ...all, [id]: text })), color, setColor: (v) => { colorTouched.current = true; setColor(v); }, companies: companyList, organization, editOrganization, label, setLabel,
     away, setAway, extraStays, setExtraStays, guestChoice, setGuestChoice, typedGuest, setTypedGuest, submit, remove,
   };
 }
