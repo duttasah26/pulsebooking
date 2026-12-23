@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Note, NotePencil, PencilSimple } from '@phosphor-icons/react';
+import { Note, PencilSimple, Plus } from '@phosphor-icons/react';
 import DrawCheck from '../DrawCheck';
 import RoomNumber from '../RoomNumber';
 import { useToast } from '../Toast';
@@ -267,20 +267,35 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
       </div>
     </div>
   );
+  // Every note button is the grey Tool button: 44px tall, one line.
+  const BUTTON = 'btn min-h-11 whitespace-nowrap';
   const addOne = (id, inCard) => (
-    <button type="button" className={`btn btn-quiet ${inCard ? '-my-1' : 'self-start'}`} aria-label={group ? `Add note for ${nameOf([id])}` : undefined} onClick={(e) => start([id], false, e.currentTarget)} disabled={editing || id < 0}>
-      <NotePencil size={20} aria-hidden="true" /> Add Note
+    <button type="button" className={`${BUTTON} ${inCard ? '-my-1 px-4' : 'w-full px-2'}`} aria-label={group ? `Add note for ${nameOf([id])}` : undefined} onClick={(e) => start([id], false, e.currentTarget)} disabled={editing || id < 0}>
+      <Plus className="ico-still" size={20} aria-hidden="true" /> Add Note
     </button>
   );
-  const roomButtons = (none) => !deleted && (
+  // The buttons at the foot of a card for several rooms. No notes: all rooms, or room by room. One shared note: only the way to split it
+  // (its pencil changes all). Different notes: add the same words below each.
+  const kinds = new Set(rooms.map((r) => clean(r.notes)));
+  const noNotes = kinds.size === 1 && kinds.has('');
+  const addAll = (label, plus) => (
+    <button type="button" className={`${BUTTON} flex-1 basis-0 px-0`} aria-label={plus ? undefined : `Add note to ${allOf}`} onClick={(e) => start(rooms.map((r) => r.id), true, e.currentTarget)} disabled={editing || rooms.some((r) => r.id < 0)}>
+      {plus && <Plus className="ico-still" size={20} aria-hidden="true" />}
+      {label}
+    </button>
+  );
+  const toggle = (label, name) => (
+    <button type="button" className={`${BUTTON} flex-1 basis-0 px-0`} aria-label={name} aria-expanded={byRoom} onClick={() => setByRoom((v) => !v)} disabled={editing}>{label}</button>
+  );
+  const roomButtons = () => !deleted && (
     <Expand open={!editing}>
-      <div className={`flex gap-2 ${none ? '' : 'pt-2'}`}>
-        <button type="button" className="btn btn-quiet flex-1 basis-0 whitespace-normal px-2 leading-5" onClick={(e) => start(rooms.map((r) => r.id), true, e.currentTarget)} disabled={rooms.some((r) => r.id < 0)}>
-          {none ? 'Add Note to All Rooms' : 'Add to All Rooms'}
-        </button>
-        {(shape.mode === 'none' || byRoom) && (
-          <button type="button" className="btn btn-quiet flex-1 basis-0 whitespace-normal px-2 leading-5" aria-expanded={byRoom} onClick={() => setByRoom((v) => !v)}>{byRoom ? 'Hide Rooms' : 'Note by Room'}</button>
-        )}
+      <div className="flex gap-2 pt-4">
+        {noNotes ? (
+          <>
+            {addAll('All Rooms')}
+            {byRoom ? toggle('Hide Rooms') : toggle('By Room', 'Add note by room')}
+          </>
+        ) : kinds.size === 1 ? toggle(byRoom ? 'Hide Rooms' : 'Note by Room') : addAll(`Add to ${split ? 'All Stays' : 'All Rooms'}`, true)}
       </div>
     </Expand>
   );
@@ -300,17 +315,16 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
   const bare = shape.mode === 'none' || (shape.mode === 'single' && !clean(b.notes) && !editing);
   if (bare && deleted) return null;
   if (bare && !group) return addOne(b.id, false);
-  if (bare && !editing) return roomButtons(true);
 
   // The same edge and padding as the dates card beside it. While writing the edge only goes clear, so nothing moves.
   const card = `rounded-lg border bg-surface p-4 ${editing ? 'border-transparent' : 'border-line'}`;
-  const heading = shape.mode === 'single' ? 'Note' : shape.mode === 'shared' ? `Note for ${allOf}` : byRoom ? 'Note by Room' : 'Notes';
+  const heading = shape.mode === 'none' ? 'Add Note' : shape.mode === 'single' ? 'Note' : shape.mode === 'shared' ? `Note for ${allOf}` : byRoom ? 'Note by Room' : 'Notes';
   const one = shape.mode === 'single' || shape.mode === 'shared';
   return (
     <section aria-labelledby="booking-note" className={card}>
       <div className="flex items-center justify-between gap-2">
         <h4 id="booking-note" className="flex items-center gap-2 text-base font-semibold">
-          <Note size={20} weight="fill" aria-hidden="true" className="shrink-0" /> {shape.mode === 'none' ? 'Notes' : heading}
+          <Note size={20} weight="fill" aria-hidden="true" className="shrink-0" /> {heading}
         </h4>
         {one && pencil(shape.lines[0])}
       </div>
@@ -318,11 +332,6 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
         <div className="mt-1">
           {words(same(shape.lines[0]), clean(byId.get(shape.lines[0][0])?.notes), group ? `Note for ${allOf}` : 'Note')}
           <Expand open={same(shape.lines[0])}>{same(shape.lines[0]) && buttons}</Expand>
-          {shape.mode === 'shared' && !deleted && (
-            <Expand open={!editing}>
-              <button type="button" className="btn btn-quiet mt-2 w-full" onClick={() => setByRoom(true)}>Note by Room</button>
-            </Expand>
-          )}
         </div>
       )}
       {shape.mode === 'list' && (
@@ -367,7 +376,7 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
           </ul>
         </Expand>
       )}
-      {group && roomButtons(false)}
+      {group && roomButtons()}
       {apart}
     </section>
   );
