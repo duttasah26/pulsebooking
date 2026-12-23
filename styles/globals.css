@@ -514,6 +514,7 @@ body {
         btn-danger-solid  only the last step of a confirm: solid brick, white words
     Not ranks
       btn-hold     put on hold, keep on hold: straw with a dashed edge, the hold's own look
+      btn-hold-solid  the main button when the result is a hold (Place Hold): solid yellow, dark words, both themes
       btn-on       selected (a chosen filter, tab or tool; chip-on looks the same): solid ink. A green tint never means "chosen"
       btn-inverse  any button sitting on an ink bar (the mode banner, the selection bar, the toast); a btn-danger there turns solid
 
@@ -583,6 +584,10 @@ body {
   }
   @media (hover: hover) { .btn-hold:hover { background-color: var(--hold-hover); } }
   .btn-hold:active { background-color: var(--hold-press); }
+
+  .btn-hold-solid { @apply font-semibold; color: #231c1a; background-color: #f0c23c; }
+  @media (hover: hover) { .btn-hold-solid:hover { background-color: #e6b62c; } }
+  .btn-hold-solid:active { background-color: #d9a91f; }
 
   .btn-on, .btn-on:hover, .btn-on:active {
     @apply font-semibold text-on-ink;
