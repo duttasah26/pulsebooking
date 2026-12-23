@@ -28,7 +28,7 @@ const CHIP = {
 export const STATUS_WORD = { confirmed: 'Confirmed', on_hold: 'On hold', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled' };
 
 function Chip({ tone, children }) {
-  return <span className={`shrink-0 whitespace-nowrap rounded px-1 font-semibold ${CHIP[tone] ?? 'bg-surface/80'}`}>{children}</span>;
+  return <span data-chip className={`shrink-0 whitespace-nowrap rounded px-1 font-semibold ${CHIP[tone] ?? 'bg-surface/80'}`}>{children}</span>;
 }
 const chipW = (text) => String(text).length * CH + CHIP_PAD;
 const ICON = 14; // an icon's width, as on the booking rows: a symbol and a number say what a word used to
