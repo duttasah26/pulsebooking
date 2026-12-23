@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Note, PencilSimple, Plus } from '@phosphor-icons/react';
-import DrawCheck from '../DrawCheck';
+import SaveButton from '../SaveButton';
 import RoomNumber from '../RoomNumber';
 import { useToast } from '../Toast';
 import { api } from '../../lib/useApi';
@@ -49,7 +49,7 @@ function Expand({ open, children }) {
     <div
       {...(open ? {} : { inert: '' })}
       onTransitionEnd={(e) => { if (!open && e.target === e.currentTarget) setMounted(false); }}
-      className={`${later ? 'note-open' : ''} grid transition-[grid-template-rows,opacity] duration-200 ease-[var(--ease-out)] motion-reduce:transition-[opacity] ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+      className={`${later ? 'note-open' : ''} grid transition-[grid-template-rows,opacity] ${open ? 'duration-200' : 'duration-150'} ease-[var(--ease-out)] motion-reduce:transition-[opacity] ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
     >
       {/* The padding, pulled back by the margin, leaves room for the keyboard's focus ring inside the clipped box. */}
       <div className="-m-1 min-h-0 overflow-hidden p-1">{kept.current}</div>
@@ -81,7 +81,8 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
   const field = useRef(null);
   const actions = useRef(null);
   const opener = useRef(null);
-  const timer = useRef(null);
+  const busy = useRef(false); // set at once, so a second press in the same frame does nothing
+  const owed = useRef(null); // the message with Undo, held until the field closes
   const toast = useToast();
 
   // What is drawn: one line per thing that has its own pencil.
@@ -101,9 +102,17 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
   const same = (ids) => editing && !edit.add && ids.length === edit.ids.length && ids.every((id) => edit.ids.includes(id));
   const emptyIds = shape.empties ?? [];
   const inPlace = editing && !edit.add && (shape.lines.some(same) || emptyIds.some((id) => same([id])));
+  const locked = phase === 'saving' || phase === 'saved';
+  // Compared here, on the device: with nothing to change, Save is off and nothing is sent.
+  const differs = (d) => (d.add ? d.text.trim() !== '' : d.ids.some((id) => d.text.trim() !== clean(d.base[id])));
 
   useEffect(() => { onEditing(editing); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // Closing the sheet early must not lose the Undo.
+  const tell = () => {
+    owed.current?.();
+    owed.current = null;
+  };
+  useEffect(() => () => tell(), []);
   // The field grows with its words.
   useLayoutEffect(() => {
     const el = field.current;
@@ -134,7 +143,7 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
   const type = (text) => {
     const next = { ...edit, text };
     setEdit(next);
-    keepDraft(b.id, next, text !== (next.add ? '' : next.base[next.ids[0]]));
+    keepDraft(b.id, next, differs(next));
   };
 
   // The pages hold these very objects (Bookings and Overview keep the ones the sheet was opened with), so they are brought up to date: the
@@ -159,12 +168,23 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
     changes.forEach((c) => apply(c.id, c[key]));
   };
 
+  // The button's word has been read.
+  const done = () => {
+    close();
+    tell();
+  };
+
   const save = async () => {
-    if (phase) return;
-    const words = edit.text.trim();
-    if (edit.add && !words) return stop();
+    if (busy.current || phase || !differs(edit)) return;
     setProblem(null);
+    busy.current = true;
+    const words = edit.text.trim();
     setPhase('saving');
+    const fail = (next) => {
+      setPhase('');
+      setProblem(next);
+      field.current?.focus({ preventScroll: true });
+    };
     try {
       const fresh = await Promise.all(edit.ids.map((id) => api(`/api/bookings/${id}`)));
       const newer = edit.add ? [] : fresh.filter((f) => clean(f.notes) !== edit.base[f.id] && clean(f.notes) !== words);
@@ -174,15 +194,16 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
         const next = { ...edit, base: { ...edit.base, ...Object.fromEntries(newer.map((f) => [f.id, clean(f.notes)])) } };
         setEdit(next);
         keepDraft(b.id, next);
-        setPhase('');
-        return setProblem({ text: 'Changed by someone else.', newer: newer.map((f) => f.id) });
+        return fail({ text: 'Changed by someone else.', newer: newer.map((f) => f.id) });
       }
       const changes = fresh
         .map((f) => ({ id: f.id, from: f.notes ?? null, to: edit.add ? bodyFor(f, { noteAdd: words }).notes : words || null }))
         .filter((c) => clean(c.from) !== clean(c.to));
       if (!changes.length) {
+        // The server already holds these words: nothing to write, so the field just closes.
         fresh.forEach((f) => apply(f.id, f.notes));
-        return stop();
+        keepDraft(b.id, edit, false);
+        return close();
       }
       await send(changes, 'to');
       keepDraft(b.id, edit, false);
@@ -199,11 +220,11 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
       };
       const entry = { label: 'Note edited', undo: () => move('from'), redo: () => move('to') };
       onSaved?.(undefined, entry);
-      toast({ message: 'Note saved', actionLabel: 'Undo', onAction: () => move('from').catch((err) => toast({ message: err.message })) });
-      timer.current = setTimeout(close, 900);
+      owed.current = () => toast({ message: 'Note saved', actionLabel: 'Undo', onAction: () => move('from').catch((err) => toast({ message: err.message })) });
     } catch (err) {
-      setPhase('');
-      setProblem({ text: err.message.startsWith('Note not saved') ? err.message : `Note not saved. ${err instanceof TypeError ? 'Check the connection and try again.' : err.message}` });
+      fail({ text: err.message.startsWith('Note not saved') ? err.message : `Note not saved. ${err instanceof TypeError ? 'Check the connection and try again.' : err.message}` });
+    } finally {
+      busy.current = false;
     }
   };
 
@@ -230,13 +251,13 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
           aria-label={label}
           rows={1}
           value={edit.text}
-          readOnly={Boolean(phase)}
+          readOnly={locked}
           onChange={(e) => type(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== 'Escape') return;
             e.preventDefault();
             e.stopPropagation(); // Escape drops the words, not the sheet
-            stop();
+            if (!locked) stop();
           }}
           className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-lg leading-7 text-ink caret-accent-text outline-none [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-none"
         />
@@ -248,7 +269,7 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
   const buttons = (
     <div ref={actions} className="scroll-mb-4 pt-2">
       {problem && (
-        <div role="alert" className="mb-2 text-base">
+        <div role="alert" className="animate-fade mb-2 text-base">
           <p className="font-medium text-danger">{problem.text}</p>
           {problem.newer?.map((id) => (
             <p key={id} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -259,11 +280,17 @@ export default function NoteCard({ booking: b, mates, onSaved, onEditing }) {
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="btn btn-quiet" onClick={stop} disabled={Boolean(phase)}>Cancel</button>
-        <button type="button" className="btn btn-primary" onClick={save} aria-busy={phase === 'saving'}>
-          {phase === 'saved' && <DrawCheck />}
-          <span aria-live="polite">{phase === 'saving' ? 'Saving' : phase === 'saved' ? 'Saved' : 'Save Note'}</span>
-        </button>
+        <button type="button" className="btn btn-quiet" onClick={stop} disabled={locked}>Cancel</button>
+        {/* Off until there is something to save, then green. */}
+        <SaveButton
+          state={phase || 'idle'}
+          words={{ idle: 'Save Note', saving: 'Saving', saved: 'Saved' }}
+          changed={!editing || locked || differs(edit)}
+          onDone={done}
+          onClick={save}
+          onMouseDown={(e) => e.preventDefault()} // the field keeps the focus, and a phone its keyboard
+          className="btn-primary"
+        />
       </div>
     </div>
   );
