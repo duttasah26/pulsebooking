@@ -7,7 +7,6 @@ import Layout from '../components/Layout';
 import ListPageSkeleton, { ListRowsSkeleton } from '../components/ListPageSkeleton';
 import BookingSheet from '../components/booking/BookingSheet';
 import BookingRow, { BOOKING_COLUMNS } from '../components/bookings/BookingRow';
-import { zoomFrom } from '../components/Sheet';
 import ViewsBar from '../components/ViewsBar';
 import FilterBar from '../components/FilterBar';
 import ViewOptions from '../components/ViewOptions';
@@ -182,7 +181,7 @@ export default function Bookings() {
               </li>
             )}
             {sec.items.map((b, bi) => (
-              <BookingRow key={b.id} b={b} index={bi} hidden={hidden} density={density} onOpen={(row, members, el) => zoomFrom(el, () => setSheet({ mode: 'edit', booking: row, group: members?.length > 1 ? members : undefined }))} onRestore={restore} onConfirm={confirmHold} onCancelHold={cancelHold} />
+              <BookingRow key={b.id} b={b} index={bi} hidden={hidden} density={density} current={Boolean(sheet?.booking) && (sheet.booking.id === b.id || Boolean(b.members?.some((m) => m.id === sheet.booking.id)))} onOpen={(row, members) => setSheet({ mode: 'edit', booking: row, group: members?.length > 1 ? members : undefined })} onRestore={restore} onConfirm={confirmHold} onCancelHold={cancelHold} />
             ))}
           </Fragment>
   );

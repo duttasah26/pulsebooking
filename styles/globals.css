@@ -704,27 +704,29 @@ main > canvas { animation: bg-in 1200ms var(--ease-out) backwards; }
   .row-in, .chip-in, .tray-in, .cell-in { animation: none; }
 }
 
-/* The booking pop-up rises from the bottom on phones (and landscape phones) and slides in from the right on tablets and
-   desktop, so it is clear where it came from and where Close sends it back. The dim layer behind it fades in. */
-@keyframes sheet-up {
-  from { opacity: 0; transform: translateY(1.5rem); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes sheet-side {
-  from { opacity: 0; transform: translateX(1.5rem); }
-  to { opacity: 1; transform: none; }
-}
+/* A sheet rises from the bottom edge on phones (and landscape phones) and slides in from the right on tablets and desktop, so it is
+   clear where it came from and where Close sends it back. It is opaque all the way: it only moves, it never fades or scales. The dim
+   layer behind fades with it. Transitions, not keyframes, so a close during the entrance carries on from where the sheet is. */
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.animate-sheet { animation: sheet-up var(--dur-slow) var(--ease-out); }
-@media (min-width: 768px) {
-  .animate-sheet { animation-name: sheet-side; }
-}
+:root { --sheet-off: 0 100%; }
+@media (min-width: 768px) { :root { --sheet-off: 100% 0; } }
 @media (min-width: 768px) and (orientation: landscape) and (max-height: 500px) {
-  .animate-sheet { animation-name: sheet-up; } /* a phone held sideways still gets the bottom sheet */
+  :root { --sheet-off: 0 100%; } /* a phone held sideways still gets the bottom sheet */
 }
+.animate-sheet { transition: translate 260ms var(--ease-out); }
+.animate-sheet-out { translate: var(--sheet-off); transition: translate 190ms var(--ease-out); }
+.animate-scrim { transition: opacity 260ms var(--ease-out); }
+.animate-scrim-out { opacity: 0; transition: opacity 190ms var(--ease-out); }
+@starting-style {
+  .animate-sheet { translate: var(--sheet-off); }
+  .animate-scrim { opacity: 0; }
+}
+/* A list row that opens a sheet tints under the finger, stays tinted while the sheet is open (data-open) and lets go slowly. */
+.sheet-row { transition: box-shadow 400ms var(--ease-out), background-color var(--dur-quick) var(--ease-out); }
+.sheet-row[data-open], .sheet-row:active:not(:has(button:not([data-row]):active)) { box-shadow: inset 0 0 0 100vmax var(--tint-press); transition-duration: 0ms; }
 .animate-fade { animation: fade-in var(--dur-base) var(--ease-out); }
 /* Form motion: a step rises in a little as it opens, and a message that needs attention fades in. All short, none looping. */
 @keyframes step-in {
@@ -807,12 +809,6 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
 @keyframes fade-out {
   to { opacity: 0; }
 }
-@keyframes sheet-down {
-  to { opacity: 0; transform: translateY(1.5rem); }
-}
-@keyframes sheet-away {
-  to { opacity: 0; transform: translateX(1.5rem); }
-}
 /* The phone menu: a drawer from the left edge, and back to it. Reduced motion keeps only the fade. */
 @keyframes drawer-in {
   from { opacity: 0; transform: translateX(-1.5rem); }
@@ -835,13 +831,6 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
   to { opacity: 0; transform: translateX(0.75rem); }
 }
 .animate-fade-out { animation: fade-out var(--dur-quick) var(--ease-in) forwards; }
-.animate-sheet-out { animation: sheet-down var(--dur-base) var(--ease-in) forwards; }
-@media (min-width: 768px) {
-  .animate-sheet-out { animation-name: sheet-away; }
-}
-@media (min-width: 768px) and (orientation: landscape) and (max-height: 500px) {
-  .animate-sheet-out { animation-name: sheet-down; }
-}
 .animate-dock-in { animation: dock-in var(--dur-slow) var(--ease-out); }
 .animate-dock-out { animation: dock-out var(--dur-base) var(--ease-in) forwards; }
 
@@ -875,11 +864,11 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
 /* Reduced motion: nothing slides or scales, but fades and colour changes stay, so an opening sheet or a pressed button
    still shows what happened. */
 @media (prefers-reduced-motion: reduce) {
-  .animate-sheet-out { animation-name: fade-out; }
+  .animate-sheet, .animate-sheet-out { transition: none; }
+  .animate-sheet-out { opacity: 0; }
   .animate-dock-in { animation-name: fade-in; }
   .animate-dock-out { animation-name: fade-out; }
   .skeleton::after { animation: none; display: none; }
-  .animate-sheet { animation-name: fade-in; }
   .animate-pop, .animate-bar-in { animation-duration: 120ms; }
   .animate-step, details[open] > .details-body { animation-name: fade-in; }
   .animate-shake { animation-name: fade-in; }

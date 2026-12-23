@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLeave } from './useLeave';
 import { CaretDown, Plus, X } from '@phosphor-icons/react';
 
@@ -51,44 +51,13 @@ async function playGenie(panel, lamp, dir, done) {
 const phoneish = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px)').matches;
 const sideBySide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
 
-// Card zoom: the row that was tapped grows into the sheet, and the sheet shrinks back into it, with the View Transitions API.
-// Only phones (a side panel does not grow out of a row), only where the browser has it, never with reduced motion. Anywhere else the update
-// just runs and the sheet's own slide plays. The name "zoom" is on one element at a time: the row only while opening, the panel only while closing.
-let pendingRow = null; // the row that just opened a sheet, handed to that sheet when it mounts
-const canZoom = () =>
-  typeof document !== 'undefined' && typeof document.startViewTransition === 'function' && !sideBySide() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-// from: the element on screen now. to: a function that finds the element on screen after the update.
-const zoomRun = (from, to, update) => {
-  const root = document.documentElement;
-  let target = null;
-  root.dataset.zoom = '1'; // switches off the sheet's own slide and sets the transition speed (styles/interactions.css)
-  from.style.viewTransitionName = 'zoom';
-  const vt = document.startViewTransition(() => {
-    from.style.viewTransitionName = '';
-    flushSync(update);
-    target = to();
-    if (target) target.style.viewTransitionName = 'zoom';
-  });
-  const done = () => {
-    delete root.dataset.zoom;
-    from.style.viewTransitionName = '';
-    if (target) target.style.viewTransitionName = '';
-    pendingRow = null;
-  };
-  vt.finished.then(done, done);
-};
-export function zoomFrom(row, update) {
-  if (!row || !row.isConnected || !canZoom()) return update();
-  pendingRow = row;
-  zoomRun(row, () => document.querySelector('[data-sheet-panel]'), update);
-}
-function zoomBack(row, panel, update) {
-  if (!row?.isConnected || !panel || !canZoom()) return false;
-  zoomRun(panel, () => row, update);
-  return true;
-}
+// Set around a sheet that takes another's place (a loading sheet, then the loaded one: components/guests/GuestSheet.js).
+// still: no entrance, it is already there. tall: full height from the first frame, so nothing resizes when the content arrives.
+export const SheetDefaults = createContext({});
 
 export default function Sheet({ title, onClose: closeNow, children, footer, actions, locked = false, wide = false, modeless = false, dockable = false, leaving: leavingProp }) {
+  const defaults = useContext(SheetDefaults);
+  const { still = false, tall = false } = dockable ? {} : defaults;
   const [ownLeaving, ownClose] = useLeave(closeNow);
   const leaving = leavingProp ?? ownLeaving;
   const [docked, setDocked] = useState(false);
@@ -99,19 +68,7 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
   const [enter, setEnter] = useState(() => (dockable && phoneish() ? 1 : 0)); // counts the times the sheet has to come out of the button
   const dockBtn = useRef(null);
   const panelRef = useRef(null);
-  const zoomRow = useRef(null);
-  // Read during the render, before the effect below clears pendingRow: a sheet that opened by zoom skips its own slide and scrim fade for good, so they do not replay when the transition ends.
-  const [zoomed] = useState(() => pendingRow != null);
-  useEffect(() => {
-    if (pendingRow) {
-      zoomRow.current = pendingRow;
-      pendingRow = null;
-    }
-  }, []);
-  const zoomClose = useCallback(() => {
-    if (!zoomBack(zoomRow.current, panelRef.current, closeNow)) ownClose();
-  }, [closeNow, ownClose]);
-  const onClose = leavingProp === undefined ? zoomClose : closeNow;
+  const onClose = leavingProp === undefined ? ownClose : closeNow;
   // Focus moves into the dialog when it opens, Tab stays inside it, and focus goes back to where it was when it closes.
   const root = useRef(null);
   useEffect(() => {
@@ -191,16 +148,16 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
       requestAnimationFrame(() => root.current?.focus({ preventScroll: true }));
     }
   };
-  // The panel's own animation: the usual slide up (GSAP takes over for a new booking on a phone).
+  // The panel's own movement: the opaque slide from the bottom edge (side edge on wide screens); GSAP takes over for a new booking on a phone.
   const fromFab = dockable && phoneish();
-  const panelAnim = leaving ? 'animate-sheet-out' : zoomed || moved || fromFab ? '' : 'animate-sheet';
+  const panelAnim = leaving ? 'animate-sheet-out' : still || moved || fromFab ? '' : 'animate-sheet';
   const lampOn = docked || docking || opening || restoring; // the New Booking button is on view while the sheet is on its way to or from it
-  const scrimAnim = leaving || docking ? 'animate-fade-out' : restoring ? 'animate-fade' : zoomed || moved ? '' : 'animate-fade';
+  const scrimAnim = leaving ? 'animate-scrim-out' : docking ? 'animate-fade-out' : restoring ? 'animate-fade' : still || moved ? '' : 'animate-scrim';
 
   const node = (
     <div ref={root} tabIndex={-1} onKeyDown={keepFocus} data-sheet-root data-docked={docked ? '' : undefined} className={`fixed inset-0 z-40 flex items-end outline-none md:justify-end short:justify-center short:pl-[env(safe-area-inset-left)] short:pr-[env(safe-area-inset-right)] ${modeless ? 'md:pointer-events-none' : ''}`} role="dialog" aria-modal={!modeless && !docked} aria-label={title}>
       <button type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${scrimAnim}`} data-sheet-scrim onClick={locked ? undefined : onClose} />
-      <div ref={panelRef} data-sheet-panel className={`${panelAnim} relative flex max-h-[92dvh] w-full flex-col rounded-t-lg bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-lg`}>
+      <div ref={panelRef} data-sheet-panel className={`${panelAnim} relative flex max-h-[92dvh] ${tall ? 'h-[92dvh]' : ''} w-full flex-col rounded-t-lg bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-lg`}>
         <div className="flex min-h-16 items-center justify-between gap-3 border-b border-line px-4 py-2">
           <h2 className="t-title min-w-0 truncate">{title}</h2>
           <div className="flex shrink-0 items-center gap-1">

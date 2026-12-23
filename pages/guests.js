@@ -13,7 +13,6 @@ import { DOCK_GRID } from '../components/Dock';
 import FilterSortPanel from '../components/bookings/FilterSortPanel';
 import GuestRow, { GUEST_COLUMNS } from '../components/guests/GuestRow';
 import GuestSheet from '../components/guests/GuestSheet';
-import { zoomFrom } from '../components/Sheet';
 import { Swap } from '../components/Motion';
 import CompanyList from '../components/guests/CompanyList';
 import DeletedGuests from '../components/guests/DeletedGuests';
@@ -245,7 +244,7 @@ export default function Guests() {
               <ul className={`animate-settle divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface transition-opacity ${list.loading ? 'opacity-70' : ''}`}>
                 {guests.map((g) => {
                   const partner = partnerOf(g);
-                  return <GuestRow key={g.id} g={g} onOpen={(id, el) => zoomFrom(el, () => setOpen(id))} hidden={hidden} density={density} duplicate={Boolean(partner)} onMerge={partner ? () => setMerge({ a: g.id, b: partner.id }) : undefined} />;
+                  return <GuestRow key={g.id} g={g} current={open === g.id} onOpen={setOpen} hidden={hidden} density={density} duplicate={Boolean(partner)} onMerge={partner ? () => setMerge({ a: g.id, b: partner.id }) : undefined} />;
                 })}
               </ul>
             </>
@@ -258,7 +257,7 @@ export default function Guests() {
         {wide && tab === 'guests' && <FilterDock wide open={dockOpen} onToggle={setDockOpen}>{panel}</FilterDock>}
       </div>
 
-      {open && <GuestSheet id={open} onClose={() => setOpen(null)} onChanged={() => { list.reload(); dupes.reload(); }} />}
+      {open && <GuestSheet id={open} row={list.data?.find((g) => g.id === open)} onClose={() => setOpen(null)} onChanged={() => { list.reload(); dupes.reload(); }} />}
       {merge && <MergeSheet a={merge.a} b={merge.b} onClose={() => setMerge(null)} onDone={merged} />}
     </Layout>
   );

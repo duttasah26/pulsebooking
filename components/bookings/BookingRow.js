@@ -26,7 +26,7 @@ const Day = ({ d }) => <><span className="sm:hidden">{fmtDayMonth(d)}</span><spa
 // minimal: the quiet form for a narrow list (the Overview): the name, then room, dates, nights and guests in small plain text, no badge or chip.
 // On a phone the row keeps only what tells stays apart (name, room, dates, nights, guests): the organization and contact are in the
 // booking itself, one tap away. A deleted booking offers Restore; a hold offers Confirm and Cancel in one click. Checked-out and cancelled stays are faded.
-export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm, onCancelHold, hidden = [], density = 'roomy', minimal = false }) {
+export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm, onCancelHold, hidden = [], density = 'roomy', minimal = false, current = false }) {
   const { settings } = useSettings();
   const isDeleted = Boolean(b.deleted_at);
   const finished = !isDeleted && (b.status === 'checked_out' || b.status === 'cancelled');
@@ -44,11 +44,12 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
   return (
     // content-visibility keeps long lists cheap: rows far off screen are not painted
     <li style={{ '--i': index }} className={`row-in [content-visibility:auto] ${roomy ? '[contain-intrinsic-size:auto_4rem]' : '[contain-intrinsic-size:auto_2.5rem]'}`}>
-      <div className={`flex items-stretch transition-colors duration-150 ${isDeleted ? '' : 'hover:bg-surface-2'}`}>
+      <div data-open={current ? '' : undefined} className={`flex items-stretch ${isDeleted ? '' : 'sheet-row hover:bg-surface-2'}`}>
       <button
         type="button"
+        data-row
         disabled={isDeleted}
-        onClick={(e) => onOpen(b, members, e.currentTarget)}
+        onClick={() => onOpen(b, members)}
         className={`flex min-w-0 flex-1 items-center gap-3 pl-4 text-left ${chevron ? 'pr-0' : 'pr-4'} ${minimal ? 'min-h-14 py-3' : `md:pl-6 ${chevron ? '' : 'md:pr-6'} ${roomy ? 'min-h-[4.5rem] py-3' : 'min-h-11 py-1'}`} ${finished ? 'text-ink/75' : ''}`}
       >
         <span aria-hidden="true" className={`shrink-0 rounded-md ${minimal ? 'size-3.5' : 'size-4'}`} style={{ backgroundColor: colorFor(b, settings).bg, boxShadow: `inset 0 0 0 1.5px ${colorFor(b, settings).border}` }} />
