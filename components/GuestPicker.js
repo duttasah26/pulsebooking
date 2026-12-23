@@ -1,12 +1,99 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Buildings, Envelope, MagnifyingGlass, Phone, Plus, User } from '@phosphor-icons/react';
 import FieldLabel from './FieldLabel';
 import ColorPicker from './booking/ColorPicker';
-import { useApi, useDebounced } from '../lib/useApi';
+import { api } from '../lib/useApi';
+import { useGuestList } from '../lib/guestList';
+import { indexGuests, rankGuests, searchGuests } from '../lib/guestMatch';
 import { fmtDayMonthYear } from '../lib/dates';
 import { resolveColor } from '../lib/colors';
 
 const contact = (g) => [g.phone, g.email].filter(Boolean).join(', ');
+const SHOWN = 30; // the list scrolls; a name shared by hundreds needs a few more letters
+const looksLikePhone = (text) => /^\+?[\d\s()-]{3,}$/.test(text);
+
+/*
+  Matches as they are typed. The kept list (lib/guestList.js) is searched right here, from the first letter. Until it has arrived, or
+  when the hotel has more guests than it holds, the server is asked instead, and an answer for older text is never shown.
+  With nothing typed there are none, so the form stays short.
+*/
+function useMatches(typed) {
+  const { list, error, reload } = useGuestList();
+  const index = useMemo(() => indexGuests(list?.guests ?? []), [list]);
+  const remote = Boolean(typed) && (!list || list.more);
+  const [answer, setAnswer] = useState({ typed: null, rows: [], error: null });
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (!remote) return undefined;
+    let live = true;
+    const timer = setTimeout(() => {
+      api(`/api/guests?q=${encodeURIComponent(typed)}`)
+        .then((rows) => live && setAnswer({ typed, rows: rankGuests(rows, typed), error: null }))
+        .catch((e) => live && setAnswer({ typed, rows: [], error: e }));
+    }, 120);
+    return () => { live = false; clearTimeout(timer); };
+  }, [remote, typed, tries]);
+  const local = useMemo(() => (typed && !remote ? searchGuests(index, typed) : []), [index, typed, remote]);
+
+  const current = answer.typed === typed;
+  const rows = !remote ? local : current ? answer.rows : [];
+  return {
+    rows,
+    searching: remote && !current,
+    failed: remote ? current && Boolean(answer.error) : !list && Boolean(error),
+    retry: () => { setAnswer({ typed: null, rows: [], error: null }); setTries((n) => n + 1); reload(); },
+  };
+}
+
+/*
+  The room the results may take, so that the button under them is never behind the footer or the phone's keyboard. The space is what
+  is left of the sheet (or the screen) once the search field is at its top; if the button is still out of sight while typing, the
+  sheet is scrolled to put it there.
+*/
+function useFit(root, deps) {
+  const [height, setHeight] = useState(288);
+  const fit = () => {
+    const box = root.current;
+    const list = box?.querySelector('[data-guest-results]');
+    const add = box?.querySelector('[data-guest-add]');
+    if (!add) return;
+    const view = window.visualViewport;
+    const sheet = box.closest('[data-scroll-body]');
+    // Sizes, not positions: the sheet may still be sliding up.
+    let room = view ? view.height : window.innerHeight;
+    if (sheet) {
+      // What the keyboard covers, measured up from the bottom of the window, where the sheet stands.
+      const covered = view ? Math.max(0, window.innerHeight - view.offsetTop - view.height) : 0;
+      const under = sheet.parentElement.offsetHeight - sheet.offsetTop - sheet.offsetHeight; // a footer below the scrolling part
+      const foot = [...sheet.querySelectorAll('.sticky.bottom-0')].find((el) => el.offsetParent)?.offsetHeight ?? 0; // one inside it
+      room = sheet.clientHeight - Math.max(foot, covered - under, 0);
+    }
+    if (list) {
+      const above = list.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      const below = box.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+      // While the field is not in use the sheet is where it was left, so only what is left under the field counts.
+      const used = sheet && !box.contains(document.activeElement) ? Math.max(0, box.getBoundingClientRect().top - sheet.getBoundingClientRect().top + sheet.scrollTop - 8) : 0;
+      setHeight(Math.round(Math.min(288, Math.max(56, room - used - above - below - 24))));
+    }
+    if (sheet && box.contains(document.activeElement)) {
+      const top = sheet.getBoundingClientRect().top;
+      if (add.getBoundingClientRect().bottom > top + room) sheet.scrollBy({ top: box.getBoundingClientRect().top - top - 8 });
+    }
+  };
+  const latest = useRef(fit);
+  latest.current = fit;
+  useEffect(() => { latest.current(); }, [...deps, height]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const again = () => latest.current();
+    window.visualViewport?.addEventListener('resize', again);
+    window.addEventListener('resize', again);
+    return () => {
+      window.visualViewport?.removeEventListener('resize', again);
+      window.removeEventListener('resize', again);
+    };
+  }, []);
+  return [height, () => requestAnimationFrame(() => latest.current())];
+}
 
 /*
   Pick an existing guest or add a new one.
@@ -22,10 +109,16 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
   const [adding, setAdding] = useState(Boolean(back?.newGuest));
   const [draft, setDraft] = useState({ name: '', phone: '', email: '', organization: '', color: null, ...back?.newGuest });
 
-  const debounced = useDebounced(query.trim());
-  const search = useApi(!selected && !adding && debounced.length >= 2 ? `/api/guests?q=${encodeURIComponent(debounced)}` : null);
-  const found = search.data ?? [];
-  const matches = found.slice(0, 30); // the list scrolls; the server sends at most 100, so a name shared by hundreds still needs a few more letters
+  const typed = query.trim();
+  const { rows, searching, failed, retry } = useMatches(typed);
+  const matches = rows.slice(0, SHOWN);
+  const [active, setActive] = useState(-1); // the result the arrow keys are on
+  const box = useRef(null);
+  const listId = useId();
+  const [height, refit] = useFit(box, [typed, matches.length, searching, failed, selected, adding]);
+  useEffect(() => {
+    if (active >= 0) box.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
 
   // Lets a hold use whatever was typed here as its label, even if no guest was picked.
   useEffect(() => {
@@ -94,15 +187,36 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
           color={draft.color}
           onChange={(color) => setDraft({ ...draft, color })}
         />
-        <button type="button" className="btn btn-quiet" onClick={() => { setAdding(false); setQuery(draft.name); }}>
+        <button type="button" className="btn btn-quiet" onClick={() => { setAdding(false); setQuery(draft.name || draft.phone); }}>
           Back to Search
         </button>
       </fieldset>
     );
   }
 
+  const addNew = () => {
+    const phone = looksLikePhone(typed);
+    setAdding(true);
+    setDraft({ name: phone ? '' : typed, phone: phone ? typed : '', email: '', organization: '', color: null });
+  };
+  const keys = (e) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((i) => Math.max(0, Math.min(matches.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))));
+    } else if (e.key === 'Enter' && (typed || active >= 0)) {
+      e.preventDefault(); // Enter here chooses a guest; it never moves the form on
+      if (matches[active]) setSelected(matches[active]);
+    } else if (e.key === 'Escape' && (query || active >= 0)) {
+      e.preventDefault();
+      e.stopPropagation(); // the first Escape clears the search, the next one closes the sheet
+      setQuery('');
+      setActive(-1);
+    }
+  };
+
   return (
-    <div>
+    <div ref={box}>
       <FieldLabel icon={User} htmlFor="guest-search" hidden>Guest</FieldLabel>
       <div className="relative">
         <MagnifyingGlass size={20} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -110,45 +224,66 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
           id="guest-search"
           name="guest-search"
           type="search"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={matches.length > 0}
+          aria-controls={listId}
+          aria-activedescendant={matches[active] ? `${listId}-${matches[active].id}` : undefined}
           spellCheck={false}
           className="field pl-12"
-          placeholder="Search by name, phone or email…"
+          placeholder="Name, phone or email…"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setActive(-1); }}
+          onKeyDown={keys}
+          onFocus={refit}
           autoComplete="off"
         />
       </div>
-      {debounced.length >= 2 && (
-        <div className="mt-2 space-y-2">
-          {(matches.length > 0 || search.loading) && (
-            <ul className="max-h-72 divide-y divide-line overflow-y-auto overscroll-contain border-y border-line bg-surface">
-              {matches.map((g) => (
-                <li key={g.id}>
-                  <button type="button" className="flex min-h-14 w-full flex-col items-start justify-center px-4 py-3 text-left hover:bg-surface-2" onClick={() => setSelected(g)}>
-                    <span className="font-semibold">{g.name}</span>
-                    <span className="text-[0.9375rem] text-muted">
-                      {contact(g) || 'No phone or email'}
-                      {g.organization ? `, ${g.organization}` : ''}
-                      {Number(g.stays) > 0 && `, ${g.stays} stay${Number(g.stays) === 1 ? '' : 's'}, last ${fmtDayMonthYear(g.last_check_in)}`}
-                    </span>
-                  </button>
-                </li>
-              ))}
-              {search.loading && matches.length === 0 && <li className="px-4 py-3 text-[0.9375rem] text-muted">Searching…</li>}
-            </ul>
-          )}
-          {found.length > matches.length && <p className="px-1 text-[0.9375rem] text-muted">Showing {matches.length} of {found.length}{found.length >= 100 ? '+' : ''}. Type more to narrow it down.</p>}
-          {/* Stays in view at the bottom of the panel while the list is on screen, never at the end of a long scroll. */}
-          <div className="sticky bottom-[4.75rem] z-10 bg-surface pb-1 pt-1">
-          <button
-            type="button"
-            className="btn btn-block btn-soft"
-            onClick={() => { setAdding(true); setDraft({ name: query.trim(), phone: '', email: '', organization: '', color: null }); }}
-          >
-            <Plus className="ico-turn" size={18} weight="bold" aria-hidden="true" /> Add &ldquo;{query.trim()}&rdquo; as a New Guest
-          </button>
-          </div>
-        </div>
+      <p className="sr-only" role="status">{typed && !searching ? `${rows.length} ${rows.length === 1 ? 'guest' : 'guests'} found` : ''}</p>
+      {failed && (
+        <p role="alert" className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-danger-soft px-4 py-2 text-base text-danger">
+          Could not load guests.
+          <button type="button" className="btn" onClick={retry}>Try Again</button>
+        </p>
+      )}
+      {(matches.length > 0 || searching) && (
+        <ul
+          id={listId}
+          data-guest-results
+          role="listbox"
+          aria-label="Matching guests"
+          className="mt-2 divide-y divide-line overflow-y-auto overscroll-contain border-y border-line bg-surface"
+          style={{ maxHeight: height }}
+        >
+          {matches.map((g, i) => (
+            <li key={g.id} role="presentation">
+              <button
+                type="button"
+                id={`${listId}-${g.id}`}
+                role="option"
+                aria-selected={i === active}
+                tabIndex={-1}
+                className={`flex min-h-14 w-full flex-col items-start justify-center px-4 py-2 text-left hover:bg-surface-2 ${i === active ? 'bg-tint' : ''}`}
+                onClick={() => setSelected(g)}
+              >
+                <span className="max-w-full truncate font-semibold">{g.name}</span>
+                <span className="line-clamp-2 max-w-full text-[0.9375rem] text-muted [overflow-wrap:anywhere]">
+                  {/* One way to reach them: the email only when it is what was typed, or all there is. */}
+                  {(typed.length > 2 && g.email?.toLowerCase().includes(typed.toLowerCase()) && !g.name.toLowerCase().includes(typed.toLowerCase()) ? g.email : g.phone || g.email) || 'No phone or email'}
+                  {Number(g.stays) > 0 && `, ${g.stays} stay${Number(g.stays) === 1 ? '' : 's'}, last ${fmtDayMonthYear(g.last_check_in)}`}
+                  {g.organization ? `, ${g.organization}` : ''}
+                </span>
+              </button>
+            </li>
+          ))}
+          {searching && <li role="presentation" className="px-4 py-3 text-[0.9375rem] text-muted">Searching…</li>}
+        </ul>
+      )}
+      {typed && rows.length > matches.length && <p className="mt-2 px-1 text-[0.9375rem] text-muted">Showing {matches.length} of {rows.length}. Type more to narrow it down.</p>}
+      {typed && (
+        <button type="button" data-guest-add className="btn btn-block btn-soft mt-2" onClick={addNew}>
+          <Plus className="ico-turn" size={18} weight="bold" aria-hidden="true" /> Add &ldquo;{typed}&rdquo; as a New Guest
+        </button>
       )}
     </div>
   );
