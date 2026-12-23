@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLeave } from './useLeave';
 import { CaretDown, Plus, X } from '@phosphor-icons/react';
@@ -10,44 +10,9 @@ import { CaretDown, Plus, X } from '@phosphor-icons/react';
 // modeless: on a tablet or desktop the panel is not modal: no dimming scrim, the page behind it stays usable (a booking in a list can be
 // pressed to swap the panel), the page scrolls, and focus is not trapped. On a phone it is still a modal bottom sheet. Supplementary details
 // (a booking) are modeless; a form being filled in stays modal.
-// dockable: on a phone the sheet opens out of the New Booking button (upright: over the tab bar's centre button; sideways: at the bottom right), and a
-// button in the header shrinks it back into that button, which then shows a small 1 (one unfinished booking); tapping it grows the sheet out again. The sheet stays
+// dockable: on a phone a button in the header hides the sheet (it slides down) into the New Booking button (upright: over the tab bar's centre button;
+// sideways: at the bottom right), which then shows a small 1 (one unfinished booking); tapping it slides the sheet up again. The sheet stays
 // mounted (only hidden by CSS, see styles/interactions.css), so what was typed is kept. Wide screens show neither.
-// The genie: the sheet pours into the New Booking button and comes back out of it. GSAP drives it (loaded only when needed): one timeline
-// of transform and opacity (all on the compositor), started after the form has mounted so a heavy first render cannot stutter it.
-export const preloadGenie = () => import('gsap');
-let gsapReady = null;
-const getGsap = () => (gsapReady ??= import('gsap').then((m) => m.gsap || m.default));
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-// dir 'out': the sheet pours into the button. dir 'in': it comes back out after a short delay. The origin is the button's centre.
-async function playGenie(panel, lamp, dir, done) {
-  if (!panel) return done?.();
-  if (reducedMotion() || !lamp) {
-    panel.style.opacity = '';
-    return done?.();
-  }
-  const gsap = await getGsap();
-  gsap.killTweensOf(panel);
-  gsap.set(panel, { clearProps: 'transform' }); // a sheet that was poured into the button is still shrunk: measure it at full size
-  const p = panel.getBoundingClientRect();
-  const l = lamp.getBoundingClientRect();
-  gsap.set(panel, { transformOrigin: `${l.left + l.width / 2 - p.left}px ${l.top + l.height / 2 - p.top}px`, force3D: true });
-  const tl = gsap.timeline({ onComplete: () => { if (dir === 'in') gsap.set(panel, { clearProps: 'transform,opacity,transformOrigin,willChange' }); done?.(); } }); // going in, it stays shrunk and clear until React hides it, so it never flashes back to full size
-  // One continuous motion, not stages: width, height, lean and fade run side by side with their own eases, so nothing stops and restarts.
-  // Height leads and width follows, which is what gives the pinched, pouring shape of a genie.
-  if (dir === 'out') {
-    tl.to(panel, { scaleY: 0.05, duration: 0.26, ease: 'power3.in' }, 0)
-      .to(panel, { scaleX: 0.03, duration: 0.22, ease: 'power2.in' }, 0)
-      .to(panel, { skewX: -8, duration: 0.26, ease: 'power1.in' }, 0)
-      .to(panel, { opacity: 0, duration: 0.1, ease: 'none' }, 0.16);
-  } else {
-    gsap.set(panel, { scaleX: 0.03, scaleY: 0.05, skewX: 9, opacity: 0 });
-    tl.to(panel, { opacity: 1, duration: 0.08, ease: 'none' }, 0.02)
-      .to(panel, { scaleY: 1, duration: 0.3, ease: 'power3.out' }, 0.02)
-      .to(panel, { scaleX: 1, duration: 0.34, ease: 'power2.out' }, 0.02)
-      .to(panel, { skewX: 0, duration: 0.3, ease: 'power2.out' }, 0.02);
-  }
-}
 const phoneish = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px)').matches;
 const sideBySide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
 
@@ -61,11 +26,9 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
   const [ownLeaving, ownClose] = useLeave(closeNow);
   const leaving = leavingProp ?? ownLeaving;
   const [docked, setDocked] = useState(false);
-  const [docking, setDocking] = useState(false); // shrinking toward the New Booking button
-  const [restoring, setRestoring] = useState(false); // growing back out of it
-  const [opening, setOpening] = useState(() => dockable && phoneish()); // still growing out of the New Booking button for the first time
-  const [moved, setMoved] = useState(false); // has been docked once: its opening slide must not replay
-  const [enter, setEnter] = useState(() => (dockable && phoneish() ? 1 : 0)); // counts the times the sheet has to come out of the button
+  const [docking, setDocking] = useState(false); // sliding away, about to be hidden
+  const dockTimer = useRef(null);
+  useEffect(() => () => clearTimeout(dockTimer.current), []);
   const dockBtn = useRef(null);
   const panelRef = useRef(null);
   const onClose = leavingProp === undefined ? ownClose : closeNow;
@@ -105,59 +68,28 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
     };
   }, [onClose, locked, modeless, docked]);
 
-  // Coming out of the New Booking button (opening, or restoring): hide the panel before the first paint, wait two frames so the form has mounted, then play.
-  useLayoutEffect(() => {
-    if (!enter) return undefined;
-    const panel = panelRef.current;
-    if (!panel) return undefined;
-    panel.style.opacity = '0';
-    let dead = false;
-    let f2 = 0;
-    const f1 = requestAnimationFrame(() => {
-      f2 = requestAnimationFrame(() => {
-        if (dead) return;
-        playGenie(panel, dockBtn.current, 'in', () => {
-          setOpening(false);
-          setRestoring(false);
-        });
-      });
-    });
-    return () => {
-      dead = true;
-      cancelAnimationFrame(f1);
-      cancelAnimationFrame(f2);
-    };
-  }, [enter]);
-  useEffect(() => () => {
-    const panel = panelRef.current;
-    if (panel) getGsap().then((g) => g.killTweensOf(panel));
-  }, []);
   const dock = (on) => {
-    setMoved(true);
     if (on) {
       setDocking(true);
-      playGenie(panelRef.current, dockBtn.current, 'out', () => {
+      dockTimer.current = setTimeout(() => {
         setDocking(false);
         setDocked(true);
         requestAnimationFrame(() => dockBtn.current?.focus({ preventScroll: true }));
-      });
+      }, 190); // the slide down (.animate-sheet-out)
     } else {
-      setDocked(false);
-      setRestoring(true);
-      setEnter((n) => n + 1);
+      setDocked(false); // shown again, .animate-sheet slides it up
       requestAnimationFrame(() => root.current?.focus({ preventScroll: true }));
     }
   };
-  // The panel's own movement: the opaque slide from the bottom edge (side edge on wide screens); GSAP takes over for a new booking on a phone.
-  const fromFab = dockable && phoneish();
-  const panelAnim = leaving ? 'animate-sheet-out' : still || moved || fromFab ? '' : 'animate-sheet';
-  const lampOn = docked || docking || opening || restoring; // the New Booking button is on view while the sheet is on its way to or from it
-  const scrimAnim = leaving ? 'animate-scrim-out' : docking ? 'animate-fade-out' : restoring ? 'animate-fade' : still || moved ? '' : 'animate-scrim';
+  // The panel's own movement: the opaque slide from the bottom edge (side edge on wide screens). It never fades or scales.
+  const away = leaving || docking;
+  const panelAnim = away ? 'animate-sheet-out' : still ? '' : 'animate-sheet';
+  const scrimAnim = away ? 'animate-scrim-out' : still ? '' : 'animate-scrim';
 
   const node = (
     <div ref={root} tabIndex={-1} onKeyDown={keepFocus} data-sheet-root data-docked={docked ? '' : undefined} className={`fixed inset-0 z-40 flex items-end outline-none md:justify-end short:justify-center short:pl-[env(safe-area-inset-left)] short:pr-[env(safe-area-inset-right)] ${modeless ? 'md:pointer-events-none' : ''}`} role="dialog" aria-modal={!modeless && !docked} aria-label={title}>
       <button type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${scrimAnim}`} data-sheet-scrim onClick={locked ? undefined : onClose} />
-      <div ref={panelRef} data-sheet-panel className={`${panelAnim} relative flex max-h-[92dvh] ${tall ? 'h-[92dvh]' : ''} w-full flex-col rounded-t-lg bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-lg`}>
+      <div ref={panelRef} data-sheet-panel className={`${panelAnim} relative flex max-h-[92dvh] ${tall ? 'h-[92dvh]' : ''} w-full flex-col rounded-t-2xl bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-2xl`}>
         <div className="flex min-h-16 items-center justify-between gap-3 border-b border-line px-4 py-2">
           <h2 className="t-title min-w-0 truncate">{title}</h2>
           <div className="flex shrink-0 items-center gap-1">
@@ -185,10 +117,10 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
           onClick={() => dock(false)}
           aria-label="Show the unfinished new booking"
           title="Show the unfinished new booking"
-          className={`btn btn-primary ${docked ? 'animate-pop' : ''} tab-new tab-new-dock z-40 transition-opacity duration-200 ${lampOn ? '' : 'pointer-events-none opacity-0'}`}
+          className={`btn btn-primary tab-new tab-new-dock z-40 ${docked ? '' : 'invisible'}`}
         >
           <Plus size={28} weight="bold" aria-hidden="true" />
-          <span aria-hidden="true" className={`absolute -right-1 -top-1 ${docked || docking ? 'grid' : 'hidden'} size-6 place-items-center rounded-full bg-ink text-xs font-semibold leading-none text-canvas ring-2 ring-canvas`}>1</span>
+          <span aria-hidden="true" className={`absolute -right-1 -top-1 grid size-6 place-items-center rounded-full bg-ink text-xs font-semibold leading-none text-canvas ring-2 ring-canvas`}>1</span>
         </button>
       )}
     </div>
