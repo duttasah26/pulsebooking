@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import CompanyPicker from '../CompanyPicker';
 import DateField from '../DateField';
-import { ArrowRight, CaretDown, WarningCircle, Baby, Bed, Buildings, CalendarBlank, Palette, SignIn, SignOut, Suitcase, Tag, User, Users, Plus, X, Megaphone, Note, Receipt, CheckCircle, Clock } from '@phosphor-icons/react';
+import { ArrowRight, CaretDown, WarningCircle, Baby, Bed, Buildings, CalendarBlank, Palette, Suitcase, Tag, User, Users, Plus, X, Megaphone, Note, Receipt, CheckCircle, Clock } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import FieldLabel from '../FieldLabel';
 import GuestPicker from '../GuestPicker';
 import DateRangePicker from '../DateRangePicker';
@@ -452,8 +453,8 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
         <div>
           {allIds.length > 1 && <p className="mb-1 text-base font-medium">{forAll ? 'Times for all rooms' : `Times for Room ${numberOf(activeId)}`}</p>}
           <MomentPair>
-            <Moment icon={SignIn} tone="text-ok-text" label="Check-in" id="b-in" time={timeIn} onTime={(v) => setRoomTimes(activeId, { checkInTime: v })} />
-            <Moment icon={SignOut} tone="text-danger" label="Check-out" id="b-out" time={timeOut} onTime={(v) => setRoomTimes(activeId, { checkOutTime: v })} />
+            <Moment icon={CheckInIcon} tone="text-ok-text" label="Check-in" id="b-in" time={timeIn} onTime={(v) => setRoomTimes(activeId, { checkInTime: v })} />
+            <Moment icon={CheckOutIcon} tone="text-danger" label="Check-out" id="b-out" time={timeOut} onTime={(v) => setRoomTimes(activeId, { checkOutTime: v })} />
           </MomentPair>
         </div>
         {f.nights >= 3 && (f.away ? (

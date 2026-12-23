@@ -1,9 +1,10 @@
-import { Check, Clock, SignIn, SignOut, Trash, XCircle } from '@phosphor-icons/react';
+import { Check, Clock, Trash, XCircle } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from './StayIcons';
 import { STATUS_LABEL } from '../lib/status';
 
 // Status is shown with an icon as well as text, so it never depends on colour alone. The colours match the calendar:
 // Confirmed green, On hold straw (dashed edge), Checked in solid green, Checked out grey, Cancelled and Deleted red.
-export const STATUS_ICON = { confirmed: Check, on_hold: Clock, checked_in: SignIn, checked_out: SignOut, cancelled: XCircle };
+export const STATUS_ICON = { confirmed: Check, on_hold: Clock, checked_in: CheckInIcon, checked_out: CheckOutIcon, cancelled: XCircle };
 // A badge often sits on a coloured card, and in dark the soft fills are see-through tints, so each one is laid over the page surface first:
 // the badge keeps its own clean colour whatever is under it (in light the fills are solid, so nothing changes).
 const over = (token) => `bg-surface dark:bg-surface/70 bg-[image:linear-gradient(var(--${token}),var(--${token}))]`;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Bed, Buildings, Moon, Check, Clock, Envelope, Megaphone, Phone, Receipt, SignIn, SignOut, Users, Stack, Trash, PencilSimple, User, ArrowUpRight } from '@phosphor-icons/react';
+import { Bed, Buildings, Moon, Check, Clock, Envelope, Megaphone, Phone, Receipt, Users, Stack, Trash, PencilSimple, User, ArrowUpRight } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import StatusBadge from '../StatusBadge';
 import ShineCard from '../ShineCard';
 import HoldButton from '../HoldButton';
@@ -135,8 +136,8 @@ export default function BookingDetails({
       {/* When: the two moments that matter most, large, with the length of the stay inside the same card. */}
       <section aria-label="Dates" className="overflow-hidden rounded-lg border border-line bg-surface">
         <div className="grid grid-cols-2 divide-x divide-line">
-          <Moment icon={SignIn} tone="text-ok-text" label="Check-in" date={b.check_in} time={b.check_in_time} fallback={settings.checkInTime} />
-          <Moment icon={SignOut} tone="text-danger" label="Check-out" date={b.check_out} time={b.check_out_time} fallback={settings.checkOutTime} />
+          <Moment icon={CheckInIcon} tone="text-ok-text" label="Check-in" date={b.check_in} time={b.check_in_time} fallback={settings.checkInTime} />
+          <Moment icon={CheckOutIcon} tone="text-danger" label="Check-out" date={b.check_out} time={b.check_out_time} fallback={settings.checkOutTime} />
         </div>
         <p className="border-t border-line px-4 py-3 text-center text-[0.9375rem] font-semibold text-muted">{nightsLabel(b.nights)}</p>
       </section>

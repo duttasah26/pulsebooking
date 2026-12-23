@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import CompanyPicker from '../CompanyPicker';
-import { Check, Baby, Bed, Buildings, Megaphone, Note, SignIn, SignOut, Tag, User, Users } from '@phosphor-icons/react';
+import { Check, Baby, Bed, Buildings, Megaphone, Note, Tag, User, Users } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import RoomNumber from '../RoomNumber';
 import StatusBadge from '../StatusBadge';
 import FieldLabel from '../FieldLabel';
@@ -158,8 +159,8 @@ export default function EditBooking({ rooms, onCancel, onPreview, ...rest }) {
           )}
           <DateRangePicker checkIn={f.checkIn} checkOut={f.checkOut} onChange={f.setDates} isBusy={(d) => Boolean(f.nightBusy(d))} />
           <MomentPair>
-            <Moment icon={SignIn} tone="text-ok-text" label="Check-in" id="b-in" time={f.checkInTime} onTime={f.setCheckInTime} />
-            <Moment icon={SignOut} tone="text-danger" label="Check-out" id="b-out" time={f.checkOutTime} onTime={f.setCheckOutTime} />
+            <Moment icon={CheckInIcon} tone="text-ok-text" label="Check-in" id="b-in" time={f.checkInTime} onTime={f.setCheckInTime} />
+            <Moment icon={CheckOutIcon} tone="text-danger" label="Check-out" id="b-out" time={f.checkOutTime} onTime={f.setCheckOutTime} />
           </MomentPair>
         </FoldSection>
 
