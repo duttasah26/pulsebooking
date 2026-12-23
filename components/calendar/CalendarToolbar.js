@@ -137,7 +137,7 @@ export default function CalendarToolbar({
             </button>
             {rangeOpen && <RangePopover date={date} span={span} onShow={show} onClose={() => setRangeOpen(false)} />}
           </div>
-          <TodayButton store={store} vertical={view === 'month'} stamp={stamp} onClick={onToday} />
+          <TodayButton store={store} stamp={stamp} onClick={onToday} />
           <div role="group" aria-label="Move through the days" className="flex shrink-0 items-center gap-1">
             <button type="button" className="btn btn-icon" onClick={() => step(-1)} aria-label="Previous">
               <CaretLeft size={20} weight="bold" aria-hidden="true" />
@@ -182,7 +182,7 @@ export default function CalendarToolbar({
           <button type="button" className="btn btn-icon shrink-0" onClick={() => step(-1)} aria-label="Previous">
             <CaretLeft className="ico-left" size={18} />
           </button>
-          <TodayButton store={store} vertical={view === 'month'} stamp={stamp} onClick={onToday} />
+          <TodayButton store={store} stamp={stamp} onClick={onToday} />
           <button type="button" className="btn btn-icon shrink-0" onClick={() => step(1)} aria-label="Next">
             <CaretRight className="ico-right" size={18} />
           </button>
