@@ -65,7 +65,7 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
   const stripRef = useRef(null);
   const bodyRef = useRef(null);
   const monthsApart = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7));
-  useSlide(stripRef, first, { delta: monthsApart, unit: (el) => el.firstElementChild.offsetWidth + 4, max: 5, duration: 320 });
+  useSlide(stripRef, first, { delta: monthsApart, unit: (el) => el.children[2].offsetWidth + 4, max: 5, duration: 320 });
   useSlide(bodyRef, first, { delta: monthsApart, distance: 28, fade: true, duration: 360 });
   const hold = useHoldStep(); // hold an arrow or a month to keep moving that way
 
@@ -86,7 +86,8 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
       const legend = upright ? 16 : window.innerWidth < 640 ? 88 : 64; // the legend under the grid, and the padding
       const tabbar = document.querySelector('[data-tabbar]')?.offsetHeight ?? 0; // the phone tab bar (0 where it is hidden)
       const left = window.innerHeight - top - legend - tabbar - (tabbar ? 24 : 12); // 24: New Booking stands above the tab bar
-      setCellH(Math.max(44, Math.floor((left - (rows - 1) * 8) / rows)));
+      const gap = window.innerWidth < 400 ? 0 : 8;
+      setCellH(Math.max(44, Math.floor((left - (rows - 1) * gap) / rows)));
     };
     measure();
     window.addEventListener('resize', measure);
@@ -104,16 +105,16 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
   return (
     <div className="space-y-4">
       {onDate && (
-        <nav aria-label="Months" className="flex items-stretch gap-2">
+        <nav aria-label="Months" className="flex items-stretch gap-2 max-[399px]:gap-1">
           <button type="button" className="btn btn-icon h-auto shrink-0 self-stretch" aria-label="Month before" {...hold('prev', () => onDate(addMonths(first, -1)))}>
             <CaretLeft className="ico-left" size={22} aria-hidden="true" />
           </button>
           <div className="-m-1 min-w-0 flex-1 overflow-hidden p-1">
-          <ol ref={stripRef} className="grid grid-cols-5 gap-1">
+          <ol ref={stripRef} className="grid grid-cols-5 gap-1 max-[399px]:gap-0 max-[359px]:grid-cols-3">
             {months.map((m, i) => {
               const sel = m === first;
               return (
-                <li key={i}>
+                <li key={i} className={i === 0 || i === 4 ? 'max-[359px]:hidden' : undefined}>
                   <button
                     type="button"
                     {...hold(`month-${i}`, () => onDate(addMonths(first, Math.sign(i - 2))), () => onDate(m))}
@@ -140,11 +141,11 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
         <span className="font-semibold text-ink">{nightsBooked}</span> of {nightsPossible} nights booked
       </p>
 
-      <div className="rounded-lg border border-line bg-surface p-3" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: 'pan-y' }}>
-        <div className="grid grid-cols-7 gap-2 pb-1 text-center text-sm text-muted">
+      <div className="rounded-lg border border-line bg-surface p-3 max-[399px]:p-1" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: 'pan-y' }}>
+        <div className="grid grid-cols-7 gap-2 pb-1 text-center text-sm text-muted max-[399px]:gap-0">
           {WEEKDAYS.map((w) => <span key={w}>{w}</span>)}
         </div>
-        <div ref={gridRef} className="grid grid-cols-7 gap-2" style={cellH ? { gridAutoRows: `${cellH}px` } : undefined}>
+        <div ref={gridRef} className="grid grid-cols-7 gap-2 max-[399px]:gap-0" style={cellH ? { gridAutoRows: `${cellH}px` } : undefined}>
           {Array.from({ length: lead }, (_, i) => <span key={`pad-${i}`} />)}
           {days.map((d, i) => {
             const isToday = d === todayStr;

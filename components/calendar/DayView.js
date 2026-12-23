@@ -121,7 +121,7 @@ export default function DayView({ date, rooms, bookings, onOpen, onCreate, onDat
             <CaretLeft className="ico-left" size={22} aria-hidden="true" />
           </button>
           <div className="-m-1 min-w-0 flex-1 overflow-hidden p-1">
-          <ol ref={stripRef} className="grid grid-cols-7 gap-1">
+          <ol ref={stripRef} className="grid grid-cols-7 gap-1 max-[399px]:gap-0">
             {days.map((d, i) => {
               const c = on(d);
               const sel = d === date;
