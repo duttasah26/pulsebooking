@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Buildings, Envelope, MagnifyingGlass, Phone, Plus, User } from '@phosphor-icons/react';
 import FieldLabel from './FieldLabel';
 import ColorPicker from './booking/ColorPicker';
@@ -46,43 +46,30 @@ function useMatches(typed) {
 }
 
 /*
-  The room the results may take, so that the button under them is never behind the footer or the phone's keyboard. The space is what
-  is left of the sheet (or the screen) once the search field is at its top; if the button is still out of sight while typing, the
-  sheet is scrolled to put it there.
+  The height of the results: from where the list stands down to the footer or the phone's keyboard, keeping the button under it in
+  sight when there is room. It only ever sizes the list: nothing here scrolls the form.
 */
 function useFit(root, deps) {
   const [height, setHeight] = useState(288);
   const fit = () => {
     const box = root.current;
     const list = box?.querySelector('[data-guest-results]');
-    const add = box?.querySelector('[data-guest-add]');
-    if (!add) return;
+    if (!list) return;
     const view = window.visualViewport;
+    let limit = view ? view.offsetTop + view.height : window.innerHeight;
     const sheet = box.closest('[data-scroll-body]');
-    // Sizes, not positions: the sheet may still be sliding up.
-    let room = view ? view.height : window.innerHeight;
     if (sheet) {
-      // What the keyboard covers, measured up from the bottom of the window, where the sheet stands.
-      const covered = view ? Math.max(0, window.innerHeight - view.offsetTop - view.height) : 0;
-      const under = sheet.parentElement.offsetHeight - sheet.offsetTop - sheet.offsetHeight; // a footer below the scrolling part
-      const foot = [...sheet.querySelectorAll('.sticky.bottom-0')].find((el) => el.offsetParent)?.offsetHeight ?? 0; // one inside it
-      room = sheet.clientHeight - Math.max(foot, covered - under, 0);
+      limit = Math.min(limit, sheet.getBoundingClientRect().bottom);
+      const foot = [...sheet.querySelectorAll('.sticky.bottom-0')].find((el) => el.offsetParent);
+      if (foot) limit = Math.min(limit, foot.getBoundingClientRect().top);
     }
-    if (list) {
-      const above = list.getBoundingClientRect().top - box.getBoundingClientRect().top;
-      const below = box.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
-      // While the field is not in use the sheet is where it was left, so only what is left under the field counts.
-      const used = sheet && !box.contains(document.activeElement) ? Math.max(0, box.getBoundingClientRect().top - sheet.getBoundingClientRect().top + sheet.scrollTop - 8) : 0;
-      setHeight(Math.round(Math.min(288, Math.max(56, room - used - above - below - 24))));
-    }
-    if (sheet && box.contains(document.activeElement)) {
-      const top = sheet.getBoundingClientRect().top;
-      if (add.getBoundingClientRect().bottom > top + room) sheet.scrollBy({ top: box.getBoundingClientRect().top - top - 8 });
-    }
+    const at = list.getBoundingClientRect();
+    const below = box.querySelector('[data-guest-add]').getBoundingClientRect().bottom - at.bottom;
+    setHeight(Math.round(Math.min(288, Math.max(112, limit - at.top - below - 8))));
   };
   const latest = useRef(fit);
   latest.current = fit;
-  useEffect(() => { latest.current(); }, [...deps, height]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { latest.current(); }, deps); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const again = () => latest.current();
     window.visualViewport?.addEventListener('resize', again);
@@ -92,7 +79,26 @@ function useFit(root, deps) {
       window.removeEventListener('resize', again);
     };
   }, []);
-  return [height, () => requestAnimationFrame(() => latest.current())];
+  return height;
+}
+
+/*
+  Keeps the search field where it is while results come and go. A phone's sheet is as tall as what is in it, so it is held at its
+  full height; and a form scrolled to its end would slide down when results leave, so enough room is held until it would not.
+*/
+function useStill(root) {
+  useLayoutEffect(() => {
+    const panel = root.current?.closest('[data-sheet-panel]');
+    if (!panel || getComputedStyle(panel).maxHeight === 'none') return undefined; // a side panel is always full height
+    panel.style.minHeight = window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches ? '96dvh' : '92dvh';
+    return () => { panel.style.minHeight = ''; };
+  }, [root]);
+  // The height `part` must keep, if what is in it were to go, for the form not to move.
+  return (part) => {
+    const sheet = part?.closest('[data-scroll-body]');
+    if (!sheet || !sheet.scrollTop) return 0;
+    return Math.max(0, sheet.scrollTop + sheet.clientHeight - (sheet.scrollHeight - part.offsetHeight));
+  };
 }
 
 /*
@@ -115,9 +121,27 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
   const [active, setActive] = useState(-1); // the result the arrow keys are on
   const box = useRef(null);
   const listId = useId();
-  const [height, refit] = useFit(box, [typed, matches.length, searching, failed, selected, adding]);
+  const height = useFit(box, [typed, matches.length, searching, failed]);
+  const needed = useStill(box);
+  const results = useRef(null);
+  const [held, setHeld] = useState(0); // room kept under the chosen guest's card, see useStill
+  const type = (text) => {
+    if (results.current) results.current.style.minHeight = `${needed(results.current)}px`;
+    setQuery(text);
+    setActive(-1);
+  };
+  const choose = (guest) => {
+    setHeld(needed(box.current));
+    setSelected(guest);
+  };
+  // The list scrolls to the result the arrow keys are on; the form does not (scrollIntoView would move both).
   useEffect(() => {
-    if (active >= 0) box.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+    const option = box.current?.querySelector('[aria-selected="true"]');
+    if (!option) return;
+    const list = option.closest('[data-guest-results]');
+    const a = option.getBoundingClientRect();
+    const b = list.getBoundingClientRect();
+    list.scrollTop += Math.min(0, a.top - b.top) + Math.max(0, a.bottom - b.bottom);
   }, [active]);
 
   // Lets a hold use whatever was typed here as its label, even if no guest was picked.
@@ -135,6 +159,7 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
 
   if (selected) {
     return (
+      <div ref={box} style={{ minHeight: held }}>
       <div className="animate-fade">
         <FieldLabel icon={User} as="span" hidden>Guest</FieldLabel>
         <div
@@ -153,6 +178,7 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
             Change
           </button>
         </div>
+      </div>
       </div>
     );
   }
@@ -206,12 +232,11 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
       setActive((i) => Math.max(0, Math.min(matches.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))));
     } else if (e.key === 'Enter' && (typed || active >= 0)) {
       e.preventDefault(); // Enter here chooses a guest; it never moves the form on
-      if (matches[active]) setSelected(matches[active]);
+      if (matches[active]) choose(matches[active]);
     } else if (e.key === 'Escape' && (query || active >= 0)) {
       e.preventDefault();
       e.stopPropagation(); // the first Escape clears the search, the next one closes the sheet
-      setQuery('');
-      setActive(-1);
+      type('');
     }
   };
   // A long name is cut in its middle: the end of it, and the words around it, always show.
@@ -235,13 +260,13 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
           className="field pl-12"
           placeholder="Name, phone or email…"
           value={query}
-          onChange={(e) => { setQuery(e.target.value); setActive(-1); }}
+          onChange={(e) => type(e.target.value)}
           onKeyDown={keys}
-          onFocus={refit}
           autoComplete="off"
         />
       </div>
       <p className="sr-only" role="status">{typed && !searching ? `${rows.length} ${rows.length === 1 ? 'guest' : 'guests'} found` : ''}</p>
+      <div ref={results}>
       {failed && (
         <p role="alert" className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-danger-soft px-4 py-2 text-base text-danger">
           Could not load guests.
@@ -266,7 +291,7 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
                 aria-selected={i === active}
                 tabIndex={-1}
                 className={`flex min-h-14 w-full flex-col items-start justify-center px-4 py-2 text-left hover:bg-surface-2 ${i === active ? 'bg-tint' : ''}`}
-                onClick={() => setSelected(g)}
+                onClick={() => choose(g)}
               >
                 <span className="max-w-full truncate font-semibold">{g.name}</span>
                 <span className="line-clamp-2 max-w-full text-[0.9375rem] text-muted [overflow-wrap:anywhere]">
@@ -282,6 +307,7 @@ export default function GuestPicker({ initial, restore, onChange, onQuery, tone 
         </ul>
       )}
       {typed && rows.length > matches.length && <p className="mt-2 px-1 text-[0.9375rem] text-muted">Showing {matches.length} of {rows.length}. Type more to narrow it down.</p>}
+      </div>
       <button type="button" data-guest-add className="btn btn-block btn-primary mt-2 px-3" aria-label={typed ? `Add “${typed}” as New Guest` : undefined} onClick={addNew}>
         <Plus size={20} weight="bold" aria-hidden="true" />
         {typed ? (
