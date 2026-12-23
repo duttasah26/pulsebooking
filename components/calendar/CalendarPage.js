@@ -23,7 +23,7 @@ import Presence from '../Presence';
 import { useSettings } from '../SettingsProvider';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { clearBookingDraft } from '../booking/useBookingForm';
-import { success } from '../../lib/haptics';
+import { success, tick } from '../../lib/haptics';
 import { useStoredState } from '../../lib/useStoredState';
 import { useCalendarParams } from './useCalendarParams';
 import { NEW_BOOKING, restoreDraft } from '../../lib/newBooking';
@@ -34,7 +34,12 @@ import { useShowDone } from '../../lib/devicePrefs';
 import { useBookingData } from './useBookingData';
 import { useHistory } from './useHistory';
 import { useHoldActions } from './useHoldActions';
-import { calendarTitle, stepDate } from './calendarNav';
+import { stepDate } from './calendarNav';
+import { createViewStore, useViewState } from './viewStore';
+import { stampToday } from './todayMotion';
+import { useSavedStamp } from './useSavedStamp';
+import { slideIn } from '../Motion';
+import { VIEWS } from './useCalendarParams';
 import { deriveFloors } from './floors';
 import { addDays, diffDays, daysInMonth, monthStart, range, today, addMonths, fmtMonth, fmtShort } from '../../lib/dates';
 
@@ -88,12 +93,19 @@ export default function CalendarPage() {
   // near the end loads another screen's worth (up to a year).
   const [windows, setWindows] = useState(3);
   const [homeKey, setHomeKey] = useState(0); // bumping it scrolls the timeline back to its first day
-  const [shift, setShift] = useState(0); // days the timeline has been scrolled to the right; the heading follows
+  // Days the timeline has been scrolled and where today is: a store, not state, so scrolling never re-renders the grid.
+  const [viewStore] = useState(createViewStore);
   useEffect(() => {
     setWindows(3);
-    setShift(0);
   }, [view, date, span]);
+  // The page itself reads the scroll position only while a room is picked (the Today tile counts that room over the days on screen).
+  const shift = useViewState(viewStore, (s) => (spot?.roomId != null && !spot.d ? s.shift : 0));
   const shownDate = view === 'timeline' ? addDays(date, shift) : date;
+  // Without a grid the toolbar is told where today is from the date alone.
+  useEffect(() => {
+    if (view === 'day') viewStore.set({ shift: 0, side: date === today() ? 0 : date < today() ? 1 : -1 });
+    else if (view === 'calendar') viewStore.set({ shift: 0, side: monthStart(date) === monthStart(today()) ? 0 : date < today() ? 1 : -1 });
+  }, [view, date, viewStore]);
   const timelineDays = Math.min(366, span * windows);
   // "Month" in the timeline is the calendar month (1st to last day), not 30 days from today; next and previous then step by whole months.
   const monthAligned = view === 'timeline' && date === monthStart(date) && span === daysInMonth(date);
@@ -103,7 +115,9 @@ export default function CalendarPage() {
   };
   // The timeline begins on the 1st of the month of its start date, and nothing earlier is loaded, so you cannot scroll
   // back past it; `lead` is just how far into the month the start date is (0 when the view opens on the 1st).
-  const lead = view === 'timeline' ? diffDays(monthStart(date), date) : 0;
+  // A phone opened on today starts one day earlier, so that day (perhaps in the month before) is loaded too.
+  const back = phone && view === 'timeline' && date === today() ? 1 : 0;
+  const lead = view === 'timeline' ? diffDays(monthStart(addDays(date, -back)), date) : 0;
   const data = useBookingData({ view, date, span, windows, lead, enabled: mounted && router.isReady });
   const { rooms, bookings, bookingList, isBusy } = data;
   const roomList = rooms.data ?? [];
@@ -352,6 +366,7 @@ export default function CalendarPage() {
   };
   const savePending = () => {
     const items = pending.items;
+    expectSaved.current = Date.now() + 5000;
     setPending(null);
     resizeBookings(items);
   };
@@ -386,6 +401,31 @@ export default function CalendarPage() {
     router.replace({ pathname: '/', query: rest }, undefined, { shallow: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady, router.query.open, bookingList]);
+  const gridApi = useRef(null); // the grid's glide to today
+  const expectSaved = useRef(0); // until when a changed booking is one just dragged and saved here (it stamps into place)
+  const [stamp, setStamp] = useState(0); // presses of the Today button: each one stamps the date
+  // Today, in every view: glide there if it is loaded, else move to it; then the date stamps wherever it is drawn.
+  const goToday = () => {
+    tick();
+    setStamp((k) => k + 1);
+    const glided = (view === 'timeline' || view === 'month') && gridApi.current?.();
+    if (!glided) {
+      set({ date: today() });
+      setHomeKey((k) => k + 1);
+    }
+    setTimeout(stampToday, 300);
+  };
+  // The view tabs: the new view arrives from the side its tab sits on.
+  const viewBox = useRef(null);
+  const lastView = useRef(view);
+  useEffect(() => {
+    const at = (key) => VIEWS.findIndex((v) => v.key === key);
+    const dir = Math.sign(at(view) - at(lastView.current));
+    lastView.current = view;
+    if (dir) slideIn(viewBox.current, dir * 16);
+  }, [view]);
+  // A save from the booking form stamps the booking where it landed.
+  useSavedStamp({ box: viewBox, bookingList, view, date, days: timelineDays, set });
   const reload = (message, entry) => {
     bookings.reload();
     if (entry) history.push(entry); // a save from the form is undoable too
@@ -476,8 +516,7 @@ export default function CalendarPage() {
   const onCalendarKey = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
     if (e.key === 't' || e.key === 'T') {
-      set({ date: today() });
-      setHomeKey((k) => k + 1);
+      goToday();
     } else if ((e.key === 'n' || e.key === 'N') && roomList.length > 0 && !drawing) {
       startNew();
     }
@@ -570,7 +609,7 @@ export default function CalendarPage() {
         )}
         <button
           type="button"
-          className="btn shrink-0 bg-surface font-semibold text-ink hover:bg-surface-2 active:bg-surface-2 max-sm:px-2"
+          className="btn btn-inverse btn-quiet shrink-0 max-sm:px-2"
           onClick={() => (pickedBookings.length === 0 ? toggleMouseTool() : stopSelecting())}
           title={pickedBookings.length === 0 ? 'Leave Select' : 'Let go of everything picked (or press Esc)'}
         >
@@ -591,16 +630,17 @@ export default function CalendarPage() {
           view={view}
           date={date}
           span={span}
-          title={monthAligned && shift === 0 ? fmtMonth(date) : calendarTitle(view, shownDate, span)}
+          store={viewStore}
+          stamp={stamp}
+          onToday={goToday}
           monthAligned={monthAligned}
           showDone={showDone}
           onToggleDone={() => setShowDone(!showDone)}
-          onStep={(dir) => (monthAligned ? goMonth(dir) : set({ date: stepDate(view, shownDate, span, dir) }))}
+          onStep={(dir) => (monthAligned ? goMonth(dir) : set({ date: stepDate(view, view === 'timeline' ? addDays(date, viewStore.get().shift) : date, span, dir) }))}
           set={set}
           floorKeys={floorKeys}
           shownFloors={shownFloors}
           onToggleFloor={toggleFloor}
-          onHome={() => setHomeKey((k) => k + 1)}
           onResetView={() => {
             setColScale(1);
             setHomeKey((k) => k + 1);
@@ -660,6 +700,7 @@ export default function CalendarPage() {
         )}
 
         <div className="@container relative min-w-0 space-y-2 outline-none" tabIndex={-1} onKeyDown={onCalendarKey}>
+          <div ref={viewBox} className="overflow-x-clip">
           {rooms.loading || !rooms.data ? (
             <GridSkeleton />
           ) : roomList.length === 0 ? (
@@ -675,7 +716,11 @@ export default function CalendarPage() {
                 lead={lead}
                 anchorDate={date}
                   visibleDays={view === 'timeline' ? span : undefined}
-                  onShift={view === 'timeline' ? setShift : undefined}
+                  viewStore={viewStore}
+                  apiRef={gridApi}
+                  expectRef={expectSaved}
+                  phone={phone}
+                  back={back}
                   onNeedMore={view === 'timeline' && timelineDays < 366 ? () => setWindows((w) => w + 1) : undefined}
                   bookings={bookingList}
                   onCreate={(range, opts) => { if (phone) return; if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone never creates on the grid: bookings and holds only through the form
@@ -722,6 +767,8 @@ export default function CalendarPage() {
             </div>
           )}
 
+          </div>
+
           <div className={wide && formOpen ? 'mr-[19.5rem] space-y-2' : 'space-y-2'}>{/* the open booking panel covers the right 19.5rem of this row */}
           {/* Select mode is the one mode whose banner comes and goes while you work (dragging a box picks and drops bookings many times
               a second), so it has no fade and no exit: the banner and the picked strip swap in one fixed 56px slot, and nothing moves. */}
@@ -749,6 +796,7 @@ export default function CalendarPage() {
           setPanel={setPanel}
           panelBooking={panelBooking}
           group={group}
+          mates={fullGroup}
           groupCount={groupCount}
           onShowGroup={showGroup}
           rooms={roomList}

@@ -1,14 +1,17 @@
 import { useRef, useState } from 'react';
-import { ArrowCounterClockwise, ArrowUUpLeft, ArrowUUpRight, CalendarBlank, CaretLeft, CaretRight, CaretUpDown, CheckSquare, Clock, Cursor, Hand, Plus } from '@phosphor-icons/react';
+import { ArrowUUpLeft, ArrowUUpRight, CalendarBlank, CaretDown, CaretLeft, CaretRight, CheckSquare, Clock, Cursor, Hand, Plus } from '@phosphor-icons/react';
 import ToolButton from './ToolButton';
 import ViewTabs from './ViewTabs';
-import { useMotionBits } from '../../lib/useMotionBits';
+import { TitleSlide } from '../Motion';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { ZoomControl } from './ZoomBar';
 import RangePopover from './RangePopover';
 import ViewMenu from './ViewMenu';
 import { SPANS } from './useCalendarParams';
-import { daysInMonth, monthStart, today } from '../../lib/dates';
+import { addDays, daysInMonth, fmtMonth, monthStart, today } from '../../lib/dates';
+import TodayButton from './TodayButton';
+import { useViewState } from './viewStore';
+import { calendarTitle, phoneTitle } from './calendarNav';
 
 // A small group of tool buttons, set apart from the next group by space alone.
 function Strip({ label, children }) {
@@ -49,15 +52,20 @@ function RangeSelect({ span, monthAligned, onCustom, set, onResetView, className
 // live in the pane on the left. A phone held sideways has no height to spare, so both rows become one: the second row
 // scrolls sideways beside the first.
 export default function CalendarToolbar({
-  view, date, span, title, onStep, set, floorKeys, shownFloors, onToggleFloor, showDone = true, onToggleDone,
+  view, date, span, store, stamp, onToday, onStep, set, floorKeys, shownFloors, onToggleFloor, showDone = true, onToggleDone,
   monthAligned, onHome, onResetView, wide, phone = false, summary = null, canTool, quickHold, drawing, touchSelect, hand, onToggleMouse, onToggleSelect, onToggleHold, onToggleHand, history, zoom, onZoom, onNew,
 }) {
   const [rangeOpen, setRangeOpen] = useState(false);
   const sideways = useMediaQuery('(orientation: landscape) and (max-height: 500px)');
   const titleSwipe = useRef(null);
   const swipe = useRef(null);
-  const bits = useMotionBits();
   const stepDir = useRef(1); // which way the date was last stepped, so the heading can slide the same way
+  // The heading follows the timeline as it is scrolled, without the rest of the page re-rendering.
+  const shift = useViewState(store, (s) => s.shift);
+  const shownDate = view === 'timeline' ? addDays(date, shift) : date;
+  const title = monthAligned && shift === 0 ? fmtMonth(date) : calendarTitle(view, shownDate, span);
+  const short = phoneTitle(view, shownDate);
+  const shortKey = `${short.main} ${short.year}`;
   const step = (dir) => {
     stepDir.current = dir;
     onStep(dir);
@@ -79,8 +87,9 @@ export default function CalendarToolbar({
     onResetView();
     set(n === 1 ? { date: d } : { date: d, span: n, view: 'timeline' }); // one day just jumps; more opens the timeline for those days
   };
-  // An upright phone gets one bar, like a native calendar app: the heading (tap it for the date panel; swipe it up for the next stretch of days,
-  // down for the one before), Today, View, and Reset view. The view tabs sit under it. Swiping the bar sideways still steps the days.
+  // An upright phone gets two rows: the heading (tap it for the date panel; swipe it up for the next stretch of days, down for the one
+  // before), today's date as the Today button, and previous and next; then the four views as words and the View menu. Swiping the
+  // first row sideways still steps the days.
   if (phone && !sideways) {
     const titleDown = (e) => {
       e.stopPropagation(); // the bar's sideways swipe must not also read this touch
@@ -98,7 +107,7 @@ export default function CalendarToolbar({
       }
     };
     return (
-      <div className="space-y-3">
+      <div className="space-y-2">
         <div
           className="flex items-center gap-2"
           onTouchStart={onTouchStart}
@@ -108,9 +117,9 @@ export default function CalendarToolbar({
           <div className="relative min-w-0 flex-1">
             <button
               type="button"
-              className="flex min-h-11 w-full touch-none items-center gap-2 text-left"
+              className="flex min-h-11 w-full touch-none items-center gap-1 text-left"
               aria-expanded={rangeOpen}
-              aria-label={`${title}. Open the date panel. Swipe up or down for later or earlier days`}
+              aria-label={`${shortKey.trim()}. Open the date panel. Swipe up or down for later or earlier days`}
               onPointerDown={(e) => e.stopPropagation()}
               onTouchStart={titleDown}
               onTouchEnd={titleUp}
@@ -119,22 +128,29 @@ export default function CalendarToolbar({
                 setRangeOpen((o) => !o);
               }}
             >
-              <h1 className="min-w-0 truncate text-[1.375rem] font-bold leading-tight tracking-[-0.015em]">{bits ? <bits.TitleSwap text={title} dir={stepDir.current} /> : title}</h1>
-              <CaretUpDown size={18} weight="bold" aria-hidden="true" className="shrink-0 text-muted" />
+              <h1 className="t-title min-w-0 whitespace-nowrap max-[389px]:!text-xl">
+                <TitleSlide id={shortKey} dir={stepDir.current}>
+                  {short.main}{short.year && <span className="max-[359px]:hidden"> {short.year}</span>}
+                </TitleSlide>
+              </h1>
+              <CaretDown size={16} weight="bold" aria-hidden="true" className={`shrink-0 text-muted transition-transform ${rangeOpen ? 'rotate-180' : ''}`} />
             </button>
-            {rangeOpen && <RangePopover date={date} span={span} onShow={show} onClose={() => setRangeOpen(false)} onToday={() => { setRangeOpen(false); onResetView(); set({ date: today() }); onHome(); }} />}
+            {rangeOpen && <RangePopover date={date} span={span} onShow={show} onClose={() => setRangeOpen(false)} />}
           </div>
-          <button
-            type="button"
-            className={`btn btn-icon shrink-0 ${rangeOpen ? 'btn-on' : 'btn-quiet'}`}
-            aria-expanded={rangeOpen}
-            onPointerDown={(e) => e.stopPropagation()} // so the panel's click-outside close does not fight this button
-            onClick={() => setRangeOpen((o) => !o)}
-            aria-label="Go to a date"
-            title="Go to a date, or choose a range of days"
-          >
-            <CalendarBlank size={22} aria-hidden="true" />
-          </button>
+          <TodayButton store={store} vertical={view === 'month'} stamp={stamp} onClick={onToday} />
+          <div role="group" aria-label="Move through the days" className="flex shrink-0 items-center gap-1">
+            <button type="button" className="btn btn-icon" onClick={() => step(-1)} aria-label="Previous">
+              <CaretLeft size={20} weight="bold" aria-hidden="true" />
+            </button>
+            <button type="button" className="btn btn-icon" onClick={() => step(1)} aria-label="Next">
+              <CaretRight size={20} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <ViewTabs words view={view} onChange={(v) => set({ view: v })} />
+          </div>
           <ViewMenu
             compact
             floorKeys={floorKeys}
@@ -143,25 +159,8 @@ export default function CalendarToolbar({
             showDone={showDone}
             onToggleDone={onToggleDone && (view === 'timeline' || view === 'month') ? onToggleDone : undefined}
             days={view === 'timeline' ? <RangeSelect span={span} monthAligned={monthAligned} set={set} onCustom={() => setRangeOpen(true)} onResetView={onResetView} className="w-full" /> : null}
+            onReset={canTool ? onResetView : undefined}
           />
-          {canTool && (
-            <button type="button" className="btn btn-quiet btn-icon shrink-0" onClick={onResetView} aria-label="Reset view" title="Reset view: zoom and days back to normal">
-              <ArrowCounterClockwise size={22} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="no-scrollbar min-w-0 overflow-x-auto">
-            <ViewTabs view={view} onChange={(v) => set({ view: v })} />
-          </div>
-          <div role="group" aria-label="Move through the days" className="ml-auto flex shrink-0 items-center gap-1">
-            <button type="button" className="btn btn-icon" onClick={() => step(-1)} aria-label="Previous">
-              <CaretLeft size={20} weight="bold" aria-hidden="true" />
-            </button>
-            <button type="button" className="btn btn-icon" onClick={() => step(1)} aria-label="Next">
-              <CaretRight size={20} weight="bold" aria-hidden="true" />
-            </button>
-          </div>
         </div>
       </div>
     );
@@ -183,7 +182,7 @@ export default function CalendarToolbar({
           <button type="button" className="btn btn-icon shrink-0" onClick={() => step(-1)} aria-label="Previous">
             <CaretLeft className="ico-left" size={18} />
           </button>
-          <button type="button" className="btn shrink-0 px-4 font-semibold short:px-2" onClick={() => { set({ date: today() }); onHome(); }}>Today</button>
+          <TodayButton store={store} vertical={view === 'month'} stamp={stamp} onClick={onToday} />
           <button type="button" className="btn btn-icon shrink-0" onClick={() => step(1)} aria-label="Next">
             <CaretRight className="ico-right" size={18} />
           </button>
@@ -200,18 +199,18 @@ export default function CalendarToolbar({
             <CalendarBlank size={18} aria-hidden="true" />
             <span className={phone ? 'sr-only' : 'sr-only @[44rem]:not-sr-only'}>Go to…</span>
             {/* A phone held sideways shows the heading on this button, so the row has one button fewer. */}
-            {phone && <span aria-hidden="true" className="hidden max-w-36 truncate font-semibold short:inline">{title}</span>}
+            {phone && <span aria-hidden="true" className="hidden max-w-36 truncate font-semibold short:inline">{short.main} {short.year}</span>}
           </button>
           {rangeOpen && <RangePopover date={date} span={span} onShow={show} onClose={() => setRangeOpen(false)} />}
         </div>
         <div className={`flex min-w-0 flex-1 basis-48 items-center gap-2 max-md:basis-full md:mx-2 short:flex-none short:basis-auto ${phone ? 'short:sr-only' : ''}`}>
           <div className="min-w-0 flex-1">
-            <h1 className="min-w-0 text-[1.375rem] font-bold leading-tight tracking-[-0.015em] @[44rem]:text-[1.75rem] short:max-w-36 short:truncate short:text-base">{bits ? <bits.TitleSwap text={title} dir={stepDir.current} /> : title}</h1>
+            <h1 className="min-w-0 text-[1.375rem] font-bold leading-tight tracking-[-0.015em] @[44rem]:text-[1.75rem] short:max-w-36 short:truncate short:text-base"><TitleSlide id={title} dir={stepDir.current}>{title}</TitleSlide></h1>
             {summary && <div className="mt-0.5 md:hidden">{summary}</div>}
           </div>
         </div>
       </div>
-      {summary && <div className="hidden md:col-start-2 md:row-span-2 md:row-start-1 md:flex md:items-stretch short:hidden">{summary}</div>}
+      {summary && <div className="hidden md:col-start-2 md:row-span-2 md:row-start-1 md:flex md:items-start short:hidden">{summary}</div>}
 
       {/* Row 2: what to look at. On a phone it is one line that scrolls sideways, so it never wraps into three. */}
       <div className="no-scrollbar flex flex-wrap items-center gap-2 md:gap-3 max-md:flex-nowrap max-md:overflow-x-auto md:col-start-1 md:row-start-2 short:min-w-0 short:flex-1 short:flex-nowrap short:gap-1 short:overflow-x-auto">
@@ -225,12 +224,8 @@ export default function CalendarToolbar({
           showDone={showDone}
           onToggleDone={onToggleDone && (view === 'timeline' || view === 'month') ? onToggleDone : undefined}
           days={phone && view === 'timeline' ? <RangeSelect span={span} monthAligned={monthAligned} set={set} onCustom={() => setRangeOpen(true)} onResetView={onResetView} className="w-full" /> : null}
+          onReset={phone && canTool ? onResetView : undefined}
         />
-        {phone && canTool && (
-          <button type="button" className="btn btn-icon shrink-0" onClick={onResetView} aria-label="Reset view" title="Reset view: zoom and days back to normal">
-            <ArrowCounterClockwise size={20} aria-hidden="true" />
-          </button>
-        )}
         {/* Range and zoom are one group: how much of the calendar you see. */}
         {!phone && (
           <div className="flex items-center gap-2">
@@ -251,7 +246,7 @@ export default function CalendarToolbar({
         <div className="no-scrollbar flex items-center gap-4 overflow-x-auto">
           {onNew && (
             <Strip label="New">
-              <ToolButton icon={Plus} tone="green" label="New Booking" title="New Booking: draw the stay on the calendar, or type the dates" on={drawing} onClick={onNew} />
+              <ToolButton primary icon={Plus} tone="green" label="New Booking" title="New Booking: draw the stay on the calendar, or type the dates" on={drawing} onClick={onNew} />
             </Strip>
           )}
           {canTool && (

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { addDays, diffDays, fmtDayMonth, nightsLabel, today } from '../../lib/dates';
-import { HEAD, LABEL, barGeometry, cellSize, dayFraction, gridMinWidth, gridTemplate, placeAt } from './grid/gridLayout';
+import { HEAD, LABEL, MONTH_HEAD, barGeometry, cellSize, dayFraction, gridMinWidth, gridTemplate, placeAt } from './grid/gridLayout';
 import { useSettings } from '../SettingsProvider';
+import { colorFor } from '../../lib/colors';
 import { useOccupancy } from './grid/useOccupancy';
 import { useRowSize } from '../../lib/devicePrefs';
 import { useGridSelection } from './grid/useGridSelection';
@@ -18,6 +19,8 @@ import BookingBar from './grid/BookingBar';
 import GhostBar from './grid/GhostBar';
 import BarHandles from './grid/BarHandles';
 import { SelectionSummary, TouchBar } from './grid/SelectionOverlay';
+import { useRubberBand } from '../../lib/useRubberBand';
+import { stampIn } from './todayMotion';
 
 // The height of an iPhone's home bar at the bottom of the screen (0 on phones without one, and in desktop browsers). The
 // calendar leaves this much room under it, so held sideways, above all when opened from the home screen, its last row is
@@ -49,6 +52,7 @@ const MAX_ROW_PX = 240;
 export default function RoomGrid({
   rooms, days, bookings, orientation, onCreate, onOpen, onDelete, onToggleRoom, activeIds, activeRoomIds, zoom = 1,
   holdEnabled = true, picked, onPick, onView, preview, visibleDays, onNeedMore, onShift, isBusy, pending, onPending, linkedFor, widthScale = 1, onWidthScale, homeKey, lead = 0, anchorDate, onNeedBack, onOpenGroup, tapToPick = false, touchUi = false, onZoom, pan = false, drawing = false, onRemoveDraft, extraReserve = 0, onBlank, spot = null, hideDone = false,
+  phone = false, back = 0, viewStore, apiRef, expectRef,
 }) {
   const rows = orientation === 'rows';
   const n = days.length;
@@ -106,8 +110,9 @@ export default function RoomGrid({
   // Timeline: `visibleDays` days share the box width (24px at the least); the days after them are reached by scrolling.
   // The day width slider under the grid scales that fit: 1 shows exactly `visibleDays`, more makes the days wider (fewer in view).
   // The fit is worked out at 100% zoom: zooming in then makes every cell bigger and fewer days fit, zooming out the reverse.
-  const fitW = rows && visibleDays && boxW ? (boxW - LABEL) / visibleDays : 0;
-  const cellW = fitW ? Math.max(24, fitW * widthScale) : base.cellW; // not rounded, so 30 days is exactly 30
+  // A phone keeps its days readable whatever length is chosen: about a week in view upright, two sideways, never under 40px (pinch changes it).
+  const fitW = rows && visibleDays && boxW ? (phone ? Math.max(40, (boxW - LABEL) / (window.innerHeight <= 500 ? 14 : 8)) : (boxW - LABEL) / visibleDays) : 0;
+  const cellW = fitW ? Math.max(24, fitW * (phone ? 1 : widthScale)) : base.cellW; // not rounded, so 30 days is exactly 30
   const inViewF = fitW ? (boxW / zoom - LABEL) / cellW : visibleDays; // days in view, exactly (the navigator bar needs the fraction)
   const inView = Math.max(1, Math.round(inViewF));
   // The navigator bar widens or narrows the days; `anchor` is the day that must stay at the left edge afterwards.
@@ -121,15 +126,84 @@ export default function RoomGrid({
   // Timeline position, kept as "which day (counted from the first loaded day) is at the left edge". `lead` days before the
   // chosen start date are loaded too, so the past can be scrolled to; the start date itself is where the view opens.
   const dayPx = cellW * zoom;
-  const firstRef = useRef(lead);
+  // Home is the start date at the left edge; `back` days before it on a phone opened on today, so today is not glued to the room
+  // labels and stays already running show some of their length.
+  const home = Math.max(0, lead - back);
+  const firstRef = useRef(home);
   const prevLead = useRef(lead);
-  const goHome = () => {
-    if (!rows || !scrollRef.current) return;
-    firstRef.current = lead;
-    scrollRef.current.scrollLeft = lead * dayPx;
-    shifted.current = 0;
-    onShift?.(0);
+  // Tell the toolbar which day is at the left (top) edge and where today is. Nothing here sets state of the grid's own.
+  const report = () => {
+    const el = scrollRef.current;
+    if (!el || !viewStore) return;
+    const at = diffDays(start, todayStr);
+    if (rows) {
+      const first = el.scrollLeft / dayPx; // read only: firstRef is the day to hold on to, set by going home and by scrolling
+      const shown = (el.clientWidth / zoom - LABEL) / cellW;
+      viewStore.set({
+        shift: Math.floor(first + 0.05) - lead,
+        side: at + 0.5 < first ? -1 : at + 0.5 > first + shown ? 1 : 0,
+      });
+    } else {
+      const first = el.scrollTop / (cellH * zoom);
+      const shown = (el.clientHeight / zoom - MONTH_HEAD) / cellH;
+      viewStore.set({ shift: 0, side: at < 0 ? (todayStr < start ? -1 : 1) : at >= n ? 1 : at + 0.5 < first ? -1 : at + 0.5 > first + shown ? 1 : 0 });
+    }
   };
+  // On a phone only the bar's name moves to stay readable: a bar cut by the left edge shows it in what is left, never half letters.
+  // Direct style writes, once per frame, after all the reads.
+  const nameFrame = useRef(0);
+  const fitNames = () => {
+    if (!phone || !rows || nameFrame.current) return;
+    nameFrame.current = requestAnimationFrame(() => {
+      nameFrame.current = 0;
+      const el = scrollRef.current;
+      if (!el || !gridRef.current) return;
+      const edge = el.scrollLeft / zoom + LABEL + 4;
+      const writes = [];
+      for (const bar of gridRef.current.querySelectorAll('[data-bid]')) {
+        const name = bar.querySelector('[data-name]');
+        if (!name) continue;
+        const left = bar.offsetLeft;
+        const had = parseFloat(name.style.marginLeft) || 0;
+        const cut = edge - 4 > left;
+        // Cut: the icons before the name go (they would show as halves), and the name starts just inside what is left.
+        const margin = cut ? Math.max(0, Math.round(edge - left - 8)) : 0;
+        writes.push([bar, name, had, margin, cut, cut && left + bar.offsetWidth - edge < 28]);
+      }
+      for (const [bar, name, had, margin, cut, gone] of writes) {
+        bar.toggleAttribute('data-cut', cut);
+        if (margin !== had) name.style.marginLeft = margin ? `${margin}px` : '';
+        name.style.visibility = gone ? 'hidden' : '';
+      }
+    });
+  };
+  useEffect(() => () => { cancelAnimationFrame(nameFrame.current); nameFrame.current = 0; }, []);
+  const goHome = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (rows) {
+      firstRef.current = home;
+      el.scrollLeft = home * dayPx;
+    } else if (phone) {
+      // the month sheet on a phone opens with yesterday at the top when the month shown holds today
+      const at = diffDays(start, todayStr);
+      el.scrollTop = at >= 0 && at < n ? Math.max(0, at - 1) * cellH * zoom : 0;
+    }
+    report();
+    fitNames();
+  };
+  // The Today button: glide to today if it is among the loaded days (true), else the page moves the dates (false).
+  if (apiRef) {
+    apiRef.current = () => {
+      const el = scrollRef.current;
+      const at = diffDays(start, todayStr);
+      if (!el || at < 0 || at >= n) return false;
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      if (rows) el.scrollTo({ left: Math.max(0, at - (phone ? 1 : 0)) * dayPx, behavior });
+      else el.scrollTo({ top: Math.max(0, at - 1) * cellH * zoom, behavior });
+      return true;
+    };
+  }
   // Back to the default: the chosen number of days fill the screen, from the start date.
   const resetNav = () => {
     if (heightScale !== 1) {
@@ -137,7 +211,7 @@ export default function RoomGrid({
       setHeightScale(1);
     }
     if (widthScale !== 1) {
-      anchor.current = lead;
+      anchor.current = home;
       onWidthScale?.(1);
     } else goHome();
   };
@@ -281,6 +355,8 @@ export default function RoomGrid({
   }, [rows]);
   const selection = useGridSelection({ rooms, days, occupancy, onCreate });
   const { sel, summary, isFree, selected, cornerR, cornerI, roomCount, nightCount } = selection;
+  // Past either end the grid gives a little and springs back (both directions), for a finger only.
+  useRubberBand(scrollRef, { axis: touchUi ? 'both' : null, target: gridRef });
   // Timeline: every room is always shown (the page scrolls down), and only the dates scroll sideways. Its scrollbar sits
   // above the date header, kept in step with the grid, so it is always in reach.
   const topBar = useRef(null);
@@ -298,19 +374,14 @@ export default function RoomGrid({
   // Near the right end of the loaded days, ask for another screen's worth (once per length, so a fast scroll asks once).
   const asked = useRef(0);
   const askedBack = useRef(0);
-  const shifted = useRef(0);
   const onTimelineScroll = (e) => {
     follow(scrollRef, topBar)();
     const el = e.currentTarget;
     scrollBus.current.emit({ left: el.scrollLeft, top: el.scrollTop });
     topRowRef.current = el.scrollTop / rowPx;
-    // Tell the page which day is now at the left edge (counted from the start date, so negative in the past), so its heading follows.
     firstRef.current = el.scrollLeft / dayPx;
-    const first = Math.floor(firstRef.current + 0.05) - lead;
-    if (first !== shifted.current) {
-      shifted.current = first;
-      onShift?.(first);
-    }
+    report(); // the heading and the Today button follow
+    fitNames();
     if (onNeedBack && askedBack.current !== n && el.scrollLeft < el.clientWidth) {
       askedBack.current = n;
       onNeedBack();
@@ -324,7 +395,11 @@ export default function RoomGrid({
   useEffect(() => {
     goHome();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, anchorDate, visibleDays, homeKey]);
+  }, [rows, anchorDate, visibleDays, homeKey, back]);
+  useEffect(() => {
+    report();
+    fitNames();
+  }); // after any redraw: the size, the zoom or the bars may have changed
   const follow = (from, to) => () => {
     if (to.current && to.current.scrollLeft !== from.current.scrollLeft) to.current.scrollLeft = from.current.scrollLeft;
   };
@@ -418,6 +493,75 @@ export default function RoomGrid({
     return out;
   }, [drawn, roomIndex, rows, start, n, cellH, defaultIn, defaultOut, hideDone]);
 
+  // A booking just saved or moved stamps into its place and the grid scrolls to show it; a cancelled or deleted one fades and
+  // shrinks out, and stamps back if Undo returns it. Only what changed is touched, and only when the bookings themselves change.
+  const seen = useRef(null); // id -> where and what it was
+  const gone = useRef(new Set());
+  const lastBars = useRef({ start, n, map: new Map() });
+  const [leaving, setLeaving] = useState([]);
+  useLayoutEffect(() => {
+    const now = new Map(bookings.filter((b) => b.status !== 'cancelled').map((b) => [b.id, `${b.room_id} ${b.check_in} ${b.check_out} ${b.status}`]));
+    const before = seen.current;
+    seen.current = now;
+    const last = lastBars.current;
+    if (!before) return;
+    const left = [...before.keys()].filter((id) => id > 0 && !now.has(id));
+    if (left.length && left.length <= 8 && last.start === start && last.n === n) {
+      const out = left.map((id) => last.map.get(id)).filter(Boolean);
+      left.forEach((id) => gone.current.add(id));
+      if (out.length) setLeaving((l) => [...l, ...out]);
+    }
+    const expected = Date.now() < (expectRef?.current ?? 0);
+    const changed = [...now].filter(([id, sig]) => before.get(id) !== sig && (gone.current.has(id) || (expected && id > 0))).map(([id]) => id);
+    if (!changed.length || changed.length > 8) return;
+    changed.forEach((id) => gone.current.delete(id));
+    if (expected) expectRef.current = 0;
+    const el = scrollRef.current;
+    const found = changed.map((id) => gridRef.current?.querySelector(`[data-bid="${id}"]`)).filter(Boolean);
+    found.forEach(stampIn);
+    const first = found[0];
+    if (!el || !first || !expected) return;
+    if (rows) {
+      const x = first.offsetLeft * zoom;
+      if (x < el.scrollLeft + LABEL * zoom || x > el.scrollLeft + el.clientWidth - dayPx) el.scrollTo({ left: Math.max(0, x - LABEL * zoom - dayPx), behavior: 'smooth' });
+    } else first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [bookings]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    lastBars.current = { start, n, map: new Map(bars.map((x) => [x.b.id, x])) };
+  }, [bars]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vanish = (el) => {
+    if (!el || el.dataset.out) return;
+    el.dataset.out = '1';
+    const key = Number(el.dataset.gone);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: still ? 'none' : 'scale(0.85)' }], { duration: 200, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' })
+      .finished.then(() => setLeaving((l) => l.filter((x) => x.b.id !== key)), () => {});
+  };
+
+  // A tap on a room number washes its row (its column, in the month sheet) once.
+  const wash = (r) => {
+    const grid = gridRef.current;
+    if (!grid?.animate) return;
+    const el = document.createElement('div');
+    el.setAttribute('aria-hidden', 'true');
+    el.className = 'pointer-events-none z-[1] bg-accent/25';
+    el.style.gridRow = rows ? String(r + 2) : '2 / -1';
+    el.style.gridColumn = rows ? '2 / -1' : String(r + 2);
+    grid.appendChild(el);
+    el.animate([{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' }).finished.then(() => el.remove(), () => el.remove());
+  };
+
+  // While two fingers zoom, a small label says how many days are in view, and fades 600ms after they stop changing it.
+  const [zoomNote, setZoomNote] = useState(false);
+  const noteTimer = useRef(0);
+  useEffect(() => {
+    if (!rows || !pinch.current.d0) return;
+    setZoomNote(true);
+    clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setZoomNote(false), 600);
+  }, [zoom, rows]);
+  useEffect(() => () => clearTimeout(noteTimer.current), []);
+
   // The booking being filled in (see BookingWizard) as a see-through bar in each chosen room.
   const ghosts = useMemo(() => {
     if (!preview) return [];
@@ -443,8 +587,8 @@ export default function RoomGrid({
       rows={rows}
       active={Boolean(activeRoomIds?.includes(room.id))}
       spot={spot?.roomId === room.id}
-      onPick={canPick ? () => onBlank({ roomId: room.id }) : undefined}
-      compact={rows && cellH < 30}
+      onPick={canPick ? () => { wash(r); onBlank({ roomId: room.id }); } : undefined}
+      compact={rows && cellH < (phone ? 22 : 30)}
       onToggle={onToggleRoom}
     />
   ));
@@ -462,13 +606,18 @@ export default function RoomGrid({
           <div style={{ width: scrollW, height: 1 }} />
         </div>
       )}
+      {rows && (
+        <p aria-hidden="true" className={`pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2 whitespace-nowrap rounded-md bg-bar px-3 py-1 text-[0.9375rem] font-semibold text-on-ink transition-opacity duration-200 ${zoomNote ? 'opacity-100' : 'opacity-0'}`}>
+          {inView} days
+        </p>
+      )}
       <div className={navW ? 'flex items-start gap-2' : ''}>
       <div
         ref={scrollRef}
         tabIndex={rows ? 0 : undefined}
         role={rows ? 'region' : undefined}
         aria-label={rows ? 'Room calendar. Use the arrow keys to scroll.' : undefined}
-        onScroll={rows ? onTimelineScroll : undefined}
+        onScroll={rows ? onTimelineScroll : report}
         onKeyDown={rows ? onGridKey : undefined}
         className={`scroll-area rounded-lg border border-line bg-surface ${
           rows ? 'no-scrollbar overflow-auto overscroll-contain' : 'min-h-64 overflow-auto overscroll-contain'
@@ -486,7 +635,7 @@ export default function RoomGrid({
           style={{ ...gridTemplate({ rows, n, rooms, cellW, cellH, fill: fillRows }), minWidth: gridMinWidth({ rows, n, rooms, cellW }), minHeight: rows && avail ? Math.max(0, (winH - 2) / zoom) : undefined, zoom }}
         >
           <GridCorner />
-          {rows ? days.map((d, i) => <DayHeader key={d} d={d} i={i} isToday={d === todayStr} narrow={cellW * zoom < 36} spot={spot?.d === d} onPick={canPick ? () => onBlank({ d }) : undefined} />) : heads}
+          {rows ? days.map((d, i) => <DayHeader key={d} d={d} i={i} isToday={d === todayStr} narrow={cellW * zoom < 36} phone={phone} spot={spot?.d === d} onPick={canPick ? () => onBlank({ d }) : undefined} />) : heads}
           {rows ? heads : days.map((d, i) => <DayLabel key={d} d={d} i={i} isToday={d === todayStr} spot={spot?.d === d} onPick={canPick ? () => onBlank({ d }) : undefined} />)}
 
           {rooms.map((room, r) =>
@@ -520,6 +669,7 @@ export default function RoomGrid({
               active={Boolean(activeIds?.has(b.id))}
               faded={Boolean(preview?.replaces?.includes(b.id))}
               large={roomy}
+              phone={phone}
               selectMode={selecting}
               picked={Boolean(picked?.has(b.id))}
               onOpen={onOpen}
@@ -532,6 +682,11 @@ export default function RoomGrid({
               onDelete={onDelete}
             />
           ))}
+
+          {leaving.map(({ b, r, g }) => {
+            const c = colorFor(b, settings);
+            return <div key={`gone-${b.id}`} data-gone={b.id} ref={vanish} aria-hidden="true" className="pointer-events-none relative z-[1] rounded-lg border" style={{ ...place(r, g.a, g.len), ...g.margin, backgroundColor: c.bg, borderColor: c.border }} />;
+          })}
 
           {(editBars || tabsOnPicked) && bars.map(({ b, r, g }) =>
             canEdit(b) ? <BarHandles key={`h-${b.clientKey ?? b.id}`} b={b} g={g} rows={rows} style={place(r, g.a, g.len)} onStart={resize.startResize} /> : null,

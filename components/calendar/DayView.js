@@ -3,6 +3,7 @@ import { useHoldStep, useSlide } from './useDaySlide';
 import { CaretLeft, CaretRight, Clock, SignIn, SignOut } from '@phosphor-icons/react';
 import { useSettings } from '../SettingsProvider';
 import NoteLine from '../NoteLine';
+import RollNumber from '../RollNumber';
 import { formatTime } from '../TimeSelect';
 import { roomShade } from '../../lib/colors';
 import { addDays, dayOfMonth, diffDays, fmtDayMonth, fmtLong, fmtWeekday, isWeekend, nightsLabel, today } from '../../lib/dates';
@@ -40,7 +41,7 @@ function Row({ b, tone, what, detail, onOpen }) {
   // name and the dates keep the width of the row and nothing is cut.
   return (
     <li>
-      <button
+      <button data-bid={b.id}
         type="button"
         onClick={() => onOpen(b)}
         className={`flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-[filter] duration-150 hover:brightness-95 sm:gap-4 ${bg} ${hold ? 'border-y border-dashed border-hold-edge' : ''}`}
@@ -68,7 +69,7 @@ function Section({ title, count, icon: Icon, tone = '', empty, children }) {
   return (
     <section className="overflow-hidden rounded-lg border border-line bg-surface">
       <h3 className="t-headline flex items-center gap-2 border-b border-line px-4 py-3">
-        {Icon && <Icon size={20} aria-hidden="true" className={tone} />} {title} <span className="ml-auto font-mono text-base text-muted">{count}</span>
+        {Icon && <Icon size={20} aria-hidden="true" className={tone} />} {title} <span className="ml-auto font-mono text-base text-muted"><RollNumber value={count} /></span>
       </h3>
       {count === 0 ? <p className="px-4 py-4 text-base text-muted">{empty}</p> : <ul className="divide-y divide-line">{children}</ul>}
     </section>
@@ -130,12 +131,15 @@ export default function DayView({ date, rooms, bookings, onOpen, onCreate, onDat
                     {...hold(`day-${i}`, () => onDate(addDays(date, Math.sign(i - 3))), () => onDate(d))}
                     aria-current={sel ? 'date' : undefined}
                     aria-label={`${fmtLong(d)}: ${c.arriving.length} arriving, ${c.leaving.length} leaving`}
-                    className={`flex min-h-20 w-full flex-col items-center justify-center rounded-lg border-2 px-1 py-1 leading-tight select-none transition-[background-color,border-color] duration-150 ease-out ${
+                    className={`flex min-h-20 w-full flex-col items-center justify-center rounded-lg border-2 p-0.5 leading-tight select-none transition-[background-color,border-color] duration-150 ease-out ${
                       sel ? 'border-ink bg-surface shadow-sm' : `border-transparent ${isWeekend(d) ? 'bg-surface-2' : 'bg-surface'} hover:bg-surface-2`
                     }`}
                   >
-                    <span className="text-sm text-muted">{fmtWeekday(d)}</span>
-                    <span className={`font-mono text-lg font-semibold ${d === todayStr ? 'text-accent-text' : ''}`}>{dayOfMonth(d)}</span>
+                    {/* Today is the solid green stamp; a chosen day that is not today is ink. */}
+                    <span data-today-stamp={d === todayStr || undefined} className={`flex w-full flex-col items-center py-1 ${d === todayStr ? 'today-stamp !rounded-sm' : sel ? 'rounded-sm bg-bar text-on-ink' : ''}`}>
+                      <span className={`text-sm ${d === todayStr || sel ? '' : 'text-muted'}`}>{fmtWeekday(d)}</span>
+                      <span className="font-mono text-lg font-bold leading-6">{dayOfMonth(d)}</span>
+                    </span>
                     <span aria-hidden="true" className="flex gap-1 text-sm font-semibold sm:gap-2">
                       <span className="text-ok-text">{c.arriving.length ? `+${c.arriving.length}` : ''}</span>
                       <span className="text-danger">{c.leaving.length ? `-${c.leaving.length}` : ''}</span>

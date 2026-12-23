@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 // The app's movement, kept to the design language: a short rise and fade, nothing that bounces, loops or shakes.
@@ -25,26 +26,25 @@ export function Row({ index = 0, children, ...rest }) {
   );
 }
 
-// A heading whose words change as you step through time (October 2026 to November 2026): the old one leaves and the new one
-// arrives from the side you moved toward, so the direction is felt as well as read. dir is 1 (later) or -1 (earlier).
-export function TitleSwap({ text, dir = 1, className }) {
+// A heading whose words change as you step through time (October 2026 to November 2026): the new words arrive from the side you moved
+// toward, so the direction is felt as well as read. The old words go at once: two headings crossing over each other read as a smudge.
+// dir is 1 (later) or -1 (earlier); `id` says when the words are new. Plain CSS, so the heading never waits for the motion library.
+export function TitleSlide({ id, dir = 1, children }) {
+  const [first] = useState(id);
+  const [moved, setMoved] = useState(false);
+  if (!moved && id !== first) setMoved(true);
   return (
-    <span className={`relative inline-grid overflow-hidden align-bottom ${className ?? ''}`}>
-      <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-        <motion.span
-          key={text}
-          custom={dir}
-          className="block whitespace-nowrap"
-          initial={{ opacity: 0, x: dir * 14 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: dir * -14 }}
-          transition={{ duration: 0.2, ease: EASE }}
-        >
-          {text}
-        </motion.span>
-      </AnimatePresence>
+    <span key={id} className="inline-block whitespace-nowrap" ref={(el) => { if (el && moved && !el.dataset.in) { el.dataset.in = '1'; slideIn(el, dir * 12); } }}>
+      {children}
     </span>
   );
+}
+
+// Content arriving from the side it sits on (the next view, the next heading). Transform and opacity only; a fade with reduced motion.
+export function slideIn(el, x) {
+  if (!el?.animate) return;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
 }
 
 // The raised white segment of a segmented control, sliding to the chosen item (shared layout animation). Put it first inside the

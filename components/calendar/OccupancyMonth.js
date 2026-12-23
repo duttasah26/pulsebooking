@@ -46,8 +46,6 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookings, first]);
   const counts = taken.map((s) => s.size);
-  const fullest = counts.indexOf(Math.max(...counts));
-  const quietest = counts.indexOf(Math.min(...counts));
   const nightsBooked = counts.reduce((a, n) => a + n, 0); // room-nights taken this month (a hold counts: it blocks the room)
   const nightsPossible = days.length * total;
 
@@ -107,7 +105,7 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
     <div className="space-y-4">
       {onDate && (
         <nav aria-label="Months" className="flex items-stretch gap-2">
-          <button type="button" className="btn btn-quiet btn-icon h-auto shrink-0 self-stretch" aria-label="Month before" {...hold('prev', () => onDate(addMonths(first, -1)))}>
+          <button type="button" className="btn btn-icon h-auto shrink-0 self-stretch" aria-label="Month before" {...hold('prev', () => onDate(addMonths(first, -1)))}>
             <CaretLeft className="ico-left" size={22} aria-hidden="true" />
           </button>
           <div className="-m-1 min-w-0 flex-1 overflow-hidden p-1">
@@ -130,7 +128,7 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
             })}
           </ol>
           </div>
-          <button type="button" className="btn btn-quiet btn-icon h-auto shrink-0 self-stretch" aria-label="Month after" {...hold('next', () => onDate(addMonths(first, 1)))}>
+          <button type="button" className="btn btn-icon h-auto shrink-0 self-stretch" aria-label="Month after" {...hold('next', () => onDate(addMonths(first, 1)))}>
             <CaretRight className="ico-right" size={22} aria-hidden="true" />
           </button>
         </nav>
@@ -138,10 +136,8 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
 
       <div ref={bodyRef} className="space-y-4">
         <p className="sr-only" role="status" aria-live="polite">{fmtMonth(first)}</p>
-      <p className="px-1 text-base">
-        <span className="text-muted">
-          <span className="font-semibold text-ink">{nightsBooked} {nightsBooked === 1 ? 'night' : 'nights'} booked</span> of {nightsPossible} possible. Fullest day {fmtDayMonth(days[fullest])} ({counts[fullest]} of {total} rooms), quietest {fmtDayMonth(days[quietest])} ({counts[quietest]}).
-        </span>
+      <p className="px-1 text-base text-muted">
+        <span className="font-semibold text-ink">{nightsBooked}</span> of {nightsPossible} nights booked
       </p>
 
       <div className="rounded-lg border border-line bg-surface p-3" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: 'pan-y' }}>
@@ -159,10 +155,10 @@ export default function OccupancyMonth({ date, rooms, bookings, onPickDay, onDat
                 style={{ '--i': i, ...(counts[i] > 0 && total > 0 ? { backgroundColor: `color-mix(in srgb, var(--ink) ${Math.round((counts[i] / total) * 12)}%, transparent)` } : null) }} // the fuller the day, the deeper the neutral tint (at most 12%, so the muted text on it stays readable), so a busy day stands out at a glance
                 onClick={() => onPickDay(d)}
                 aria-label={`${fmtDayMonth(d)}: ${counts[i]} of ${total} rooms taken, ${Math.max(0, total - counts[i])} free`}
-                className={`cell cell-in @container flex min-h-0 flex-col items-start justify-between gap-0.5 overflow-hidden text-left ${tight ? 'p-1' : 'p-2'} ${isWeekend(d) ? 'bg-surface-2/60' : ''} ${isToday ? 'ring-2 ring-inset ring-accent' : 'hover:ring-1 hover:ring-inset hover:ring-line'}`}
+                className={`cell cell-in @container flex min-h-0 flex-col items-start justify-between gap-0.5 overflow-hidden text-left ${tight ? 'p-1' : 'p-2'} ${isWeekend(d) ? 'bg-surface-2/60' : ''} hover:ring-1 hover:ring-inset hover:ring-line`}
               >
                 <span className="flex w-full items-baseline gap-2">
-                  <span className={`font-mono leading-none ${tight ? 'text-sm' : 'text-base sm:text-lg'} ${isToday ? 'font-semibold text-accent-text' : d < todayStr ? 'font-semibold text-muted' : 'font-semibold'}`}>{dayOfMonth(d)}</span>
+                  <span data-today-stamp={isToday || undefined} className={`font-mono leading-none ${tight ? 'text-sm' : 'text-base sm:text-lg'} ${isToday ? 'today-stamp -m-1 grid min-w-7 place-items-center !rounded-sm p-1' : d < todayStr ? 'font-semibold text-muted' : 'font-semibold'}`}>{dayOfMonth(d)}</span>
                   <span className="hidden font-mono text-sm leading-none text-muted sm:inline upright:hidden">{counts[i]}/{total}</span>
                 </span>
                 {/* An upright phone has no room for readable dots: the count of rooms taken, large, instead. */}

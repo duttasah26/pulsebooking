@@ -9,8 +9,9 @@ const ON = {
   ink: 'bg-bar text-on-ink hover:bg-bar active:bg-bar',
 };
 
-export default function ToolButton({ icon: Icon, label, title, on, onClick, disabled, tone = 'ink', vertical = false, iconOnly = false, side = false, keyHint, tip }) {
-  const filled = on ? ON[tone] ?? ON.ink : 'btn-quiet text-ink';
+export default function ToolButton({ icon: Icon, label, title, on, onClick, disabled, tone = 'ink', vertical = false, iconOnly = false, side = false, keyHint, tip, primary = false }) {
+  // `primary`: the one main action of the column (New Booking), solid green whether or not it is in use.
+  const filled = primary ? 'btn-primary' : on ? ON[tone] ?? ON.ink : 'btn-quiet text-ink';
   return (
     <button
       type="button"

@@ -1,5 +1,5 @@
 import { fmtShort, isWeekend } from '../../../lib/dates';
-import { todayCached } from './gridLayout';
+import { TODAY_WASH, todayCached } from './gridLayout';
 import { useSettings } from '../../SettingsProvider';
 import { statusColor } from '../../../lib/colors';
 
@@ -8,7 +8,7 @@ import { statusColor } from '../../../lib/colors';
 export default function GridCell({ room, d, r, i, free, selected, draw, chip, style, onPointerDown, onClick, onBlank, spot }) {
   const { settings } = useSettings();
   // Today's column is washed in the accent so the eye finds "now" at once; weekends are the quiet grey.
-  const tint = d === todayCached() ? 'bg-accent-soft/40' : isWeekend(d) ? 'bg-surface-2' : 'bg-surface';
+  const tint = d === todayCached() ? TODAY_WASH : isWeekend(d) ? 'bg-surface-2' : 'bg-surface';
   // Not a cell you can hold or draw on right now (Open, Select or Hand): a click on it is a click on empty calendar, which clears
   // whatever is open, picked or waiting for Save (onBlank). The last one clicked (spot) is marked like a selected cell in a
   // spreadsheet, by a light green fill alone (no border).

@@ -11,6 +11,9 @@ export const todayCached = (() => {
   };
 })();
 
+// Today's column: a soft green wash that shows on white and wins over the weekend grey.
+export const TODAY_WASH = 'bg-[color-mix(in_srgb,var(--accent)_18%,var(--surface))]';
+
 // Sizes in px. The grid has two layouts:
 //   rows (timeline):  rooms down the side, days across
 //   cols (month):     days down the side, rooms across
