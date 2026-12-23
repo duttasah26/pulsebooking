@@ -25,6 +25,7 @@ const UTILITY = [
   { href: '/settings', label: 'Settings', Icon: GearSix },
   { href: '/settings?tab=account', label: 'Account', Icon: UserCircle },
 ];
+// Its labels are capped by the window's width, so Extra large text never runs them into each other on a small phone.
 // The phone's tab bar holds four places around New Booking, the main action of the whole app. Settings is in the burger menu.
 const TABS = [...PLACES.slice(0, 2), null, ...PLACES.slice(2)]; // null: the New Booking button's slot in the middle
 
@@ -177,7 +178,7 @@ export default function Layout({ title, wide = false, children }) {
           if (!tab) {
             return (
               // Same box as the tabs, so its label sits on their baseline; the block reaches 13px above it (12px past the top edge).
-              <button key="new" type="button" onClick={() => askNewBooking(router)} className="press-still relative flex h-tabbar flex-col items-center justify-end whitespace-nowrap pb-2 text-[0.8125rem] font-semibold leading-4 text-accent-text">
+              <button key="new" type="button" onClick={() => askNewBooking(router)} className="press-still relative flex h-tabbar flex-col items-center justify-end whitespace-nowrap pb-2 text-[length:min(0.8125rem,4.1vw)] font-semibold leading-4 text-accent-text">
                 <span aria-hidden="true" className="tab-new absolute -top-[13px] left-1/2 grid -translate-x-1/2 place-items-center bg-accent text-accent-ink">
                   <Plus size={28} weight="bold" />
                 </span>
@@ -192,7 +193,7 @@ export default function Layout({ title, wide = false, children }) {
               key={href}
               href={href}
               aria-current={active ? 'page' : undefined}
-              className={`group press-row flex h-tabbar flex-col items-center justify-end gap-1 pb-2 text-[0.8125rem] leading-4 ${active ? 'font-semibold text-accent-text' : 'font-medium text-muted'}`}
+              className={`group press-row flex h-tabbar flex-col items-center justify-end gap-1 pb-2 text-[length:min(0.8125rem,4.1vw)] leading-4 ${active ? 'font-semibold text-accent-text' : 'font-medium text-muted'}`}
             >
               {/* The icon dips under the thumb and settles back when the finger lifts. */}
               <span className="flex transition-[scale] duration-150 ease-out group-active:scale-[0.86] motion-reduce:transition-none motion-reduce:group-active:scale-100">
