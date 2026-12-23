@@ -21,6 +21,12 @@ export default function App({ Component, pageProps }) {
     <div className={`${text.variable} font-sans`}>
       {/* Icons here are decorative (the text or an aria-label carries the meaning), so hide them from screen readers. Bold
           by default: the stroke matches the sturdy letters and stays visible to low vision eyes. */}
+      {/* The typeface on :root too: sheets are portals on document.body, outside this div, and would fall back to the system font. */}
+      <style jsx global>{`
+        :root {
+          --font-text: ${text.style.fontFamily};
+        }
+      `}</style>
       <IconContext.Provider value={{ 'aria-hidden': 'true', weight: 'bold', size: 20 }}>
         {/* Framer Motion: with the device set to reduced motion, movement is dropped and only fades remain. */}
         <MotionConfig reducedMotion="user">
