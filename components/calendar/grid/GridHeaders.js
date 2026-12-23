@@ -78,14 +78,14 @@ export function RoomHead({ room, r, rows, active, onToggle, onPick, spot = false
   const { settings } = useSettings();
   const tone = roomShade(room, settings);
   const cls = rows
-    ? `sticky left-0 z-[2] flex items-center gap-2 border-r border-t px-3 font-mono ${compact ? 'text-sm' : 'text-base'} font-semibold`
-    : 'sticky top-0 z-[2] flex items-center justify-center gap-2 border-b border-l font-mono text-base font-semibold';
+    ? `sticky left-0 z-[2] flex items-center gap-2 border-r border-t px-3 font-mono ${compact ? 'text-sm' : 'text-base'} font-semibold transition-[background-color,color] duration-150`
+    : 'sticky top-0 z-[2] flex items-center justify-center gap-2 border-b border-l font-mono text-base font-semibold transition-[background-color,color] duration-150';
   const style = {
     ...(rows ? { gridRow: r + 2, gridColumn: 1 } : { gridRow: 1, gridColumn: r + 2 }),
     backgroundColor: tone.fill,
     borderColor: tone.edge,
     ...(active ? tone.chosen : {}), // the open booking's room, or a room on the hold: its colour at full strength, no border
-    ...(spot ? { filter: 'brightness(0.9) saturate(1.2)' } : {}), // the clicked cell's room, a touch deeper: a highlight, not a border
+    ...(spot ? tone.chosen : {}), // the clicked cell's room, the same chosen look
   };
   if (!onToggle && onPick) {
     return (
