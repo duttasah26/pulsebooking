@@ -608,6 +608,15 @@ body {
   }
   .chip-on:active { background-color: var(--bar); }
   @media (hover: hover) { .chip-on:hover { background-color: var(--bar); } }
+  /* Dark: the soft grey of --bar is too close to an unchosen button, so chosen is a light fill with dark words, as strong as
+     light mode's ink (16:1 for the words, over 10:1 against an unchosen neighbour). Muted and green parts inside go dark with them. */
+  :root[data-theme="dark"] :is(.btn-on, .chip-on), :root[data-theme="dark"] :is(.btn-on, .chip-on):is(:hover, :active) {
+    --muted: var(--canvas);
+    --accent-text: var(--canvas);
+    --bar: var(--canvas); /* a count badge inside keeps light words on a dark square */
+    color: var(--canvas);
+    background-color: var(--ink);
+  }
 
   /* Segmented control: a tinted track, the chosen segment a raised white tab. Views, navigation, floors. */
   .seg {
