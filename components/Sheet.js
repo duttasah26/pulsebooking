@@ -16,6 +16,8 @@ import { CaretDown, Plus, X } from '@phosphor-icons/react';
 // mounted (only hidden by CSS, see styles/interactions.css), so what was typed is kept. Wide screens show neither.
 // On a phone the header can be dragged down: the sheet follows the finger and the dim behind fades with it. Past 120px, or on a quick
 // flick, it closes (a dockable one hides); otherwise it springs back. A form that has been typed in only springs back.
+// tall: full height, from its own height to it in one move (a phone form being edited), so folding and unfolding inside moves nothing.
+// asks: what is inside asks before it is closed with changes, so a drag down goes to onClose even when something was typed.
 // The body rubber bands past its ends. A form marks the part above its pinned buttons with data-rubber, so the buttons stay put.
 const phoneish = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px)').matches;
 const sideBySide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
@@ -24,9 +26,10 @@ const sideBySide = () => typeof window !== 'undefined' && window.matchMedia('(mi
 // still: no entrance, it is already there. tall: full height from the first frame, so nothing resizes when the content arrives.
 export const SheetDefaults = createContext({});
 
-export default function Sheet({ title, onClose: closeNow, children, footer, actions, locked = false, wide = false, modeless = false, dockable = false, leaving: leavingProp }) {
+export default function Sheet({ title, onClose: closeNow, children, footer, actions, locked = false, wide = false, modeless = false, dockable = false, leaving: leavingProp, tall: tallProp = false, asks = false }) {
   const defaults = useContext(SheetDefaults);
-  const { still = false, tall = false } = dockable ? {} : defaults;
+  const { still = false, tall: tallDefault = false } = dockable ? {} : defaults;
+  const tall = tallProp || tallDefault;
   const [ownLeaving, ownClose] = useLeave(closeNow);
   const leaving = leavingProp ?? ownLeaving;
   const [docked, setDocked] = useState(false);
@@ -36,6 +39,18 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
   const dockBtn = useRef(null);
   const panelRef = useRef(null);
   const onClose = leavingProp === undefined ? ownClose : closeNow;
+  // Going to or from full height is one move of the top edge, on the sheet's own curve.
+  const height = useRef({ tall, px: 0 });
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const was = height.current;
+    const px = panel.offsetHeight;
+    height.current = { tall, px };
+    if (was.tall === tall || !was.px || was.px === px || !phoneish() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Growing, the taller sheet rises from where the top edge was; shrinking, its height comes down (moving it would lift it off the floor).
+    panel.animate(px > was.px ? [{ translate: `0 ${px - was.px}px` }, { translate: '0 0' }] : [{ height: `${was.px}px` }, { height: `${px}px` }], { duration: 260, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+  });
   // Focus moves into the dialog when it opens, Tab stays inside it, and focus goes back to where it was when it closes.
   const root = useRef(null);
   useEffect(() => {
@@ -137,7 +152,7 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
     if (!d?.moved) return;
     const flick = d.at > 24 && d.speed > 0.5 && e.timeStamp - d.t < 100;
     const close = e.type === 'touchend' && (d.at > 120 || flick);
-    const keep = !dockable && dirty.current && panelRef.current.querySelector('form');
+    const keep = !dockable && !asks && dirty.current && panelRef.current.querySelector('form');
     if (close && !keep) {
       // The inline position stays until the leaving class is on (below), so it goes on down from under the finger.
       if (dockable) dock(true);
@@ -164,7 +179,7 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
   const node = (
     <div ref={root} tabIndex={-1} onKeyDown={keepFocus} data-sheet-root data-docked={docked ? '' : undefined} className={`fixed inset-0 z-40 flex items-end outline-none md:justify-end short:justify-center short:pl-[env(safe-area-inset-left)] short:pr-[env(safe-area-inset-right)] ${modeless ? 'md:pointer-events-none' : ''}`} role="dialog" aria-modal={!modeless && !docked} aria-label={title}>
       <button ref={scrimRef} type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${scrimAnim}`} data-sheet-scrim onClick={locked ? undefined : onClose} />
-      <div ref={panelRef} data-sheet-panel className={`${panelAnim} relative flex max-h-[92dvh] ${tall ? 'h-[92dvh]' : ''} w-full flex-col rounded-t-2xl bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-2xl`}>
+      <div ref={panelRef} data-sheet-panel className={`${panelAnim} relative flex max-h-[92dvh] ${tall ? 'h-[92dvh] short:!h-[96dvh]' : ''} w-full flex-col rounded-t-2xl bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-2xl`}>
         <div
           data-sheet-head
           onTouchStart={dragStart}

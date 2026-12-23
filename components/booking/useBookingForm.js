@@ -245,7 +245,9 @@ export function useBookingForm({
   const differsFromOpened = (bodies) => Boolean(guestChoice?.newGuest)
     || bodies.some((body, i) => {
       const was = openedRooms.find((r) => r.id === targets[i].id);
-      return Object.keys(body).some((k) => String(body[k] ?? '') !== String(was?.[k] ?? ''));
+      // A hold's label filled in from its company or guest is not a change anyone made.
+      const filled = label.trim() === (was?.label ?? '') && organization.trim() === (was?.organization ?? '') && body.status === was?.status;
+      return Object.keys(body).some((k) => !(k === 'label' && filled) && String(body[k] ?? '') !== String(was?.[k] ?? ''));
     });
 
   const submit = async (asHold, forceStatus) => {

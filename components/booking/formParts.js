@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Minus, Plus } from '@phosphor-icons/react';
 import RollNumber from '../RollNumber';
 import DateField from '../DateField';
@@ -8,6 +8,19 @@ import TimeSelect from '../TimeSelect';
 // one card per group of related fields (never a box around every field), and big controls that are easy to read and hit.
 // Card titles and the check-in / check-out ends carry a small icon, so the stacked cards of a form can be told apart at a glance.
 // Field labels and buttons stay words alone.
+// A phone, upright or held sideways: the same test as the sheet's (components/Sheet.js). Forms drawn only in the browser.
+const PHONE = '(max-width: 767px), (orientation: landscape) and (max-height: 500px)';
+export function usePhone() {
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const q = window.matchMedia(PHONE);
+    const see = () => setPhone(q.matches);
+    q.addEventListener('change', see);
+    return () => q.removeEventListener('change', see);
+  }, []);
+  return phone;
+}
+
 export const TITLE = 'flex items-center gap-2 text-[1.0625rem] font-semibold leading-6 text-ink';
 
 // A group of related fields under one title, as a card.

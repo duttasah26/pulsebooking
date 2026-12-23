@@ -6,7 +6,7 @@ import BookingDetails from './BookingDetails';
 //   onDone:       the form finished saving (go back to the details)
 //   onCancelEdit: leave the form without saving
 //   onClose:      the booking was deleted (close the panel or sheet)
-export default function ExistingBooking({ onPreview, editing, onCancelEdit, onDone, onClose, booking, group, mates, rooms, isBusy, onSaved, onRemove, onConfirm, onPutOnHold, groupCount, onShowGroup, onShowInCalendar, pending, onSavePending, onCancelPending }) {
+export default function ExistingBooking({ guard, onPreview, editing, onCancelEdit, onDone, onClose, booking, group, mates, rooms, isBusy, onSaved, onRemove, onConfirm, onPutOnHold, groupCount, onShowGroup, onShowInCalendar, pending, onSavePending, onCancelPending }) {
   // Switching between the details and the form (or to another booking) starts at the top, never halfway down.
   const top = useRef(null);
   useEffect(() => {
@@ -19,6 +19,7 @@ export default function ExistingBooking({ onPreview, editing, onCancelEdit, onDo
       {marker}
       <BookingForm
         mode="edit"
+        guard={guard}
         booking={booking}
         group={group}
         rooms={rooms}
