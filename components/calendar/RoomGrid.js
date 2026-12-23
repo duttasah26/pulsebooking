@@ -152,31 +152,39 @@ export default function RoomGrid({
       viewStore.set({ shift: 0, side: at < 0 ? (todayStr < start ? -1 : 1) : at >= n ? 1 : at + 0.5 < first ? -1 : at + 0.5 > first + shown ? 1 : 0 });
     }
   };
-  // On a phone only the bar's name moves to stay readable: a bar cut by the left edge shows it in what is left, never half letters.
-  // Direct style writes, once per frame, after all the reads.
+  // A bar cut by the left edge (in Month, by the top) keeps its name readable: it starts at the visible edge in what is
+  // left and ends in "…", and when hardly anything is left there is no text at all, never a tail. A sticky name cannot do
+  // this: one as wide as its bar has nowhere to slide. Direct style writes, once per frame, after all the reads.
   const nameFrame = useRef(0);
   const fitNames = () => {
-    if (!phone || !rows || nameFrame.current) return;
+    if (nameFrame.current) return;
     nameFrame.current = requestAnimationFrame(() => {
       nameFrame.current = 0;
       const el = scrollRef.current;
       if (!el || !gridRef.current) return;
-      const edge = el.scrollLeft / zoom + LABEL + 4;
+      const edge = rows ? el.scrollLeft / zoom + LABEL + 4 : el.scrollTop / zoom + MONTH_HEAD + 4;
       const writes = [];
       for (const bar of gridRef.current.querySelectorAll('[data-bid]')) {
         const name = bar.querySelector('[data-name]');
         if (!name) continue;
-        const left = bar.offsetLeft;
-        const had = parseFloat(name.style.marginLeft) || 0;
-        const cut = edge - 4 > left;
-        // Cut: the icons before the name go (they would show as halves), and the name starts just inside what is left.
-        const margin = cut ? Math.max(0, Math.round(edge - left - 8)) : 0;
-        writes.push([bar, name, had, margin, cut, cut && left + bar.offsetWidth - edge < 28]);
+        const start = rows ? bar.offsetLeft : bar.offsetTop;
+        const cut = edge - 4 > start;
+        const left = start + (rows ? bar.offsetWidth : bar.offsetHeight) - edge; // how much of the bar is in view
+        // Cut: the icons and room chip before the name go (they would show as halves); in a short rest the remove button goes too.
+        const margin = cut ? Math.max(0, Math.round(edge - start - (rows ? 8 : 4))) : 0;
+        // Month: only as many lines as fit what is in view, so the last one ends in "…" instead of being sliced.
+        const lines = rows ? 0 : Math.min(6, Math.max(1, Math.floor((bar.offsetHeight - margin - 8) / (parseFloat(getComputedStyle(name).lineHeight) || 16))));
+        writes.push([bar, name, margin, cut, cut && left < 28, cut && left < 72, lines]);
       }
-      for (const [bar, name, had, margin, cut, gone] of writes) {
+      for (const [bar, name, margin, cut, gone, tight, lines] of writes) {
         bar.toggleAttribute('data-cut', cut);
-        if (margin !== had) name.style.marginLeft = margin ? `${margin}px` : '';
+        bar.toggleAttribute('data-tight', tight);
+        const px = margin ? `${margin}px` : '';
+        const side = rows ? 'marginLeft' : 'marginTop';
+        if (name.style[side] !== px) name.style[side] = px;
+        name.style[rows ? 'marginTop' : 'marginLeft'] = '';
         name.style.visibility = gone ? 'hidden' : '';
+        name.style.webkitLineClamp = lines ? String(lines) : '';
       }
     });
   };
@@ -187,8 +195,8 @@ export default function RoomGrid({
     if (rows) {
       firstRef.current = home;
       el.scrollLeft = home * dayPx;
-    } else if (phone) {
-      // the month sheet on a phone opens with yesterday at the top when the month shown holds today
+    } else {
+      // the month sheet opens with yesterday at the top when the month shown holds today, so today is in view
       const at = diffDays(start, todayStr);
       el.scrollTop = at >= 0 && at < n ? Math.max(0, at - 1) * cellH * zoom : 0;
     }
@@ -665,7 +673,7 @@ export default function RoomGrid({
         tabIndex={rows ? 0 : undefined}
         role={rows ? 'region' : undefined}
         aria-label={rows ? 'Room calendar. Use the arrow keys to scroll.' : undefined}
-        onScroll={rows ? onTimelineScroll : report}
+        onScroll={rows ? onTimelineScroll : () => { report(); fitNames(); }}
         onKeyDown={rows ? onGridKey : undefined}
         className={`scroll-area rounded-lg border border-line bg-surface ${
           rows ? 'no-scrollbar overflow-auto overscroll-contain' : 'min-h-64 overflow-auto overscroll-contain'

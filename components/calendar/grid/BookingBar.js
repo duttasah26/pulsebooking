@@ -89,10 +89,9 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
   const times = [b.check_in_time && `in ${b.check_in_time}`, b.check_out_time && `out ${b.check_out_time}`].filter(Boolean).join(', ');
   const label = `${b.name}, Room ${b.room_number}, ${fmtShort(b.check_in)} to ${fmtShort(b.check_out)}${times ? `, ${times}` : ''}`;
 
-  // Open or picked: the bar takes its colour's chosen look (lib/colors): full strength with white words, in dark a bright tint with
-  // dark words. Everything on it takes the same words; no outline, no ring, no change of size, no hatching.
+  // Open or picked: the bar takes its colour's chosen look (lib/colors): a bright fill with dark words. Everything on it takes the same words; no outline, no ring, no change of size, no hatching.
   const chosen = active || picked;
-  const shape = `data-[chosen]:[&_*]:!text-inherit data-[chosen]:[&_[data-chip]]:!bg-transparent data-[chosen]:[&_[data-chip]]:!bg-none data-[chosen]:[&_[data-chip]]:!shadow-none data-[chosen]:[&_button]:!bg-transparent ${faded ? 'opacity-40 ' : ''}[&[data-cut]_svg]:hidden animate-bar-in @container relative z-[1] flex min-w-0 ${rows ? 'items-center' : 'items-start py-1'} gap-1 overflow-clip rounded-lg border text-left ${size.h === 0 || size.h >= 26 ? (large ? 'text-base' : phone ? (rows ? 'text-sm font-semibold' : 'text-[13px] leading-4 font-semibold') : 'text-sm') : size.h >= 14 ? 'text-[13px] leading-[1.25]' : 'text-[11px] leading-none'} font-medium ${finished && !chosen ? 'text-ink/75 saturate-[0.6]' : 'text-ink'} ${
+  const shape = `data-[chosen]:[&_*]:!text-inherit data-[chosen]:[&_[data-chip]]:!bg-transparent data-[chosen]:[&_[data-chip]]:!bg-none data-[chosen]:[&_[data-chip]]:!shadow-none data-[chosen]:[&_button]:!bg-transparent ${faded ? 'opacity-40 ' : ''}[&[data-cut]_svg]:hidden [&[data-cut]_[data-room-chip]]:hidden [&[data-tight]_[data-remove]]:hidden [&[data-cut]_[data-remove]_svg]:block animate-bar-in @container relative z-[1] flex min-w-0 ${rows ? 'items-center' : 'items-start py-1'} gap-1 overflow-clip rounded-lg border text-left ${size.h === 0 || size.h >= 26 ? (large ? 'text-base' : phone ? (rows ? 'text-sm font-semibold' : 'text-[13px] leading-4 font-semibold') : 'text-sm') : size.h >= 14 ? 'text-[13px] leading-[1.25]' : 'text-[11px] leading-none'} font-medium ${finished && !chosen ? 'text-ink/75 saturate-[0.6]' : 'text-ink'} ${
     hold ? 'border-dashed' : ''
   } ${
     g.cutStart ? (rows ? 'rounded-l-none border-l-0' : 'rounded-t-none border-t-0') : ''
@@ -122,9 +121,7 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
 
   // The name stays in view: when a long booking runs past the edge of the screen (a stay from late October into November), its
   // name slides along the bar to the edge of the visible part, beside the room labels (timeline) or under the room names (month).
-  // overflow-clip, not overflow-hidden, on the bar keeps this working: clip does not make the bar a scroll container of its own.
-  // On a phone's timeline the grid moves the name itself (RoomGrid, fitNames): a sticky name as wide as its bar cannot slide.
-  const pin = rows ? (phone ? undefined : { left: LABEL + 6 }) : { top: MONTH_HEAD + 6 };
+  // The grid moves the name itself (RoomGrid, fitNames): a sticky name as wide as its bar cannot slide.
 
   // Only on a bar big enough for the detail lines (zoomed in): a compact bar is just the name.
   const tick = b.status === 'confirmed' && <Check size={14} weight="bold" aria-label="Confirmed" className="ml-1 inline-block shrink-0 align-[-2px] text-ok-text" />;
@@ -136,6 +133,7 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
       {hold && !phone && (
         <span
           data-chip
+          data-room-chip
           className="hidden shrink-0 rounded px-1 font-mono text-sm font-semibold leading-5 @min-[96px]:inline-block"
           style={{ backgroundColor: roomTone.fill, boxShadow: `inset 0 0 0 1px ${roomTone.edge}` }}
         >
@@ -143,11 +141,11 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
         </span>
       )}
       {lines.length === 0 ? (
-        <span data-name style={pin} className={`sticky ${rows ? 'truncate' : 'line-clamp-6 min-w-0 whitespace-normal leading-tight hyphens-auto [overflow-wrap:anywhere]'}`}>
+        <span data-name className={`${rows ? 'truncate' : 'line-clamp-6 min-w-0 whitespace-normal leading-tight hyphens-auto [overflow-wrap:anywhere]'}`}>
           {b.name}
         </span>
       ) : (
-        <span data-name style={pin} className="sticky flex min-w-0 flex-col justify-center gap-px leading-4">
+        <span data-name className="flex min-w-0 flex-col justify-center gap-px leading-4">
           <span className="flex min-w-0 items-center"><span className="truncate font-semibold">{b.name}</span>{tick}</span>
           {lines.map((line) => (
             <span key={line.nodes[0].key} className="flex min-w-0 items-center gap-1 overflow-hidden font-normal">
@@ -195,6 +193,7 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
       </button>
       <button
         type="button"
+        data-remove
         aria-label={`Cancel hold, ${label}`}
         title="Cancel this hold (Undo brings it back)"
         onClick={() => onDelete?.(b)}
