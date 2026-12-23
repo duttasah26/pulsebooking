@@ -6,7 +6,8 @@ import { CaretDown } from '@phosphor-icons/react';
 // lost by closing a section.
 // problem: a short text shown in the header, in red, when this section holds what is wrong. Rows sit inside one bordered
 // container (see FoldGroup), divided by 1px lines, never as cards.
-// stacked (phones): 64px rows with the name over what is set now, in full; the header of an open section stays at the top while its body scrolls.
+// stacked (phones): 64px rows with the name over what is set now, in full; the header of an open section stays at the top while its body scrolls,
+// except while a field in it is being typed in: with the keyboard up there is no room for both, and the header would cover the field.
 export function FoldGroup({ children }) {
   return <div className="divide-y divide-line rounded-lg border border-line bg-surface">{children}</div>;
 }
@@ -16,7 +17,7 @@ export default function FoldSection({ id, icon: Icon, title, summary, problem, o
   const [settled, setSettled] = useState(open);
   if (!open && settled) setSettled(false);
   return (
-    <section>
+    <section className={stacked ? '[&:has(:is(input,select,textarea):focus)>h3]:static' : undefined}>
       <h3 className={stacked && open ? 'sticky -top-4 z-10 rounded-lg bg-surface' : undefined}>
         <button
           type="button"

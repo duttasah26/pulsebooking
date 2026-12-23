@@ -78,6 +78,11 @@ export default function EditBooking({ rooms, onCancel, onPreview, guard, ...rest
     return () => { guard.current = null; };
   }, [guard]);
   const cancel = onCancel && (() => { if (!leave.current()) onCancel(); });
+  // A field taken up is brought into sight with its label, once the header has let go of the top (FoldSection).
+  const inSight = (e) => {
+    const field = e.target;
+    if (field.matches('input, select, textarea')) requestAnimationFrame(() => field.scrollIntoView({ block: 'nearest' }));
+  };
   // The keyboard takes room from below: the field being typed in is brought back into sight, clear of the header and the buttons.
   const form = useRef(null);
   useEffect(() => {
@@ -138,7 +143,8 @@ export default function EditBooking({ rooms, onCancel, onPreview, guard, ...rest
   const guestSummary = [guestName, f.organization.trim(), phone && party].filter(Boolean).join(', ') || 'Add a guest';
   const statusSummary = (
     <>
-      {!f.isHoldEdit && <StatusBadge status={f.status} />}
+      {/* On the phone row Confirmed's pale chip has no edge to see, so its tick, not its padding, lines up with the title. */}
+      {!f.isHoldEdit && <span className={phone && f.status === 'confirmed' ? '-ml-[9px]' : undefined}><StatusBadge status={f.status} /></span>}
       <span aria-label={f.color ? 'Own colour' : 'Automatic colour'} className="size-5 shrink-0 rounded-md" style={{ backgroundColor: tone.bg, boxShadow: `inset 0 0 0 1.5px ${tone.border}` }} />
     </>
   );
@@ -214,7 +220,7 @@ export default function EditBooking({ rooms, onCancel, onPreview, guard, ...rest
   const fold = (key) => ({ id: `eb-${key}`, problem: problemText(key), open: Boolean(open[key]), onToggle: () => toggle(key), stacked: phone });
 
   return (
-    <form ref={form} onSubmit={(e) => { e.preventDefault(); f.submit(false); }} className={`form-area flex flex-1 flex-col gap-4 ${phone ? '[&_.btn]:min-h-12 [&_.field]:min-h-12 [&_.field]:scroll-mt-24' : 'pb-1'}`}>
+    <form ref={form} onFocus={phone ? inSight : undefined} onSubmit={(e) => { e.preventDefault(); f.submit(false); }} className={`form-area flex flex-1 flex-col gap-4 ${phone ? '[&_.btn]:min-h-12 [&_.field]:min-h-12 [&_.field]:scroll-mt-12' : 'pb-1'}`}>
       <div data-rubber className="flex flex-col gap-4">
       {f.isHoldEdit ? (
         <ConfirmSteps hasGuest={Boolean(f.guestChoice)} onCancel={cancel} busy={f.busy} />
