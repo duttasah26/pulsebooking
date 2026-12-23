@@ -633,6 +633,13 @@ body {
   .seg-item::after { content: ""; position: absolute; inset: -2px -2px; }
   @media (hover: hover) { .seg-item:hover { @apply text-ink; background-color: color-mix(in srgb, var(--raised) 50%, transparent); } }
   .seg-item:active { @apply text-ink; background-color: var(--tint-press); }
+  /* Dark: the raised grey of the chosen segment all but vanished into its track. A light neutral with dark words (5.6:1 on the
+     track, 6.6:1 for the words), a step quieter than a chosen chip. The sliding pill (SegPill in components/Motion.js) takes it
+     too. Not the floor switches: several are on at once, and their filled squares already say so. */
+  :root[data-theme="dark"] .seg-item:is([aria-selected="true"], [aria-current="page"], [aria-current="step"], [aria-pressed="true"]):not([aria-label="Floors"] > *) {
+    color: var(--canvas);
+    background-color: color-mix(in srgb, var(--ink) 62%, var(--canvas));
+  }
   .seg-item[aria-selected="true"], .seg-item[aria-current="page"], .seg-item[aria-current="step"], .seg-item[aria-pressed="true"] {
     @apply font-semibold text-ink;
     background-color: var(--raised);
@@ -977,3 +984,6 @@ svg.transition-transform { transition-timing-function: var(--ease-in-out); trans
   outline: 1px solid rgb(var(--ink-rgb) / 0.16);
   outline-offset: -1px;
 }
+
+/* The same for the sliding pill. Outside the layers, so it beats the utility that colours it. */
+:root[data-theme="dark"] .seg-item > span.absolute[aria-hidden="true"] { background-color: color-mix(in srgb, var(--ink) 62%, var(--canvas)); }
