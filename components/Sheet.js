@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLeave } from './useLeave';
+import { useRubberBand } from '../lib/useRubberBand';
 import { CaretDown, Plus, X } from '@phosphor-icons/react';
 
 // Bottom sheet on phones (also a phone held sideways, which is wide but short), right-hand panel on tablets and desktop.
@@ -10,108 +11,46 @@ import { CaretDown, Plus, X } from '@phosphor-icons/react';
 // modeless: on a tablet or desktop the panel is not modal: no dimming scrim, the page behind it stays usable (a booking in a list can be
 // pressed to swap the panel), the page scrolls, and focus is not trapped. On a phone it is still a modal bottom sheet. Supplementary details
 // (a booking) are modeless; a form being filled in stays modal.
-// dockable: on a phone (or a phone held sideways) the sheet opens out of the round New Booking button at the bottom right, and a button in the header
-// shrinks it back into that button, which then shows a small 1 (one unfinished booking); tapping it grows the sheet out again. The sheet stays
+// dockable: on a phone a button in the header hides the sheet (it slides down) into the New Booking button (upright: over the tab bar's centre button;
+// sideways: at the bottom right), which then shows a small 1 (one unfinished booking); tapping it slides the sheet up again. The sheet stays
 // mounted (only hidden by CSS, see styles/interactions.css), so what was typed is kept. Wide screens show neither.
-// The genie: the sheet pours into the round New Booking button and comes back out of it. GSAP drives it (loaded only when needed): one timeline
-// of transform and opacity (all on the compositor), started after the form has mounted so a heavy first render cannot stutter it.
-export const preloadGenie = () => import('gsap');
-let gsapReady = null;
-const getGsap = () => (gsapReady ??= import('gsap').then((m) => m.gsap || m.default));
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-// dir 'out': the sheet pours into the button. dir 'in': it comes back out after a short delay. The origin is the button's centre.
-async function playGenie(panel, lamp, dir, done) {
-  if (!panel) return done?.();
-  if (reducedMotion() || !lamp) {
-    panel.style.opacity = '';
-    return done?.();
-  }
-  const gsap = await getGsap();
-  gsap.killTweensOf(panel);
-  gsap.set(panel, { clearProps: 'transform' }); // a sheet that was poured into the button is still shrunk: measure it at full size
-  const p = panel.getBoundingClientRect();
-  const l = lamp.getBoundingClientRect();
-  gsap.set(panel, { transformOrigin: `${l.left + l.width / 2 - p.left}px ${l.top + l.height / 2 - p.top}px`, force3D: true });
-  const tl = gsap.timeline({ onComplete: () => { if (dir === 'in') gsap.set(panel, { clearProps: 'transform,opacity,transformOrigin,willChange' }); done?.(); } }); // going in, it stays shrunk and clear until React hides it, so it never flashes back to full size
-  // One continuous motion, not stages: width, height, lean and fade run side by side with their own eases, so nothing stops and restarts.
-  // Height leads and width follows, which is what gives the pinched, pouring shape of a genie.
-  if (dir === 'out') {
-    tl.to(panel, { scaleY: 0.05, duration: 0.26, ease: 'power3.in' }, 0)
-      .to(panel, { scaleX: 0.03, duration: 0.22, ease: 'power2.in' }, 0)
-      .to(panel, { skewX: -8, duration: 0.26, ease: 'power1.in' }, 0)
-      .to(panel, { opacity: 0, duration: 0.1, ease: 'none' }, 0.16);
-  } else {
-    gsap.set(panel, { scaleX: 0.03, scaleY: 0.05, skewX: 9, opacity: 0 });
-    tl.to(panel, { opacity: 1, duration: 0.08, ease: 'none' }, 0.02)
-      .to(panel, { scaleY: 1, duration: 0.3, ease: 'power3.out' }, 0.02)
-      .to(panel, { scaleX: 1, duration: 0.34, ease: 'power2.out' }, 0.02)
-      .to(panel, { skewX: 0, duration: 0.3, ease: 'power2.out' }, 0.02);
-  }
-}
+// On a phone the header can be dragged down: the sheet follows the finger and the dim behind fades with it. Past 120px, or on a quick
+// flick, it closes (a dockable one hides); otherwise it springs back. A form that has been typed in only springs back.
+// tall: full height, from its own height to it in one move (a phone form being edited), so folding and unfolding inside moves nothing.
+// asks: what is inside asks before it is closed with changes, so a drag down goes to onClose even when something was typed.
+// The body rubber bands past its ends. A form marks the part above its pinned buttons with data-rubber, so the buttons stay put.
 const phoneish = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px)').matches;
 const sideBySide = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
 
-// Card zoom: the row that was tapped grows into the sheet, and the sheet shrinks back into it, with the View Transitions API.
-// Only phones (a side panel does not grow out of a row), only where the browser has it, never with reduced motion. Anywhere else the update
-// just runs and the sheet's own slide plays. The name "zoom" is on one element at a time: the row only while opening, the panel only while closing.
-let pendingRow = null; // the row that just opened a sheet, handed to that sheet when it mounts
-const canZoom = () =>
-  typeof document !== 'undefined' && typeof document.startViewTransition === 'function' && !sideBySide() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-// from: the element on screen now. to: a function that finds the element on screen after the update.
-const zoomRun = (from, to, update) => {
-  const root = document.documentElement;
-  let target = null;
-  root.dataset.zoom = '1'; // switches off the sheet's own slide and sets the transition speed (styles/interactions.css)
-  from.style.viewTransitionName = 'zoom';
-  const vt = document.startViewTransition(() => {
-    from.style.viewTransitionName = '';
-    flushSync(update);
-    target = to();
-    if (target) target.style.viewTransitionName = 'zoom';
-  });
-  const done = () => {
-    delete root.dataset.zoom;
-    from.style.viewTransitionName = '';
-    if (target) target.style.viewTransitionName = '';
-    pendingRow = null;
-  };
-  vt.finished.then(done, done);
-};
-export function zoomFrom(row, update) {
-  if (!row || !row.isConnected || !canZoom()) return update();
-  pendingRow = row;
-  zoomRun(row, () => document.querySelector('[data-sheet-panel]'), update);
-}
-function zoomBack(row, panel, update) {
-  if (!row?.isConnected || !panel || !canZoom()) return false;
-  zoomRun(panel, () => row, update);
-  return true;
-}
+// Set around a sheet that takes another's place (a loading sheet, then the loaded one: components/guests/GuestSheet.js).
+// still: no entrance, it is already there. tall: full height from the first frame, so nothing resizes when the content arrives.
+export const SheetDefaults = createContext({});
 
-export default function Sheet({ title, onClose: closeNow, children, footer, actions, locked = false, wide = false, modeless = false, dockable = false, leaving: leavingProp }) {
+export default function Sheet({ title, onClose: closeNow, children, footer, actions, locked = false, wide = false, modeless = false, dockable = false, leaving: leavingProp, tall: tallProp = false, asks = false }) {
+  const defaults = useContext(SheetDefaults);
+  const { still = false, tall: tallDefault = false } = dockable ? {} : defaults;
+  const tall = tallProp || tallDefault;
   const [ownLeaving, ownClose] = useLeave(closeNow);
   const leaving = leavingProp ?? ownLeaving;
   const [docked, setDocked] = useState(false);
-  const [docking, setDocking] = useState(false); // shrinking toward the round button
-  const [restoring, setRestoring] = useState(false); // growing back out of it
-  const [opening, setOpening] = useState(() => dockable && phoneish()); // still growing out of the round button for the first time
-  const [moved, setMoved] = useState(false); // has been docked once: its opening slide must not replay
-  const [enter, setEnter] = useState(() => (dockable && phoneish() ? 1 : 0)); // counts the times the sheet has to come out of the button
+  const [docking, setDocking] = useState(false); // sliding away, about to be hidden
+  const dockTimer = useRef(null);
+  useEffect(() => () => clearTimeout(dockTimer.current), []);
   const dockBtn = useRef(null);
   const panelRef = useRef(null);
-  const zoomRow = useRef(null);
-  // Read during the render, before the effect below clears pendingRow: a sheet that opened by zoom skips its own slide and scrim fade for good, so they do not replay when the transition ends.
-  const [zoomed] = useState(() => pendingRow != null);
-  useEffect(() => {
-    if (pendingRow) {
-      zoomRow.current = pendingRow;
-      pendingRow = null;
-    }
-  }, []);
-  const zoomClose = useCallback(() => {
-    if (!zoomBack(zoomRow.current, panelRef.current, closeNow)) ownClose();
-  }, [closeNow, ownClose]);
-  const onClose = leavingProp === undefined ? zoomClose : closeNow;
+  const onClose = leavingProp === undefined ? ownClose : closeNow;
+  // Going to or from full height is one move of the top edge, on the sheet's own curve.
+  const height = useRef({ tall, px: 0 });
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const was = height.current;
+    const px = panel.offsetHeight;
+    height.current = { tall, px };
+    if (was.tall === tall || !was.px || was.px === px || !phoneish() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Growing, the taller sheet rises from where the top edge was; shrinking, its height comes down (moving it would lift it off the floor).
+    panel.animate(px > was.px ? [{ translate: `0 ${px - was.px}px` }, { translate: '0 0' }] : [{ height: `${was.px}px` }, { height: `${px}px` }], { duration: 260, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+  });
   // Focus moves into the dialog when it opens, Tab stays inside it, and focus goes back to where it was when it closes.
   const root = useRef(null);
   useEffect(() => {
@@ -148,76 +87,126 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
     };
   }, [onClose, locked, modeless, docked]);
 
-  // Coming out of the round button (opening, or restoring): hide the panel before the first paint, wait two frames so the form has mounted, then play.
-  useLayoutEffect(() => {
-    if (!enter) return undefined;
-    const panel = panelRef.current;
-    if (!panel) return undefined;
-    panel.style.opacity = '0';
-    let dead = false;
-    let f2 = 0;
-    const f1 = requestAnimationFrame(() => {
-      f2 = requestAnimationFrame(() => {
-        if (dead) return;
-        playGenie(panel, dockBtn.current, 'in', () => {
-          setOpening(false);
-          setRestoring(false);
-        });
-      });
-    });
-    return () => {
-      dead = true;
-      cancelAnimationFrame(f1);
-      cancelAnimationFrame(f2);
-    };
-  }, [enter]);
-  useEffect(() => () => {
-    const panel = panelRef.current;
-    if (panel) getGsap().then((g) => g.killTweensOf(panel));
-  }, []);
   const dock = (on) => {
-    setMoved(true);
     if (on) {
       setDocking(true);
-      playGenie(panelRef.current, dockBtn.current, 'out', () => {
+      dockTimer.current = setTimeout(() => {
         setDocking(false);
         setDocked(true);
         requestAnimationFrame(() => dockBtn.current?.focus({ preventScroll: true }));
-      });
+      }, 190); // the slide down (.animate-sheet-out)
     } else {
-      setDocked(false);
-      setRestoring(true);
-      setEnter((n) => n + 1);
+      setDocked(false); // shown again, .animate-sheet slides it up
       requestAnimationFrame(() => root.current?.focus({ preventScroll: true }));
     }
   };
-  // The panel's own animation: the usual slide up (GSAP takes over for a new booking on a phone).
-  const fromFab = dockable && phoneish();
-  const panelAnim = leaving ? 'animate-sheet-out' : zoomed || moved || fromFab ? '' : 'animate-sheet';
-  const lampOn = docked || docking || opening || restoring; // the round button is on view while the sheet is on its way to or from it
-  const scrimAnim = leaving || docking ? 'animate-fade-out' : restoring ? 'animate-fade' : zoomed || moved ? '' : 'animate-fade';
+  // Drag down on the header.
+  const scrimRef = useRef(null);
+  const bodyRef = useRef(null);
+  const contentRef = useRef(null);
+  const drag = useRef(null);
+  const dirty = useRef(false); // something was typed in a form in this sheet
+  const rubber = useMemo(() => ({
+    get current() {
+      const root = contentRef.current;
+      if (!root) return null;
+      // Pinned buttons with nothing marked to move: move nothing, rather than carry the buttons off with the content.
+      return [...root.querySelectorAll('[data-rubber]')].find((el) => el.offsetParent) ?? (root.querySelector('.sticky.bottom-0') ? document.createElement('div') : root);
+    },
+  }), []);
+  useRubberBand(bodyRef, { target: rubber });
+  const settle = () => {
+    for (const el of [panelRef.current, scrimRef.current]) {
+      if (el) el.style.transition = el.style.translate = el.style.opacity = '';
+    }
+  };
+  const dragStart = (e) => {
+    drag.current = null;
+    const panel = panelRef.current;
+    if (!phoneish() || leaving || docking || e.touches.length > 1 || e.target.closest('button, a, input, select')) return;
+    const { clientY: y } = e.touches[0];
+    const box = panel.getBoundingClientRect();
+    // Caught while still sliding in: carry on from where it is.
+    drag.current = { from: y, base: Math.max(0, box.bottom - window.innerHeight), height: box.height, y, t: e.timeStamp, speed: 0, at: 0, moved: false };
+  };
+  const dragMove = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const { clientY: y } = e.touches[0];
+    if (!d.moved && Math.abs(y - d.from) < 6) return;
+    d.moved = true;
+    d.speed = (y - d.y) / Math.max(1, e.timeStamp - d.t);
+    d.y = y;
+    d.t = e.timeStamp;
+    d.at = Math.max(0, d.base + y - d.from);
+    panelRef.current.style.transition = 'none';
+    panelRef.current.style.translate = `0 ${d.at}px`;
+    if (scrimRef.current) {
+      scrimRef.current.style.transition = 'none';
+      scrimRef.current.style.opacity = String(Math.max(0, 1 - d.at / d.height));
+    }
+  };
+  const dragEnd = (e) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.moved) return;
+    const flick = d.at > 24 && d.speed > 0.5 && e.timeStamp - d.t < 100;
+    const close = e.type === 'touchend' && (d.at > 120 || flick);
+    const keep = !dockable && !asks && dirty.current && panelRef.current.querySelector('form');
+    if (close && !keep) {
+      // The inline position stays until the leaving class is on (below), so it goes on down from under the finger.
+      if (dockable) dock(true);
+      else onClose();
+      setTimeout(() => panelRef.current && !panelRef.current.classList.contains('animate-sheet-out') && settle(), 250); // refused: put it back
+      return;
+    }
+    panelRef.current.style.transition = 'translate 260ms var(--ease-out)';
+    panelRef.current.style.translate = '';
+    if (scrimRef.current) {
+      scrimRef.current.style.transition = 'opacity 260ms var(--ease-out)';
+      scrimRef.current.style.opacity = '';
+    }
+  };
+
+  // The panel's own movement: the opaque slide from the bottom edge (side edge on wide screens). It never fades or scales.
+  const away = leaving || docking;
+  const panelAnim = away ? 'animate-sheet-out' : still ? '' : 'animate-sheet';
+  const scrimAnim = away ? 'animate-scrim-out' : still ? '' : 'animate-scrim';
+  useLayoutEffect(() => {
+    if (away) settle();
+  }, [away]);
 
   const node = (
     <div ref={root} tabIndex={-1} onKeyDown={keepFocus} data-sheet-root data-docked={docked ? '' : undefined} className={`fixed inset-0 z-40 flex items-end outline-none md:justify-end short:justify-center short:pl-[env(safe-area-inset-left)] short:pr-[env(safe-area-inset-right)] ${modeless ? 'md:pointer-events-none' : ''}`} role="dialog" aria-modal={!modeless && !docked} aria-label={title}>
-      <button type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${scrimAnim}`} data-sheet-scrim onClick={locked ? undefined : onClose} />
-      <div ref={panelRef} data-sheet-panel className={`${panelAnim} relative flex max-h-[92dvh] w-full flex-col rounded-t-lg bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-lg`}>
-        <div className="flex min-h-16 items-center justify-between gap-3 border-b border-line px-4 py-2">
+      <button ref={scrimRef} type="button" aria-label="Close" tabIndex={-1} className={`absolute inset-0 bg-[rgb(var(--shadow-rgb)/0.35)] ${modeless ? 'md:hidden' : ''} ${scrimAnim}`} data-sheet-scrim onClick={locked ? undefined : onClose} />
+      <div ref={panelRef} data-sheet-panel className={`${panelAnim} relative flex max-h-[92dvh] ${tall ? 'h-[92dvh] short:!h-[96dvh]' : ''} w-full flex-col rounded-t-2xl bg-surface shadow-lg md:h-full md:max-h-none ${modeless ? 'md:pointer-events-auto md:border-l md:border-line' : ''} ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} md:rounded-none md:border-l md:border-line short:h-auto short:max-h-[96dvh] short:max-w-3xl short:rounded-t-2xl`}>
+        <div
+          data-sheet-head
+          onTouchStart={dragStart}
+          onTouchMove={dragMove}
+          onTouchEnd={dragEnd}
+          onTouchCancel={dragEnd}
+          className="relative flex min-h-16 items-center justify-between gap-3 border-b border-line px-4 py-2 max-md:touch-none short:touch-none"
+        >
+          <span aria-hidden="true" className="absolute left-1/2 top-1 h-1 w-12 -translate-x-1/2 rounded-sm bg-field-line md:hidden short:block" />
           <h2 className="t-title min-w-0 truncate">{title}</h2>
           <div className="flex shrink-0 items-center gap-1">
             {actions}
             {dockable && (
-              <button type="button" className="btn btn-icon" data-sheet-dock-btn onClick={() => dock(true)} aria-label="Hide booking form" title="Hide booking form">
+              <button type="button" className="btn btn-quiet btn-icon text-muted" data-sheet-dock-btn onClick={() => dock(true)} aria-label="Hide booking form" title="Hide booking form">
                 <CaretDown size={20} weight="bold" />
               </button>
             )}
-            <button type="button" className="btn btn-icon" onClick={onClose} aria-label="Close">
+            <button type="button" className="btn btn-quiet btn-icon text-muted" onClick={onClose} aria-label="Close">
               <X size={20} weight="bold" />
             </button>
           </div>
         </div>
-        <div className={`no-scrollbar flex flex-1 flex-col overflow-y-auto bg-canvas overscroll-contain scroll-pb-24 px-4 pt-4 pb-4 [&:has(.sticky.bottom-0)]:pb-0`} data-scroll-body>{children}</div>
+        <div ref={bodyRef} onInput={() => { dirty.current = true; }} className={`no-scrollbar flex flex-1 flex-col overflow-y-auto overflow-x-hidden bg-canvas overscroll-contain scroll-pb-24 px-4 pt-4 pb-4 [&:has(.sticky.bottom-0)]:pb-0`} data-scroll-body>
+          <div ref={contentRef} className="flex flex-[1_0_auto] flex-col">{children}</div>
+        </div>
         {footer && (
-          <div className="border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>
+          <div data-sheet-foot className="border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>
         )}
       </div>
       {dockable && (
@@ -228,10 +217,10 @@ export default function Sheet({ title, onClose: closeNow, children, footer, acti
           onClick={() => dock(false)}
           aria-label="Show the unfinished new booking"
           title="Show the unfinished new booking"
-          className={`btn btn-primary ${docked ? 'animate-pop' : ''} fixed right-4 z-40 size-14 min-w-0 p-0 shadow-lg transition-opacity duration-200 bottom-[calc(var(--spacing-bar)+var(--app-bottom)+1rem)] short:bottom-[calc(var(--app-bottom)+1rem)] ${lampOn ? '' : 'pointer-events-none opacity-0'}`}
+          className={`btn btn-primary tab-new tab-new-dock z-40 ${docked ? '' : 'invisible'}`}
         >
-          <Plus size={24} weight="bold" aria-hidden="true" />
-          <span aria-hidden="true" className={`absolute -right-1 -top-1 ${docked || docking ? 'grid' : 'hidden'} size-6 place-items-center rounded-full bg-ink text-xs font-semibold leading-none text-canvas ring-2 ring-canvas`}>1</span>
+          <Plus size={28} weight="bold" aria-hidden="true" />
+          <span aria-hidden="true" className={`absolute -right-1 -top-1 grid size-6 place-items-center rounded-full bg-ink text-xs font-semibold leading-none text-canvas ring-2 ring-canvas ${docked ? 'stamp-in' : ''}`}>1</span>
         </button>
       )}
     </div>

@@ -15,14 +15,14 @@ export default function PinButton({ booking }) {
   return (
     <button
       type="button"
-      className={`btn btn-icon ${on ? 'btn-on' : ''}`}
+      className={`btn btn-icon ${on ? 'btn-on' : 'btn-quiet text-muted'}`}
       aria-pressed={on}
       aria-label={label}
       title={label}
       disabled={!(id > 0)}
       onClick={() => {
         setBump((n) => n + 1);
-        if (toggle(booking) === 'full') toast({ message: `You can pin up to ${MAX_PINS} bookings. Unpin one first`, important: true });
+        if (toggle(booking) === 'full') toast({ message: `You can pin up to ${MAX_PINS} bookings. Unpin one first`, important: true, tone: 'problem' });
       }}
     >
       <PushPin key={bump} size={20} weight={on ? 'fill' : 'bold'} aria-hidden="true" className={bump ? 'ico-bounce' : undefined} />

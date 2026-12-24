@@ -1,19 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import CompanyPicker from '../CompanyPicker';
 import DateField from '../DateField';
-import { ArrowRight, CaretDown, Check, WarningCircle, Baby, Bed, Buildings, CalendarBlank, Palette, SignIn, SignOut, Suitcase, Tag, User, Users, Plus, X, Megaphone, Note, Receipt, CheckCircle, Clock } from '@phosphor-icons/react';
+import { ArrowRight, CheckCircle, Clock, CaretDown, WarningCircle, Baby, Bed, Buildings, CalendarBlank, Palette, Suitcase, Tag, User, Users, Plus, X, Megaphone, Note, Receipt } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import FieldLabel from '../FieldLabel';
 import GuestPicker from '../GuestPicker';
 import DateRangePicker from '../DateRangePicker';
 import { formatTime } from '../TimeSelect';
 import StatusBadge from '../StatusBadge';
 import Count from '../Count';
+import DrawCheck from '../DrawCheck';
+import SaveButton from '../SaveButton';
+import RollNumber from '../RollNumber';
 import { useSettings } from '../SettingsProvider';
 import RoomPicker from './RoomPicker';
 import StatusPicker from './StatusPicker';
 import ColorPicker from './ColorPicker';
 import { Card, Moment, MomentPair, Stepper } from './formParts';
 import MoreOptions from './MoreOptions';
+import FoldSection, { FoldGroup } from './FoldSection';
+import { FooterMessage } from './FormFooter';
 import { RATE_PLANS } from './bookingOptions';
 import { clearBookingDraft, useBookingForm } from './useBookingForm';
 import { resolveColor, roomShade, statusColor } from '../../lib/colors';
@@ -21,12 +27,8 @@ import { addDays, diffDays, fmtShort, nightsLabel } from '../../lib/dates';
 
 const STEPS = ['Guest', 'Room', 'Review']; // never "Confirm": only the button that saves says that
 
-// What each step asks, as a plain question with one line of help.
-const ASKS = [
-  { title: 'Who is staying?', help: '' },
-  { title: 'Which room, and which days?', help: '' },
-  { title: 'Check and confirm', help: '' },
-];
+// What each step asks.
+const ASKS = ['Who is staying?', 'Which room, and which days?', 'Check and confirm'];
 
 // One room of the booking as a single quiet line: its number and its nights, with a caret that opens the check-in and check-out (dates and
 // times). A booking of one room starts open; with several rooms they start closed, so the card stays short enough to read at a glance.
@@ -74,33 +76,34 @@ function StayLine({ room, checkIn, checkOut, inTime, outTime, defaultOpen = fals
   );
 }
 
-// The three steps as a segmented control: tap any to jump there. A finished step shows a tick on green; a step you have
-// moved past without filling it in shows a red exclamation mark in place of its number.
-function StepList({ step, done, onGo }) {
+// The three steps as a bar: tap any to jump there. A finished step's number becomes a drawn check and the line after it fills; a step
+// you have moved past without filling it in shows a red exclamation mark in place of its number.
+function StepList({ step, done, seen, onGo }) {
   return (
-    <ol className="seg grid w-full grid-cols-3" aria-label="Booking steps">
+    <ol className="flex w-full items-center" aria-label="Booking steps">
       {STEPS.map((name, i) => {
         const current = i === step;
         const missing = done[i] === false && step > i; // only once you have moved on without filling it in
+        const ticked = done[i] && !current && seen.includes(i); // a default is not a finished step until it has been looked at
         return (
-          <li key={name}>
-            <button
-              type="button"
-              onClick={() => onGo(i)}
-              aria-current={current ? 'step' : undefined}
-              className="seg-item min-h-11 w-full gap-2 px-2 lg:min-h-9"
-            >
-              {/* The step number turns into an exclamation mark while the step is not filled in. */}
+          <li key={name} className={`flex items-center ${i < STEPS.length - 1 ? 'flex-1' : ''}`}>
+            <button type="button" onClick={() => onGo(i)} aria-current={current ? 'step' : undefined} className="press-row flex min-h-12 shrink-0 items-center gap-2 rounded-lg px-1 text-base">
               {missing ? (
-                <WarningCircle size={20} weight="fill" className="shrink-0 text-danger" />
+                <WarningCircle size={24} weight="fill" className="shrink-0 text-danger" />
               ) : (
-                <span className={`grid size-6 place-items-center rounded-md font-mono text-sm font-semibold ${current ? 'bg-bar text-on-ink' : done[i] ? 'bg-accent text-accent-ink' : 'bg-ink/10'}`}>
-                  {done[i] && !current ? <Check size={14} /> : i + 1}
+                <span className={`grid size-6 place-items-center rounded-sm text-sm font-semibold ${current ? 'bg-bar text-on-ink' : ticked ? 'bg-accent-soft text-accent-text' : 'bg-tint text-ink'}`}>
+                  {ticked ? <DrawCheck size={16} /> : i + 1}
                 </span>
               )}
-              {name}
+              <span className={current ? 'font-semibold' : ''}>{name}</span>
+              {ticked && <span className="sr-only">(done)</span>}
               {missing && <span className="sr-only">(not filled in)</span>}
             </button>
+            {i < STEPS.length - 1 && (
+              <span aria-hidden="true" className="relative mx-1 h-0.5 min-w-2 flex-1 bg-line">
+                <span className={`absolute inset-0 origin-left bg-accent transition-transform duration-250 ease-(--ease-in-out) motion-reduce:transition-none ${done[i] && seen.includes(i) && step > i ? 'scale-x-100' : 'scale-x-0'}`} />
+              </span>
+            )}
           </li>
         );
       })}
@@ -119,7 +122,8 @@ function StepList({ step, done, onGo }) {
 export default function BookingWizard({ onDone, ...props }) {
   const [round, setRound] = useState(0);
   const restart = () => setRound((n) => n + 1);
-  return <Steps key={round} {...props} onClear={() => { clearBookingDraft(); onDone?.(); restart(); }} onDone={() => { onDone?.(); restart(); }} />;
+  // After a save the form is emptied only once the sheet has slid away, so a blank form never shows on the way out.
+  return <Steps key={round} {...props} onClear={() => { clearBookingDraft(); onDone?.(); restart(); }} onDone={() => { onDone?.(); setTimeout(restart, 250); }} />;
 }
 
 function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
@@ -130,7 +134,11 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
 
   const guest = f.guestChoice?.guest ?? f.guestChoice?.newGuest ?? null;
   const takenRoom = f.roomIds.map((id) => rooms.find((r) => r.id === id)).find((r) => r && f.roomTaken(r.id));
-  const guestProblem = !guest && !f.typedGuest.trim() && !(f.isHold && (f.label.trim() || f.organization.trim())) ? 'Please type the guest’s name first (step 1).' : '';
+  // A booking needs a guest who is chosen from the list or filled in as new: words left in the search box are not one (Confirm would
+  // refuse them). A hold can go on a typed name, a label or a company.
+  const typed = f.typedGuest.trim();
+  const guestProblem = f.guestChoice || (f.isHold && (typed || f.label.trim() || f.organization.trim())) ? ''
+    : typed ? 'Choose the guest in the list, or add them as new (step 1).' : 'Please type the guest’s name first (step 1).';
   const stayProblem =
     f.roomIds.length === 0 ? 'Please tap at least one room (step 2).'
     : !f.checkIn || !f.checkOut ? 'Please pick the check-in day and the check-out day (step 2).'
@@ -153,7 +161,14 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
     return '';
   })();
   const done = [!guestProblem, !stayProblem && !extraProblem, null]; // null: nothing is required on step 3
+  // Next pressed too early, or Confirm with something missing: the message by the button, a red edge on what is missing, and the
+  // focus moved there. Pressing Next a second time goes on anyway (the steps can be filled in any order).
   const [hint, setHint] = useState('');
+  const [asked, setAsked] = useState(0); // a new number for each time the person is pointed at something
+  const [options, setOptions] = useState(null); // the folded "Company and colour": null follows whether anything is in it
+  const form = useRef(null);
+  const [seen, setSeen] = useState([0]); // the steps that have been on screen
+  useEffect(() => setSeen((list) => (list.includes(step) ? list : [...list, step])), [step]);
   // A draft brought back after leaving the page already has its rooms and days: show them on the calendar again.
   useEffect(() => {
     if (f.roomIds.length && f.checkIn && f.checkOut) setReached((r) => Math.max(r, 1));
@@ -274,12 +289,42 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
   const extraRooms = f.extraStays.reduce((total, s) => total + s.roomIds.length, 0);
 
   // Confirm checks every step and jumps to the first one that is not filled in.
+  const point = (at, text) => { setHint(text); setStep(at); setAsked((n) => n + 1); };
   const confirm = () => {
-    if (guestProblem) { setHint(guestProblem); return setStep(0); }
-    if (stayProblem || extraProblem) { setHint(stayProblem || extraProblem); return setStep(1); }
+    if (guestProblem) return point(0, guestProblem);
+    if (stayProblem || extraProblem) return point(1, stayProblem || extraProblem);
     setHint('');
     f.submit(false);
   };
+  const stepProblem = [guestProblem, stayProblem || extraProblem, ''][step];
+  const next = () => {
+    if (stepProblem && hint !== stepProblem) return point(step, stepProblem);
+    go(step + 1);
+  };
+  const need = !hint || !stepProblem ? null : step === 0 ? 'guest' : f.roomIds.length === 0 ? 'rooms' : 'days';
+  const needEdge = (what) => (need === what ? 'rounded-lg outline-2 outline-offset-2 outline-danger' : '');
+  useEffect(() => {
+    if (!asked) return;
+    const box = form.current?.querySelector(`[data-need="${need}"]`);
+    if (!box) return;
+    const target = box.querySelector(need === 'days' ? 'button[aria-pressed]' : 'input, button:not([aria-disabled])');
+    box.scrollIntoView({ block: 'center' });
+    target?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
+  // The next step slides in from the side you are going to, and starts at its top.
+  const shown = useRef(0);
+  useLayoutEffect(() => {
+    const from = shown.current;
+    shown.current = step;
+    if (from === step) return;
+    form.current?.closest('[data-scroll-body]')?.scrollTo({ top: 0 });
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    form.current?.querySelector(`[data-step="${step}"]`)?.animate(
+      [{ opacity: 0, translate: still ? '0' : `${step > from ? 24 : -24}px 0` }, { opacity: 1, translate: '0' }],
+      { duration: 220, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+    );
+  }, [step]);
 
   const tone = resolveColor(f.color) ?? resolveColor(guest?.color) ?? statusColor(f.status, settings);
   const roomNumbers = f.roomIds.map((id) => rooms.find((r) => r.id === id)?.number).filter(Boolean).sort();
@@ -308,52 +353,72 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
 
   return (
     <form
+      ref={form}
       onSubmit={(e) => {
         e.preventDefault();
-        if (step < 2) go(step + 1);
+        if (step < 2) next();
         else confirm();
       }}
       className="form-area flex flex-1 flex-col gap-6"
     >
-      <StepList step={step} done={done} onGo={go} />
+      <div data-rubber className="flex flex-col gap-6">
+      <StepList step={step} done={done} seen={seen} onGo={go} />
 
-      <div>
-        <h2 className="t-title">{ASKS[step].title}</h2>
-        {ASKS[step].help && <p className="t-footnote mt-2">{ASKS[step].help}</p>}
-      </div>
+      {/* Only the first step asks in words: on the others the cards already say it, so the question is for screen readers. */}
+      <h2 className={step === 0 ? 't-title' : 'sr-only'}>{ASKS[step]}</h2>
 
-      {hint && (guestProblem || stayProblem || extraProblem) ? <p key={hint} className="animate-shake flex items-center gap-2 rounded-lg bg-danger-soft px-4 py-3 text-base font-medium text-danger" role="alert"><WarningCircle size={20} weight="fill" className="shrink-0 text-danger" />{hint}</p> : null}
-
-      {/* Step 1: the guest (and organization). */}
-      <div className={`space-y-4 ${step === 0 ? 'animate-step' : 'hidden'}`}>
-        <Card icon={User} title="Guest">
-          <GuestPicker initial={f.initialGuest} onChange={f.setGuestChoice} onQuery={f.setTypedGuest} />
-        </Card>
-        <Card icon={Buildings} title="Company or group (optional)">
-          <CompanyPicker value={f.organization} onChange={f.editOrganization} companies={f.companies} />
-        </Card>
+      {/* Step 1: who is staying and how many. What is rarely needed waits under one row. */}
+      <div data-step="0" className={`space-y-4 ${step === 0 ? '' : 'hidden'}`}>
+        <div data-need="guest" className={needEdge('guest')}>
+          <div className="card">
+            <GuestPicker key={f.restoredGuest ? 'draft' : 'blank'} initial={f.initialGuest} restore={f.restoredGuest} onChange={f.setGuestChoice} onQuery={f.setTypedGuest} />
+          </div>
+          {hint && guestProblem && <p role="alert" className="mt-2 px-1 text-base font-semibold text-danger">{guestProblem}</p>}
+        </div>
         <Card icon={Users} title="How many people?">
           <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
             <Stepper icon={Users} label="Adults" value={f.adults} min={1} onChange={f.setAdults} />
             <Stepper icon={Baby} label="Children" value={f.children} onChange={f.setChildren} />
           </div>
         </Card>
-        <Card icon={Palette} title="Colour on the calendar (optional)">
-          <ColorPicker id="b-color-label" label="Colour" hideLabel color={f.color} onChange={f.setColor} />
-        </Card>
+        <FoldGroup>
+          <FoldSection
+            id="b-extra"
+            icon={Buildings}
+            title="Company and colour"
+            summary={f.organization.trim() || 'Optional'}
+            open={options ?? Boolean(f.organization.trim() || f.color)}
+            onToggle={() => setOptions((o) => !(o ?? Boolean(f.organization.trim() || f.color)))}
+          >
+            <div>
+              <FieldLabel as="span">Company or group</FieldLabel>
+              <CompanyPicker value={f.organization} onChange={f.editOrganization} companies={f.companies} />
+            </div>
+            <ColorPicker id="b-color-label" label="Colour on the calendar" color={f.color} onChange={f.setColor} />
+          </FoldSection>
+        </FoldGroup>
       </div>
 
       {/* Step 2: rooms, dates and times. */}
-      <div className={`space-y-4 ${step === 1 ? 'animate-step' : 'hidden'}`}>
-        <Card icon={Bed} title={allIds.length > 1 ? `Rooms (${allIds.length} chosen)` : 'Room'}>
-          <RoomPicker rooms={rooms} roomIds={allIds} roomTaken={activeTaken} onToggle={toggleAny} />
-        </Card>
+      <div data-step="1" className={`space-y-4 ${step === 1 ? '' : 'hidden'}`}>
+        <div data-need="rooms" className={needEdge('rooms')}>
+          <Card icon={Bed} title={allIds.length > 1 ? `Rooms (${allIds.length} chosen)` : 'Room'}>
+            <RoomPicker rooms={rooms} roomIds={allIds} roomTaken={activeTaken} onToggle={toggleAny} />
+            {allIds.length > 0 && (
+              <p className="animate-fade text-base text-muted" aria-live="polite">
+                <RollNumber value={allIds.length} /> {allIds.length === 1 ? 'room' : 'rooms'}
+                {totalNights > 0 && <>, <RollNumber value={totalNights} /> {totalNights === 1 ? 'night' : allIds.length > 1 ? 'room nights' : 'nights'}</>}
+              </p>
+            )}
+          </Card>
+        </div>
+        <div data-need="days" className={needEdge('days')}>
         <Card icon={CalendarBlank} title="Days">
           {allIds.length > 1 && (
             <div role="group" aria-label="Choose the room these days are for" className="space-y-1">
               <p className="text-base font-medium">Days for</p>
               <div className="flex flex-wrap gap-1">
-                <button type="button" aria-pressed={forAll} onClick={() => setChosenRoom('all')} className={`btn px-3 font-semibold ${forAll ? 'ring-2 ring-ink ring-offset-2' : ''}`}>
+                <button type="button" aria-pressed={forAll} onClick={() => setChosenRoom('all')} className={`btn px-3 font-semibold ${forAll ? 'btn-on' : ''}`}>
                   All rooms
                 </button>
                 {allIds.map((id) => {
@@ -365,8 +430,8 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
                       aria-pressed={!forAll && id === activeId}
                       onClick={() => setChosenRoom(id)}
                       aria-label={`Room ${numberOf(id)}`}
-                      className={`btn px-3 font-mono font-semibold transition-[box-shadow,transform,background-color] duration-300 ease-out enabled:hover:scale-[1.04] motion-reduce:enabled:hover:scale-100 ${!forAll && id === activeId ? 'ring-2 ring-ink ring-offset-2' : ''}`}
-                      style={{ backgroundColor: shade.fill, borderColor: shade.edge }}
+                      className="btn w-20 px-0 font-mono font-semibold transition-colors duration-150 ease-[ease]"
+                      style={!forAll && id === activeId ? shade.chosen : { backgroundColor: shade.fill, borderColor: shade.edge }}
                     >
                       {numberOf(id)}
                     </button>
@@ -382,17 +447,16 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
             isBusy={(d) => (forAll ? allIds : [activeId]).some((id) => rest.isBusy?.(id, d))}
           />
         </Card>
+        </div>
         <div>
           {allIds.length > 1 && <p className="mb-1 text-base font-medium">{forAll ? 'Times for all rooms' : `Times for Room ${numberOf(activeId)}`}</p>}
           <MomentPair>
-            <Moment icon={SignIn} tone="text-ok-text" label="Check-in" id="b-in" time={timeIn} onTime={(v) => setRoomTimes(activeId, { checkInTime: v })} />
-            <Moment icon={SignOut} tone="text-danger" label="Check-out" id="b-out" time={timeOut} onTime={(v) => setRoomTimes(activeId, { checkOutTime: v })} />
+            <Moment icon={CheckInIcon} tone="text-ok-text" label="Check-in" id="b-in" time={timeIn} onTime={(v) => setRoomTimes(activeId, { checkInTime: v })} />
+            <Moment icon={CheckOutIcon} tone="text-danger" label="Check-out" id="b-out" time={timeOut} onTime={(v) => setRoomTimes(activeId, { checkOutTime: v })} />
           </MomentPair>
         </div>
-        {f.nights >= 3 && (
+        {f.nights >= 3 && (f.away ? (
           <Card icon={Suitcase} title="Going away for a few days?">
-            {f.away ? (
-              <>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label htmlFor="away-from" className="label">They leave on</label>
@@ -403,33 +467,19 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
                     <DateField id="away-to" align="right" className="font-semibold" value={f.away.to} min={addDays(f.away.from, 1)} max={addDays(f.checkOut, -1)} onChange={(v) => v && f.setAway({ ...f.away, to: v })} />
                   </div>
                 </div>
-                <button type="button" className="btn w-full" onClick={() => f.setAway(null)}>
-                  No Break
-                </button>
-              </>
-            ) : (
-              <button type="button" className="btn w-full" onClick={() => f.setAway({ from: addDays(f.checkIn, 1), to: addDays(f.checkIn, 2) })}>
-                <Plus className="ico-turn" size={18} aria-hidden="true" /> Add a Break
-              </button>
-            )}
+            <button type="button" className="btn btn-quiet w-full" onClick={() => f.setAway(null)}>
+              No Break
+            </button>
           </Card>
-        )}
+        ) : (
+          <button type="button" className="btn w-full" onClick={() => f.setAway({ from: addDays(f.checkIn, 1), to: addDays(f.checkIn, 2) })}>
+            <Plus className="ico-turn" size={18} aria-hidden="true" /> Add a Break
+          </button>
+        ))}
       </div>
 
-      {/* Step 3: the box with everything to check, then the more options. */}
-      <div className={`space-y-4 ${step === 2 ? 'animate-step' : 'hidden'}`}>
-        <Card icon={Tag} title="Book it, or only hold the room?">
-          <StatusPicker value={f.status} onChange={f.setStatus} hideLabel only={['confirmed', 'on_hold']} />
-          <p className="t-footnote">
-            <strong>Confirmed</strong> is a real booking. <strong>On hold</strong> keeps the room for now, until the guest is sure.
-          </p>
-        </Card>
-        {f.isHold && (
-          <div>
-            <FieldLabel icon={Tag} htmlFor="b-label">Hold label (optional)</FieldLabel>
-            <input id="b-label" name="label" className="field" placeholder="For example, Sharma wedding party…" value={f.label} onChange={(e) => f.setLabel(e.target.value)} autoComplete="off" />
-          </div>
-        )}
+      {/* Step 3: the card to check, first and largest; below it confirm or hold (the card and the main button change with it), then the rest. */}
+      <div data-step="2" className={`space-y-4 ${step === 2 ? '' : 'hidden'}`}>
         <section aria-label="Booking summary" className="space-y-4 rounded-lg border p-4" style={{ backgroundColor: tone.soft ?? tone.bg, borderColor: tone.border }}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -440,8 +490,8 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
           </div>
 
           <div className="flex items-center gap-6 text-base font-semibold">
-            <Count kind="guests" n={totalGuests} size={18} weight="bold" title={`${f.adults} ${Number(f.adults) === 1 ? 'adult' : 'adults'}${Number(f.children) > 0 ? `, ${f.children} ${Number(f.children) === 1 ? 'child' : 'children'}` : ''}`} />
-            <Count kind="nights" n={totalNights} size={18} weight="bold" title={allIds.length > 1 ? `${totalNights} room-nights over ${allIds.length} rooms` : undefined} />
+            <Count kind="guests" n={totalGuests} size={18} title={`${f.adults} ${Number(f.adults) === 1 ? 'adult' : 'adults'}${Number(f.children) > 0 ? `, ${f.children} ${Number(f.children) === 1 ? 'child' : 'children'}` : ''}`} />
+            <Count kind="nights" n={totalNights} size={18} title={allIds.length > 1 ? `${totalNights} room-nights over ${allIds.length} rooms` : undefined} />
           </div>
 
           <div>
@@ -466,38 +516,51 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
 
           {/* The rest, as one short line each, with the same small icons used elsewhere. */}
           <ul className="space-y-2 border-t border-[rgb(var(--edge-rgb)/0.1)] pt-3 text-base">
-            <li className="flex items-center gap-2"><Megaphone size={18} aria-hidden="true" className="shrink-0 text-muted" />Booked via {f.channel}</li>
-            <li className="flex items-center gap-2"><Receipt size={18} aria-hidden="true" className="shrink-0 text-muted" />{ratePlan}</li>
-            {f.organization.trim() && <li className="flex items-center gap-2"><Buildings size={18} aria-hidden="true" className="shrink-0 text-muted" /><span className="min-w-0 break-words">{f.organization.trim()}</span></li>}
-            {f.notes.trim() && <li className="flex items-start gap-2"><Note size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" /><span className="min-w-0 break-words">{f.notes.trim()}</span></li>}
+            <li className="flex items-center gap-2"><Megaphone size={18} weight="fill" aria-hidden="true" className="shrink-0 text-muted" />Booked via {f.channel}</li>
+            <li className="flex items-center gap-2"><Receipt size={18} weight="fill" aria-hidden="true" className="shrink-0 text-muted" />{ratePlan}</li>
+            {/* Its line is kept, unseen, when the booking is confirmed, so switching moves nothing. */}
+            {f.label.trim() && <li className={`flex items-start gap-2 ${f.isHold ? '' : 'invisible'}`}><Tag size={18} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-muted" /><span className="min-w-0 break-words">{f.label.trim()}</span></li>}
+            {f.organization.trim() && <li className="flex items-center gap-2"><Buildings size={18} weight="fill" aria-hidden="true" className="shrink-0 text-muted" /><span className="min-w-0 break-words">{f.organization.trim()}</span></li>}
+            {f.notes.trim() && <li className="flex items-start gap-2"><Note size={18} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-muted" /><span className="min-w-0 break-words">{f.notes.trim()}</span></li>}
           </ul>
         </section>
 
-        <MoreOptions f={f} hideParty hideStatus hideColor />
+        <StatusPicker value={f.status} onChange={f.setStatus} hideLabel only={['confirmed', 'on_hold']} name="Booking status" />
+        <MoreOptions f={f} hideParty hideStatus hideColor holdLabel />
       </div>
 
-      {f.error && <p role="alert" className="animate-shake rounded-lg bg-danger-soft px-4 py-3 text-base font-medium text-danger">{f.error}</p>}
+      </div>
 
-      <div className="sticky bottom-0 -mx-4 mt-auto flex gap-3 border-t border-line bg-surface px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 lg:pb-4">
-        {step > 0 ? (
-          <button type="button" className="btn btn-lg btn-quiet" onClick={() => go(step - 1)} disabled={f.busy}>
-            Back
-          </button>
-        ) : (
-          <button type="button" className="btn btn-lg btn-quiet" onClick={() => (onCancel ? onCancel() : onClear())} disabled={f.busy}>
-            {onCancel ? 'Cancel' : 'Clear'}
-          </button>
-        )}
-        {/* Different keys: with one shared button React would turn Next into a submit button mid-click and submit the form. */}
-        {step < 2 ? (
-          <button key="next" type="button" className="btn btn-lg btn-primary flex-1" onClick={() => go(step + 1)}>
-            Next: {STEPS[step + 1]} <ArrowRight className="ico-right" size={18} aria-hidden="true" />
-          </button>
-        ) : (
-          <button key="confirm" type="submit" className="btn btn-lg btn-primary flex-1" disabled={f.busy}>
-            {f.busy ? 'Saving…' : <>{f.isHold ? <Clock size={22} weight="fill" aria-hidden="true" /> : <CheckCircle size={22} weight="fill" aria-hidden="true" />}{confirmLabel}</>}
-          </button>
-        )}
+      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-line bg-surface px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 lg:pb-4">
+        <FooterMessage>{f.error || (hint && step !== 0 && (guestProblem || stayProblem || extraProblem) ? hint : '')}</FooterMessage>
+        <div className="flex gap-3">
+          {step > 0 ? (
+            <button type="button" className="btn btn-lg btn-quiet min-h-13" onClick={() => go(step - 1)} disabled={f.busy}>
+              Back
+            </button>
+          ) : (
+            <button type="button" className="btn btn-lg btn-quiet min-h-13" onClick={() => (onCancel ? onCancel() : onClear())} disabled={f.busy}>
+              {onCancel ? 'Cancel' : 'Clear'}
+            </button>
+          )}
+          {/* Different keys: with one shared button React would turn Next into a submit button mid-click and submit the form.
+              Next stays a plain button until the step is filled in, then turns green. */}
+          {step < 2 ? (
+            <button key="next" type="button" className={`btn btn-lg min-h-13 flex-1 ${stepProblem ? '' : 'btn-primary'}`} onClick={next}>
+              Next: {STEPS[step + 1]} <ArrowRight className="ico-right" size={18} aria-hidden="true" />
+            </button>
+          ) : (
+            <SaveButton
+              key="confirm"
+              type="submit"
+              colour={f.isHold ? 'btn-hold-solid' : 'btn-primary'}
+              className="btn-lg min-h-13 flex-1"
+              state={f.saved ? 'saved' : f.busy ? 'saving' : 'idle'}
+              icon={f.isHold ? Clock : CheckCircle}
+              words={{ idle: confirmLabel, saving: 'Saving', saved: 'Saved' }}
+            />
+          )}
+        </div>
       </div>
     </form>
   );

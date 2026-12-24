@@ -22,7 +22,7 @@ export default function HoldButton({ onConfirm, duration = 700, className = '', 
     clearTimeout(timer.current);
     timer.current = null;
     setPhase('idle');
-    if (Date.now() - startedAt.current < 250) toast({ message: reminder, important: true }); // a tap, not a hold
+    if (Date.now() - startedAt.current < 250) toast({ message: reminder, important: true, tone: 'info' }); // a tap, not a hold
   };
   const start = () => {
     if (disabled || timer.current !== null || phase === 'done') return;

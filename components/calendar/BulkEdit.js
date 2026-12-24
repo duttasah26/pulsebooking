@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import DateField from '../DateField';
-import { ArrowLeft, ArrowRight, Buildings, CalendarBlank, Check, Clock, Minus, Note, Plus, SignIn, SignOut, Tag, TextAa, X } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, Buildings, CalendarBlank, Check, Clock, Minus, Note, Plus, Tag, TextAa, X } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import FieldLabel from '../FieldLabel';
 import TimeSelect from '../TimeSelect';
 import ColorPicker from '../booking/ColorPicker';
@@ -193,7 +194,7 @@ export default function BulkEdit({ bookings, onApply, onCancel, only, onPreview 
           </p>
           <Stepper
             label="Make every stay longer or shorter"
-            icon={SignOut}
+            icon={CheckOutIcon}
             text={longerText}
             on={extend !== 0}
             minus={() => setExtend(extend - 1)}
@@ -203,14 +204,14 @@ export default function BulkEdit({ bookings, onApply, onCancel, only, onPreview 
           />
           <p className="-mt-2 t-footnote">The check-out day moves; the check-in day stays.</p>
 
-          <FoldSection id="group-exact" title="Or pick exact dates" icon={SignIn} badge={(checkIn ? 1 : 0) + (checkOut ? 1 : 0)}>
+          <FoldSection id="group-exact" title="Or pick exact dates" icon={CheckInIcon} badge={(checkIn ? 1 : 0) + (checkOut ? 1 : 0)}>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <FieldLabel icon={SignIn} htmlFor="bulk-in">Same check-in for all</FieldLabel>
+                <FieldLabel icon={CheckInIcon} htmlFor="bulk-in">Same check-in for all</FieldLabel>
                 <DateField id="bulk-in" clearable value={checkIn} onChange={setCheckIn} />
               </div>
               <div>
-                <FieldLabel icon={SignOut} htmlFor="bulk-out">Same check-out for all</FieldLabel>
+                <FieldLabel icon={CheckOutIcon} htmlFor="bulk-out">Same check-out for all</FieldLabel>
                 <DateField id="bulk-out" align="right" clearable value={checkOut} min={checkIn || undefined} onChange={setCheckOut} />
               </div>
             </div>
@@ -245,10 +246,10 @@ export default function BulkEdit({ bookings, onApply, onCancel, only, onPreview 
         </Part>
 
         <Part only={only} name="times" id="group-times" title="Times" icon={Clock} badge={counts.times}>
-          <Segmented legend="Check-in time" icon={SignIn} options={[['keep', 'Leave as is'], ['set', 'Set a time']]} value={changeIn ? 'set' : 'keep'} onChange={(v) => setChangeIn(v === 'set')} />
-          {changeIn && <TimeSelect id="bulk-time-in" icon={SignIn} label="Check-in time for all" value={timeIn} onChange={setTimeIn} />}
-          <Segmented legend="Check-out time" icon={SignOut} options={[['keep', 'Leave as is'], ['set', 'Set a time']]} value={changeOut ? 'set' : 'keep'} onChange={(v) => setChangeOut(v === 'set')} />
-          {changeOut && <TimeSelect id="bulk-time-out" icon={SignOut} label="Check-out time for all" value={timeOut} onChange={setTimeOut} />}
+          <Segmented legend="Check-in time" icon={CheckInIcon} options={[['keep', 'Leave as is'], ['set', 'Set a time']]} value={changeIn ? 'set' : 'keep'} onChange={(v) => setChangeIn(v === 'set')} />
+          {changeIn && <TimeSelect id="bulk-time-in" icon={CheckInIcon} label="Check-in time for all" value={timeIn} onChange={setTimeIn} />}
+          <Segmented legend="Check-out time" icon={CheckOutIcon} options={[['keep', 'Leave as is'], ['set', 'Set a time']]} value={changeOut ? 'set' : 'keep'} onChange={(v) => setChangeOut(v === 'set')} />
+          {changeOut && <TimeSelect id="bulk-time-out" icon={CheckOutIcon} label="Check-out time for all" value={timeOut} onChange={setTimeOut} />}
         </Part>
 
         <Part only={only} name="more" id="group-more" title="Status, note and colour" icon={Tag} badge={counts.more}>

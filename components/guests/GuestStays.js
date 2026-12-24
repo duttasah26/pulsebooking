@@ -14,7 +14,7 @@ export default function GuestStays({ guest, rooms, onBookAgain }) {
     <section className="mt-6">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="t-group">Stays <span className="font-mono">{stays.length}</span></h3>
-        <button type="button" className="btn" disabled={rooms.length === 0} onClick={bookAgain}>
+        <button type="button" className="btn btn-soft" disabled={rooms.length === 0} onClick={bookAgain}>
           <Plus className="ico-turn" size={18} aria-hidden="true" /> Book Again
         </button>
       </div>

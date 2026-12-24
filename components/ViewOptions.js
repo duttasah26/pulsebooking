@@ -1,4 +1,5 @@
 import { Columns, Rows, Stack } from '@phosphor-icons/react';
+import Select from './Select';
 import { ChipGroup } from './FilterParts';
 import FieldLabel from './FieldLabel';
 import Switch from './Switch';
@@ -13,9 +14,7 @@ function Pick({ id, icon, label, value, onChange, options }) {
   return (
     <div>
       <FieldLabel icon={icon} htmlFor={id}>{label}</FieldLabel>
-      <select id={id} className="field" value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select>
+      <Select id={id} value={value} onChange={onChange} options={options} />
     </div>
   );
 }

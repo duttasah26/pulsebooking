@@ -18,7 +18,7 @@ import { colorFor } from '../../lib/colors';
   selection: the bookings picked in select mode to look at together (2 or more); it takes the place of everything else.
 */
 export default function BookingPanel({
-  wide, formOpen, onToggle, panel, setPanel, panelBooking, group, rooms, isBusy, blank, onSaved, onRemove, onConfirm, onPutOnHold, closePanel, groupCount, onShowGroup,
+  wide, formOpen, onToggle, panel, setPanel, panelBooking, group, mates, rooms, isBusy, blank, onSaved, onRemove, onConfirm, onPutOnHold, closePanel, groupCount, onShowGroup,
   selection, onOpenFromSelection, onConfirmAll, onDeleteAll, onCloseSelection,
   pending, onSavePending, onCancelPending, editSelection, onEditSelection, onSaveNames, onUnpick, onEditMany, onHoldAll, onPreview, renderSide,
 }) {
@@ -83,6 +83,7 @@ export default function BookingPanel({
         mode="edit"
         booking={panelBooking}
         group={group}
+        mates={mates}
         rooms={rooms}
         isBusy={isBusy}
         editing={panel.editing}
@@ -131,6 +132,7 @@ export default function BookingPanel({
           onClose={closePanel}
           booking={panelBooking}
           group={group}
+          mates={mates}
           rooms={rooms}
           isBusy={isBusy}
           onSaved={onSaved}

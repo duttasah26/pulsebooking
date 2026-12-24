@@ -1,4 +1,5 @@
-import { Moon, SignIn, SignOut, User } from '@phosphor-icons/react';
+import { Moon, User } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from '../../StayIcons';
 import { dayOfMonth, fmtShort, nightsLabel } from '../../../lib/dates';
 
 // What a booking bar says besides the name, packed to the room the bar really has (its measured width and height).
@@ -27,7 +28,7 @@ const CHIP = {
 export const STATUS_WORD = { confirmed: 'Confirmed', on_hold: 'On hold', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled' };
 
 function Chip({ tone, children }) {
-  return <span className={`shrink-0 whitespace-nowrap rounded px-1 font-semibold ${CHIP[tone] ?? 'bg-surface/80'}`}>{children}</span>;
+  return <span data-chip className={`shrink-0 whitespace-nowrap rounded px-1 font-semibold ${CHIP[tone] ?? 'bg-surface/80'}`}>{children}</span>;
 }
 const chipW = (text) => String(text).length * CH + CHIP_PAD;
 const ICON = 14; // an icon's width, as on the booking rows: a symbol and a number say what a word used to
@@ -70,8 +71,8 @@ function items(b, roomTone, hold) {
       variants: [{ w: chipW(b.room_number), node: <span className="shrink-0 rounded px-1 font-mono font-semibold" style={{ backgroundColor: roomTone.fill, boxShadow: `inset 0 0 0 1px ${roomTone.edge}` }}>{b.room_number}</span> }],
     });
   }
-  if (b.check_in_time) out.push({ key: 'tin', variants: [{ w: chipW(b.check_in_time) + ICON + 2, node: <Chip tone="in"><span className="flex items-center gap-0.5"><SignIn size={ICON} aria-hidden="true" /><span className="sr-only">in </span>{b.check_in_time}</span></Chip> }, { w: chipW(b.check_in_time), node: <Chip tone="in">{b.check_in_time}</Chip> }] });
-  if (b.check_out_time) out.push({ key: 'tout', variants: [{ w: chipW(b.check_out_time) + ICON + 2, node: <Chip tone="out"><span className="flex items-center gap-0.5"><SignOut size={ICON} aria-hidden="true" /><span className="sr-only">out </span>{b.check_out_time}</span></Chip> }, { w: chipW(b.check_out_time), node: <Chip tone="out">{b.check_out_time}</Chip> }] });
+  if (b.check_in_time) out.push({ key: 'tin', variants: [{ w: chipW(b.check_in_time) + ICON + 2, node: <Chip tone="in"><span className="flex items-center gap-0.5"><CheckInIcon size={ICON} aria-hidden="true" /><span className="sr-only">in </span>{b.check_in_time}</span></Chip> }, { w: chipW(b.check_in_time), node: <Chip tone="in">{b.check_in_time}</Chip> }] });
+  if (b.check_out_time) out.push({ key: 'tout', variants: [{ w: chipW(b.check_out_time) + ICON + 2, node: <Chip tone="out"><span className="flex items-center gap-0.5"><CheckOutIcon size={ICON} aria-hidden="true" /><span className="sr-only">out </span>{b.check_out_time}</span></Chip> }, { w: chipW(b.check_out_time), node: <Chip tone="out">{b.check_out_time}</Chip> }] });
   return out;
 }
 

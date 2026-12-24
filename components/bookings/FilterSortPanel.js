@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, ArrowsDownUp, Clock, Funnel, Sliders } from '@phosphor-icons/react';
+import Select from '../Select';
 import Switch from '../Switch';
 import FieldLabel from '../FieldLabel';
 import { FoldSection } from '../FilterParts';
@@ -7,10 +8,12 @@ import { FoldSection } from '../FilterParts';
   The contents of a filter and sort dock: a list of filters (each with an icon), more filters, a "sort by" with an optional
   "then by", and the look of the list. Used by the Bookings page and the Guests page, each with its own choices.
     filters: [{ key, label, Icon }]   sorts: [[value, label]]
+    quick: the quick filters and saved views (ViewsBar)
     extra: more controls shown under the filters (rooms, status, organization, dates ...)
     showHolds / onShowHolds: optional "show on-hold bookings" switch (leave out to hide it)
     sort2 / onSort2 / direction2 / onDirection2: the second sort, used to break ties ("" is none)
-    look: the columns and row size controls (ViewOptions)    activeCount / onClearAll: how many filters are on, and a way to clear them
+    more: further filters, folded between the sort and the look (the phone's Filter sheet)
+    look: the columns and row size controls (ViewOptions)    activeCount: how many filters are on
 */
 function Direction({ value, onChange, label }) {
   return (
@@ -31,18 +34,11 @@ function Direction({ value, onChange, label }) {
 }
 
 export default function FilterSortPanel({
-  filters, filter, onFilter, extra, showHolds, onShowHolds, sorts, sort, onSort, direction, onDirection,
-  sort2, onSort2, direction2, onDirection2, look, activeCount = 0, onClearAll, foldId = 'list',
+  filters, filter, onFilter, quick, extra, showHolds, onShowHolds, sorts, sort, onSort, direction, onDirection,
+  sort2, onSort2, direction2, onDirection2, look, more, activeCount = 0, foldId = 'list',
 }) {
   return (
     <div className="space-y-6 pb-6">
-      {activeCount > 0 && onClearAll && (
-        <button type="button" className="btn w-full justify-between gap-2 px-4" onClick={onClearAll}>
-          <span><span className="font-mono font-semibold">{activeCount}</span> {activeCount === 1 ? 'filter' : 'filters'} on</span>
-          <span className="font-semibold text-accent-text">Clear All</span>
-        </button>
-      )}
-
       {filters && (
         <fieldset>
           <FieldLabel icon={Funnel} as="legend">Show</FieldLabel>
@@ -63,6 +59,13 @@ export default function FilterSortPanel({
         </fieldset>
       )}
 
+      {quick && (
+        <div>
+          <FieldLabel as="p">Quick filters</FieldLabel>
+          {quick}
+        </div>
+      )}
+
       {extra}
 
       {onShowHolds && (
@@ -78,22 +81,23 @@ export default function FilterSortPanel({
       <FoldSection id={`${foldId}-sort`} title="Sort" icon={ArrowsDownUp} defaultOpen badge={sort2 ? 1 : 0}>
         <div>
           <FieldLabel icon={ArrowsDownUp} htmlFor="sort-by">Sort by</FieldLabel>
-          <select id="sort-by" name="sort" className="field" value={sort} onChange={(e) => onSort(e.target.value)}>
-            {sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+          <Select id="sort-by" name="sort" value={sort} onChange={onSort} options={sorts} />
           <Direction value={direction} onChange={onDirection} label="Sort direction" />
         </div>
         {onSort2 && (
           <div>
             <FieldLabel icon={ArrowsDownUp} htmlFor="sort-then">Then by</FieldLabel>
-            <select id="sort-then" name="sort2" className="field" value={sort2} onChange={(e) => onSort2(e.target.value)}>
-              <option value="">Nothing else</option>
-              {sorts.filter(([v]) => v !== sort).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
+            <Select id="sort-then" name="sort2" value={sort2} onChange={onSort2} options={[['', 'Nothing else'], ...sorts.filter(([v]) => v !== sort)]} />
             {sort2 && <Direction value={direction2} onChange={onDirection2} label="Second sort direction" />}
           </div>
         )}
       </FoldSection>
+
+      {more && (
+        <FoldSection id={`${foldId}-more`} title="More filters" icon={Funnel} badge={activeCount}>
+          {more}
+        </FoldSection>
+      )}
 
       {look && (
         <FoldSection id={`${foldId}-look`} title="How it looks" icon={Sliders}>

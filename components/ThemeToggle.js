@@ -16,7 +16,10 @@ export default function ThemeToggle() {
   const label = `Switch to ${next} mode`;
   return (
     <button type="button" className="btn btn-quiet btn-icon text-muted" onClick={() => { setBump((n) => n + 1); setChoice(next === device ? 'system' : next); }} aria-label={label} title={label}>
-      <Icon key={`${next}${bump}`} size={20} weight="bold" className={`${next === 'light' ? 'ico-sun' : 'ico-moon'}${bump ? ' ico-bounce' : ''}`} />
+      {/* The bounce is on a wrapper: the header holds its own icons still (.nav-still). */}
+      <span key={`${next}${bump}`} className={`flex ${bump ? 'ico-bounce' : ''}`}>
+        <Icon size={20} weight="bold" className={next === 'light' ? 'ico-sun' : 'ico-moon'} />
+      </span>
     </button>
   );
 }

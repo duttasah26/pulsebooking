@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 // The app's movement, kept to the design language: a short rise and fade, nothing that bounces, loops or shakes.
 // MotionConfig in _app turns movement off for people who asked for reduced motion (fades stay).
-const EASE = [0.16, 1, 0.3, 1];
+const EASE = [0.32, 0.72, 0, 1]; // --ease-out in globals.css
+const EASE_IN_OUT = [0.77, 0, 0.175, 1]; // --ease-in-out: for what stays on screen while it moves
 
 // Content that is swapped for other content (a tab's panel): the old one fades out, the new one rises in.
 export function Swap({ id, children, className }) {
@@ -24,26 +26,25 @@ export function Row({ index = 0, children, ...rest }) {
   );
 }
 
-// A heading whose words change as you step through time (October 2026 to November 2026): the old one leaves and the new one
-// arrives from the side you moved toward, so the direction is felt as well as read. dir is 1 (later) or -1 (earlier).
-export function TitleSwap({ text, dir = 1, className }) {
+// A heading whose words change as you step through time (October 2026 to November 2026): the new words arrive from the side you moved
+// toward, so the direction is felt as well as read. The old words go at once: two headings crossing over each other read as a smudge.
+// dir is 1 (later) or -1 (earlier); `id` says when the words are new. Plain CSS, so the heading never waits for the motion library.
+export function TitleSlide({ id, dir = 1, children }) {
+  const [first] = useState(id);
+  const [moved, setMoved] = useState(false);
+  if (!moved && id !== first) setMoved(true);
   return (
-    <span className={`relative inline-grid overflow-hidden align-bottom ${className ?? ''}`}>
-      <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-        <motion.span
-          key={text}
-          custom={dir}
-          className="block whitespace-nowrap"
-          initial={{ opacity: 0, x: dir * 14 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: dir * -14 }}
-          transition={{ duration: 0.2, ease: EASE }}
-        >
-          {text}
-        </motion.span>
-      </AnimatePresence>
+    <span key={id} className="inline-block whitespace-nowrap" ref={(el) => { if (el && moved && !el.dataset.in) { el.dataset.in = '1'; slideIn(el, dir * 12); } }}>
+      {children}
     </span>
   );
+}
+
+// Content arriving from the side it sits on (the next view, the next heading). Transform and opacity only; a fade with reduced motion.
+export function slideIn(el, x) {
+  if (!el?.animate) return;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
 }
 
 // The raised white segment of a segmented control, sliding to the chosen item (shared layout animation). Put it first inside the
@@ -55,7 +56,7 @@ export function SegPill({ id }) {
       aria-hidden="true"
       className="absolute inset-0 rounded-md bg-surface"
       style={{ boxShadow: '0 1px 2px rgb(var(--ink-rgb) / 0.14), 0 0 0 0.5px rgb(var(--ink-rgb) / 0.1)' }}
-      transition={{ type: 'spring', stiffness: 520, damping: 42, mass: 0.8 }}
+      transition={{ type: 'tween', duration: 0.25, ease: EASE_IN_OUT }}
     />
   );
 }

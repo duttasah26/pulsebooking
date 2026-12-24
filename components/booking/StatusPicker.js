@@ -5,14 +5,14 @@ import { useSettings } from '../SettingsProvider';
 import { statusColor } from '../../lib/colors';
 import { STATUS_OPTIONS } from '../../lib/status';
 
-// The booking status as coloured buttons: each wears the colour that status has on the calendar (confirmed green,
-// on hold yellow with a dashed edge, finished or cancelled grey). The chosen one shows a tick.
-// hideLabel: the form already has a heading that says Status (it stays for screen readers).
-export default function StatusPicker({ value, onChange, hideLabel = false, only }) {
+// The booking status as buttons. The chosen one wears exactly the colour that status has on the calendar (confirmed green, on hold
+// yellow, finished or cancelled grey), never a brighter one; the others are plain.
+// hideLabel: no visible "Status" (it stays for screen readers, as `name`). only: just these two choices, side by side and 48px tall.
+export default function StatusPicker({ value, onChange, hideLabel = false, only, name = 'Status' }) {
   const { settings } = useSettings();
   return (
     <fieldset>
-      {hideLabel ? <legend className="sr-only">Status</legend> : <FieldLabel as="legend" icon={Tag}>Status</FieldLabel>}
+      {hideLabel ? <legend className="sr-only">{name}</legend> : <FieldLabel as="legend" icon={Tag}>Status</FieldLabel>}
       <div className="grid grid-cols-2 gap-2">
         {STATUS_OPTIONS.filter(([key]) => !only || only.includes(key)).map(([key, label]) => {
           const c = statusColor(key, settings);
@@ -24,11 +24,11 @@ export default function StatusPicker({ value, onChange, hideLabel = false, only 
               type="button"
               aria-pressed={on}
               onClick={() => onChange(key)}
-              className={`btn justify-start gap-2 px-2 ${key === 'on_hold' ? 'border-dashed' : ''} ${on ? 'font-semibold ring-2 ring-ink ring-offset-2' : ''}`}
-              style={{ backgroundColor: c.bg, borderColor: c.border }}
+              className={`btn gap-2 px-2 transition-colors duration-150 ease-[ease] ${only ? 'min-h-12 justify-center' : 'justify-start'} ${on ? 'font-semibold' : ''}`}
+              style={on ? { backgroundColor: c.bg, borderColor: c.border } : undefined}
             >
               <Icon size={18} aria-hidden="true" className="shrink-0" />
-              {label}
+              {only && key === 'on_hold' ? 'On Hold' : label}
             </button>
           );
         })}

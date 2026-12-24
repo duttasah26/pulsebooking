@@ -1,62 +1,69 @@
 import { useState } from 'react';
-import { Buildings, Envelope, Note, Phone, Trash, User } from '@phosphor-icons/react';
+import { Buildings, Envelope, Info, Note, Phone, Trash, User } from '@phosphor-icons/react';
 import Sheet from '../Sheet';
 import HoldButton from '../HoldButton';
 import BookingSheet from '../booking/BookingSheet';
 import FieldLabel from '../FieldLabel';
 import ColorPicker from '../booking/ColorPicker';
 import GuestStays from './GuestStays';
-import SaveToast from '../SaveToast';
+import GuestTop, { lastStayOf } from './GuestTop';
+import SaveButton from '../SaveButton';
+import { success } from '../../lib/haptics';
 import { api } from '../../lib/useApi';
 
 // A guest's details (name is required; phone, email and organization are optional) and, for an existing guest,
 // every stay with Book Again. isNew creates a guest; otherwise it edits one.
-export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toast, onMerge }) {
+export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, onDrop, toast, onMerge, initialName = '' }) {
   const [form, setForm] = useState({
-    name: guest?.name ?? '', phone: guest?.phone ?? '', email: guest?.email ?? '',
+    name: guest?.name ?? initialName, phone: guest?.phone ?? '', email: guest?.email ?? '',
     organization: guest?.organization ?? '', notes: guest?.notes ?? '', color: guest?.color ?? null,
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [booking, setBooking] = useState(null);
-  const [saved, setSaved] = useState(false); // the save pill says Saved for a moment
+  const [saved, setSaved] = useState(false); // the Save button says Saved for a moment
   const start = {
-    name: guest?.name ?? '', phone: guest?.phone ?? '', email: guest?.email ?? '',
+    name: guest?.name ?? initialName, phone: guest?.phone ?? '', email: guest?.email ?? '',
     organization: guest?.organization ?? '', notes: guest?.notes ?? '', color: guest?.color ?? null,
   };
-  const dirty = JSON.stringify(form) !== JSON.stringify(start);
+  // Spaces at the ends are not a change (they are trimmed away on save).
+  const trimmed = (o) => JSON.stringify({ ...o, name: o.name.trim(), phone: o.phone.trim(), email: o.email.trim(), organization: o.organization.trim(), notes: o.notes.trim() });
+  const dirty = trimmed(form) !== trimmed(start);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   // Stays still on the calendar block deleting; deleted stays go with the guest.
   const liveStays = (guest?.bookings ?? []).filter((b) => !b.deleted_at).length;
 
   const remove = async () => {
-    setError('');
-    setBusy(true);
+    // The guest leaves the list and the sheet closes at once; a refusal brings the guest back and says why.
+    onDrop?.(guest.id);
+    onClose();
     try {
       await api(`/api/guests/${guest.id}`, { method: 'DELETE' });
       toast({
         message: `${guest.name} deleted`,
+        tone: 'info',
+        removal: true,
         actionLabel: 'Undo',
         onAction: async () => {
           try {
             await api(`/api/guests/${guest.id}/restore`, { method: 'POST' });
-            toast({ message: `${guest.name} restored`, duration: 3000 });
+            toast({ message: `${guest.name} restored`, duration: 3000, tone: 'done' });
             onChanged();
           } catch (err) {
-            toast({ message: `Could not restore: ${err.message}` });
+            toast({ message: `Could not restore: ${err.message}`, tone: 'problem' });
           }
         },
       });
       onChanged();
-      onClose();
     } catch (err) {
-      setError(err.message);
-      setBusy(false);
+      onChanged();
+      toast({ message: `${guest.name} was not deleted: ${err.message}`, tone: 'problem' });
     }
   };
 
   const save = async (e) => {
     e.preventDefault();
+    if (!isNew && !dirty) return; // nothing changed: nothing is sent
     setError('');
     if (!form.name.trim()) return setError('Enter the guest’s name to save.');
     setBusy(true);
@@ -67,19 +74,20 @@ export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toa
       };
       if (isNew) await api('/api/guests', { method: 'POST', body });
       else await api(`/api/guests/${guest.id}`, { method: 'PATCH', body });
-      if (isNew) toast({ message: 'Guest added', duration: 3000 });
+      if (isNew) toast({ message: 'Guest added', duration: 3000, tone: 'done' });
       else {
         // Undo puts the details back as they were before this save.
         const before = { name: guest.name, phone: guest.phone ?? null, email: guest.email ?? null, organization: guest.organization ?? null, notes: guest.notes ?? null, color: guest.color ?? null };
         toast({
           message: 'Guest updated',
+          tone: 'done',
           actionLabel: 'Undo',
           onAction: async () => {
             try {
               await api(`/api/guests/${guest.id}`, { method: 'PATCH', body: before });
               onChanged();
             } catch (err) {
-              toast({ message: `Could not undo: ${err.message}` });
+              toast({ message: `Could not undo: ${err.message}`, tone: 'problem' });
             }
           },
         });
@@ -88,7 +96,7 @@ export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toa
       if (isNew) onClose();
       setBusy(false);
       setSaved(true);
-      setTimeout(() => setSaved(false), 1500);
+      success();
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -101,18 +109,28 @@ export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toa
         title={isNew ? 'New Guest' : guest.name}
         onClose={onClose}
         footer={
-          <SaveToast
-            state={saved ? 'success' : busy ? 'loading' : 'initial'}
-            text={isNew ? 'New guest' : dirty ? 'Unsaved changes' : 'No changes'}
-            resetText="Reset"
-            onReset={dirty ? () => setForm(start) : undefined}
-            saveText={isNew ? 'Add guest' : 'Save'}
-            saveType="submit"
-            form="guest-form"
-          />
+          <div role="group" aria-label="Save" className="flex min-h-bar w-full items-center justify-between gap-2">
+            <p className="flex min-w-0 items-center gap-2 pl-2 text-base font-medium text-ink max-[359px]:sr-only">
+              <Info size={20} aria-hidden="true" className="shrink-0 text-muted" />
+              <span className="truncate">{isNew ? 'New guest' : dirty ? 'Unsaved changes' : 'No changes'}</span>
+            </p>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {dirty && <button type="button" className="btn btn-quiet min-h-13 shrink-0 px-4" onClick={() => setForm(start)} disabled={busy || saved}>Reset</button>}
+              <SaveButton
+                type="submit"
+                form="guest-form"
+                state={saved ? 'saved' : busy ? 'saving' : 'idle'}
+                words={{ idle: isNew ? 'Add Guest' : 'Save', saving: 'Saving', saved: 'Saved' }}
+                changed={isNew || dirty}
+                onDone={() => setSaved(false)}
+                className="min-h-13 min-w-28 shrink-0 px-6"
+              />
+            </div>
+          </div>
         }
       >
         <form id="guest-form" onSubmit={save} className="form-area space-y-4">
+          {!isNew && <GuestTop organization={guest.organization} phone={guest.phone} last={lastStayOf(guest)} />}
           <div className="card space-y-4">
           <div>
             <FieldLabel icon={User} htmlFor="g-name">Name</FieldLabel>
@@ -180,7 +198,7 @@ export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toa
           defaults={booking}
           rooms={rooms}
           onClose={() => setBooking(null)}
-          onSaved={(m) => { onChanged(); if (m) toast({ message: m, duration: 3000 }); }}
+          onSaved={(m) => { onChanged(); if (m) toast({ message: m, duration: 3000, tone: 'done' }); }}
         />
       )}
     </>

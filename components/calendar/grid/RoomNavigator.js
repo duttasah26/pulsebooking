@@ -1,3 +1,5 @@
+import { dragFrames } from './dragFrames';
+
 // The vertical twin of TimelineNavigator: a scroll and zoom bar beside the timeline, for the rooms.
 // The track stands for every room (in floor order); the block is the rooms you are looking at.
 //   drag the block:        scrolls through the rooms
@@ -34,16 +36,7 @@ export default function RoomNavigator({ scrollRef, rooms, first, inView, width, 
         onView(next, Math.max(0, start.bottom - next));
       }
     };
-    const end = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-      window.removeEventListener('blur', end);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    window.addEventListener('blur', end);
+    dragFrames(move);
   };
 
   const jump = (e) => {

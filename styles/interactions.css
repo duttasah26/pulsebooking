@@ -1,4 +1,4 @@
-/* Icon tap feedback and the card zoom. Driven by a press (a class or a key set on tap), never by hover, so nothing sticks on touch. */
+/* Icon tap feedback. Driven by a press (a class or a key set on tap), never by hover, so nothing sticks on touch. */
 
 /* One quick bounce on the icon that was tapped, once. */
 @keyframes ico-bounce {
@@ -6,25 +6,15 @@
   45% { transform: scale(1.18); }
   100% { transform: scale(1); }
 }
-.ico-bounce { animation: ico-bounce 220ms ease-out 1; }
-
-/* A row grows into its sheet and shrinks back (see zoomFrom in components/Sheet.js). html[data-zoom] is set only while that transition runs,
-   so the theme cross-fade in globals.css is not touched. The sheet's own slide is off during it: the zoom is the entrance. */
-html[data-zoom] [data-sheet-panel], html[data-zoom] [data-sheet-scrim] { animation: none; }
-html[data-zoom]::view-transition-old(root), html[data-zoom]::view-transition-new(root) { animation-duration: 240ms; }
-::view-transition-group(zoom) { animation-duration: 240ms; animation-timing-function: ease-out; }
-/* Only the box grows; what is inside keeps its own size and is cropped, so no text is stretched or shrunk while it moves. */
-::view-transition-old(zoom), ::view-transition-new(zoom) { width: 100%; height: 100%; object-fit: none; object-position: top left; }
+.ico-bounce { animation: ico-bounce 220ms var(--ease-out) 1; }
 
 @media (prefers-reduced-motion: reduce) {
   .ico-bounce { animation: none; }
-  ::view-transition-group(zoom), ::view-transition-old(zoom), ::view-transition-new(zoom) { animation: none; }
 }
 
-/* New booking on a phone (see dockable in components/Sheet.js): the sheet opens out of the round New Booking button at the bottom right, and the
-   hide button shrinks it back into that button, which then shows a 1. The form stays mounted, only hidden, so nothing typed is lost; the page
-   behind is usable. On wide screens none of this applies. The origin is the centre of the round button. */
-/* The genie (sheet into and out of the round button) is driven by GSAP in components/Sheet.js; nothing here animates it. */
+/* New booking on a phone (see dockable in components/Sheet.js): the hide button slides the sheet down and leaves the New Booking button
+   (upright: over the tab bar's centre button, see .tab-new-dock in globals.css; sideways: bottom right) showing a 1; a tap on it slides the
+   sheet up again. The form stays mounted, only hidden, so nothing typed is lost; the page behind is usable. On wide screens none of this applies. */
 button[data-sheet-dock-btn], [data-sheet-dock] { display: none; }
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
   button[data-sheet-dock-btn] { display: inline-flex; }

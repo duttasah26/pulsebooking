@@ -10,20 +10,26 @@ export default function BarHandles({ b, g, rows, style: placement, onStart }) {
   const side = rows
     ? 'top-1/2 -translate-y-1/2 cursor-col-resize before:-inset-[7px] [@media(pointer:coarse)]:before:-inset-[16px]'
     : 'left-1/2 -translate-x-1/2 cursor-row-resize before:-inset-[7px] [@media(pointer:coarse)]:before:-inset-[16px]';
+  // On a short row the dot is no taller than the bar, and its hit area barely reaches past it, so neither lies over the next room.
+  const dot = g.tight ? Math.min(16, g.inner + 2) : null;
+  const size = dot ? { width: dot, height: dot } : undefined;
+  const near = g.tight ? ' before:!-inset-y-[2px]' : '';
   return (
     <div aria-hidden="true" className="pointer-events-none relative z-[3]" style={{ ...placement, ...g.margin }}>
       {!g.cutStart && (
         <span
           onPointerDown={(e) => onStart(e, b, 'start')}
           title="Drag to change check-in"
-          className={`${tab} ${side} ${rows ? '-left-1.5' : '-top-1.5'}`}
+          style={size}
+          className={`${tab} ${side} ${rows ? '-left-1.5' : '-top-1.5'}${near}`}
         />
       )}
       {!g.cutEnd && (
         <span
           onPointerDown={(e) => onStart(e, b, 'end')}
           title="Drag to change check-out"
-          className={`${tab} ${side} ${rows ? '-right-1.5' : '-bottom-1.5'}`}
+          style={size}
+          className={`${tab} ${side} ${rows ? '-right-1.5' : '-bottom-1.5'}${near}`}
         />
       )}
     </div>

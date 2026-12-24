@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Check, LockKey, SignOut, UserCircle, WarningCircle } from '@phosphor-icons/react';
 import FieldLabel from '../FieldLabel';
 import HoldButton from '../HoldButton';
+import SaveButton from '../SaveButton';
 import { FoldSection } from '../FilterParts';
 import { api, useApi } from '../../lib/useApi';
 
@@ -16,6 +17,7 @@ export default function AccountPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [justSaved, setJustSaved] = useState(false); // the button says Saved for a moment
 
   const name = me.data?.name;
   const mismatch = again && next !== again;
@@ -32,6 +34,7 @@ export default function AccountPanel() {
       setNext('');
       setAgain('');
       setDone(true);
+      setJustSaved(true);
     } catch (err) {
       setError(err.message);
     }
@@ -48,7 +51,7 @@ export default function AccountPanel() {
   return (
     <div className="space-y-8">
       {/* Who you are, and the way out: Sign Out is the big button, not a small icon in a corner. */}
-      <section className="space-y-6 rounded-lg border border-line bg-surface p-6" aria-label="Who is signed in">
+      <section className="space-y-6 rounded-lg border border-line bg-surface p-3 md:p-6" aria-label="Who is signed in">
         <div className="flex items-center gap-4">
           <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center bg-surface-2 text-3xl font-semibold text-ink/80">{me.loading ? '' : initial}</span>
           <div className="min-w-0 flex-1">
@@ -69,8 +72,8 @@ export default function AccountPanel() {
       </section>
 
       {name ? (
-        <div className="rounded-lg border border-line bg-surface px-6">
-        <FoldSection id="account-password" title="Change your password" icon={LockKey}>
+        <div className="rounded-lg border border-line bg-surface px-3 md:px-6">
+        <FoldSection id="account-password" title="Change password" icon={LockKey}>
           <form onSubmit={submit} className="space-y-3">
             <div>
               <FieldLabel icon={LockKey} htmlFor="acc-current">Password now</FieldLabel>
@@ -96,9 +99,14 @@ export default function AccountPanel() {
                 <Check size={20} weight="bold" aria-hidden="true" className="shrink-0 text-accent-text" /> Your password is changed. Use the new one next time you sign in.
               </p>
             )}
-            <button type="submit" className="btn btn-primary btn-block" disabled={busy || !current || !next || !again || Boolean(mismatch)}>
-              {busy ? 'Saving…' : <>Change Password</>}
-            </button>
+            <SaveButton
+              type="submit"
+              state={busy ? 'saving' : justSaved ? 'saved' : 'idle'}
+              words={{ idle: 'Change Password', saving: 'Saving', saved: 'Saved' }}
+              changed={Boolean(current && next && again) && !mismatch}
+              onDone={() => setJustSaved(false)}
+              className="btn-block"
+            />
           </form>
         </FoldSection>
         </div>

@@ -1,0 +1,182 @@
+/* The sign-in page: the hotel's front on a deep ledger green, the form on the surface colour below it (beside it when there is
+   room across). Colours of the drawing and of the gold button live here as tokens. */
+:root {
+  --hotel-sky: #123f30;
+  --hotel-wall: #1c5341;
+  --hotel-bay: #23604b;
+  --hotel-trim: #377760;
+  --hotel-sill: #588f78;
+  --hotel-glass: #3b7d65;
+  --hotel-lit: #e8bd5c;
+  --hotel-bar: #174636;
+  --hotel-gold: #c49a4a;
+  --hotel-face: #f1e8d2;
+  --hotel-leaf: #6da184;
+  --gold-btn: #c9a44c;      /* Sign In keeps the logo's gold */
+  --gold-btn-hover: #bd9740;
+  --gold-btn-press: #ab8733;
+  --gold-btn-ink: #231a05;  /* 7.4:1 on the gold */
+}
+:root[data-theme="dark"] {
+  --hotel-sky: #0e3226;
+  --hotel-wall: #164334;
+  --hotel-bay: #1c4f3e;
+  --hotel-trim: #2c614e;
+  --hotel-sill: #477762;
+  --hotel-glass: #2f6752;
+  --hotel-bar: #12372a;
+  --hotel-face: #e4dac2;
+  --hotel-leaf: #57876d;
+}
+
+/* This page fills the window exactly and scrolls inside itself, so no room is held for a page scrollbar. */
+:root:has(.login) { scrollbar-gutter: auto; }
+
+/* Upright: the form's panel is only as tall as what is in it and stands on the bottom edge; the green has all the rest, up to the
+   very top behind the status bar. --vvh is the height left above a keyboard (pages/login.js). */
+.login {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  height: var(--vvh, 100dvh);
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  background: var(--hotel-sky);
+}
+/* Short of room (a small phone, the keyboard up, an error showing), the building gives up its place first, then the logo. */
+.login-front {
+  container: front / size;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: calc(var(--safe-top) + 1rem) var(--safe-right) 0 var(--safe-left);
+}
+/* The panel's rounded top sits on the green (the page behind it), so the drawing's base meets its edge. */
+.login-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem max(1rem, var(--safe-right)) max(1rem, var(--safe-bottom)) max(1rem, var(--safe-left));
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+}
+@media (min-height: 740px) {
+  .login-panel { padding-top: 2rem; }
+  .login-panel > form { gap: 1rem; }
+}
+
+/* The logo's own gold, with NEWTOWN (grey in the file) drawn again pale enough to read on green. */
+.login-logo { position: relative; flex: none; width: clamp(8.5rem, 22dvh, 12.5rem); }
+.login-logo img { display: block; width: 100%; height: auto; }
+.login-logo img:first-child { clip-path: inset(0 0 14% 0); }
+.login-logo img + img { position: absolute; inset: 0; clip-path: inset(86% 0 0 0); filter: brightness(0) invert(1); opacity: 0.75; }
+
+.hf { display: block; flex: 1 1 0; min-height: 0; width: 100%; max-width: 30rem; }
+@container front (max-height: 8rem) { .hf { display: none; } }
+@container front (max-height: 4.5rem) { .login-logo { display: none; } }
+.hf-wall { fill: var(--hotel-wall); }
+.hf-bay { fill: var(--hotel-bay); }
+.hf-trim { fill: var(--hotel-trim); }
+.hf-sill { fill: var(--hotel-sill); }
+.hf-glass, .hf-door { fill: var(--hotel-glass); }
+.hf-gold { fill: var(--hotel-gold); }
+.hf-clock { fill: var(--hotel-face); }
+.hf-leaf { fill: var(--hotel-leaf); }
+.hf-bar { fill: none; stroke: var(--hotel-bar); stroke-width: 1.5; }
+.hf-hand { fill: none; stroke: var(--hotel-bar); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The lights. */
+.hf-lit { fill: var(--hotel-lit); opacity: 0; transition: opacity 200ms var(--ease-out); }
+.hf-on { opacity: 1; }
+.hf-door { transition: fill 200ms var(--ease-out); }
+@keyframes hf-light { from { opacity: 0; } }
+.hf-arriving .hf-on { animation: hf-light 180ms var(--ease-out) var(--d) backwards; }
+.hf[data-phase="busy"] .hf-rest { opacity: 1; transition-delay: var(--b); }
+.hf[data-phase="done"] .hf-lit { opacity: 1; animation: none; }
+.hf[data-phase="error"] .hf-lit { opacity: 0; animation: none; }
+
+.btn.btn-gold { min-height: 3.25rem; background-color: var(--gold-btn); color: var(--gold-btn-ink); font-weight: 600; }
+@media (hover: hover) { .btn.btn-gold:hover { background-color: var(--gold-btn-hover); } }
+.btn.btn-gold:active { background-color: var(--gold-btn-press); }
+.btn.btn-gold:disabled { background-color: var(--gold-btn); opacity: 1; cursor: default; }
+
+/* Room across (a phone on its side, a tablet on its side, a desk): the building on the left, the form on the right. */
+@media (min-width: 640px) and (orientation: landscape), (min-width: 1024px) {
+  .login { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); grid-template-rows: minmax(100%, max-content); background: var(--surface); }
+  .login-front {
+    justify-content: center;
+    gap: 1rem;
+    height: var(--vvh, 100dvh);
+    position: sticky;
+    top: 0;
+    background: var(--hotel-sky);
+    padding: max(1rem, var(--safe-top)) 1.5rem max(1rem, var(--safe-bottom)) max(1.5rem, var(--safe-left));
+  }
+  .login-logo { width: clamp(8.5rem, 30dvh, 17.5rem); }
+  .hf { flex: 0 1 26rem; max-width: 36rem; }
+  .login-panel, .login-panel > form { justify-content: center; }
+  .login-panel { padding: max(1rem, var(--safe-top)) max(1.5rem, var(--safe-right)) max(1rem, var(--safe-bottom)) 1.5rem; border-radius: 0; }
+}
+
+ 
+/* The hotel lets you in, after a sign-in that works. Times in ms, 700 in all:
+//     0  the last windows light (150)
+//   100  the door's two leaves open on warm light (200)
+//   250  the view goes in through the door (400). The ground line stays under the doorway: it sinks to the foot of the screen,
+//        carrying the form's panel with it, as the building grows up from it and the light spreads from the door
+//   500  the light settles into the app's own ground (200); at 700 the app takes over (pages/login.js) */
+:root { --enter-door: 100ms; --enter-in: 250ms; --enter-zoom: 400ms; --enter-settle: 500ms; }
+.hf-leaf-door { fill: var(--hotel-glass); transform-box: fill-box; transition: transform 200ms var(--ease-out) var(--enter-door); }
+.hf-left { transform-origin: left center; }
+.hf-right { transform-origin: right center; }
+.hf-split { transition: opacity 100ms var(--ease-out) var(--enter-door); }
+.hf[data-phase="done"] .hf-lit { transition-duration: 150ms; }
+.hf[data-phase="done"] .hf-door { fill: var(--hotel-lit); }
+.hf[data-phase="done"] .hf-leaf-door { transform: scaleX(0.12); }
+.hf[data-phase="done"] .hf-split { opacity: 0; }
+
+.login[data-enter] { overflow: hidden; }
+.login[data-enter] .login-front { transform-origin: var(--door-in-x) var(--ground-in-y); animation: enter-front var(--enter-zoom) var(--ease-in-out) var(--enter-in) forwards; }
+.login[data-enter] .login-panel { animation: enter-panel var(--enter-zoom) var(--ease-in-out) var(--enter-in) forwards; }
+/* The light: an arched sheet bigger than the screen, standing on its foot, which starts the size and shape of the doorway. Its
+   foot, the building's and the panel's top move on one curve, so the doorway never leaves the ground. */
+.login-light, .login-canvas, .login-outline { position: fixed; pointer-events: none; }
+.login-light {
+  inset: -25% -25% 0;
+  transform-origin: 50% 100%;
+  z-index: 2;
+  background: var(--hotel-lit);
+  border-radius: 50% 50% 0 0 / 43% 43% 0 0;
+  animation: enter-light var(--enter-zoom) var(--ease-in-out) var(--enter-in) both;
+}
+.login-canvas { inset: 0; z-index: 30; background: var(--canvas); animation: fade-in 200ms var(--ease-out) var(--enter-settle) both; }
+/* The calendar's own outline, in the app's own frame, over the canvas. */
+.login-outline { inset: 0; z-index: 31; overflow: hidden; background: var(--canvas); animation: fade-in 200ms var(--ease-out) both; }
+@keyframes enter-front { from { transform: translateY(0) scale(1); } to { transform: translateY(var(--ground-drop)) scale(6); } }
+@keyframes enter-panel { to { transform: translateY(100%); } }
+@keyframes enter-light {
+  from { opacity: 0; transform: translate(var(--light-x), var(--light-y)) scale(var(--light-sx), var(--light-sy)); }
+  15% { opacity: 1; }
+  to { opacity: 1; transform: translate(0, 0) scale(1, 1); }
+}
+@media (min-width: 640px) and (orientation: landscape), (min-width: 1024px) {
+  .login[data-enter] .login-panel { animation-name: enter-panel-across; }
+}
+@keyframes enter-panel-across { to { transform: translateX(100%); } }
+
+/* Reduced motion: the windows are simply lit, and the page fades to the app's ground. */
+@media (prefers-reduced-motion: reduce) {
+  .hf-arriving .hf-on { animation: none; }
+  .hf-lit, .hf-door, .hf-leaf-door, .hf-split, .hf[data-phase="busy"] .hf-rest { transition: none; }
+  .login[data-enter] .login-front, .login[data-enter] .login-panel { animation: none; }
+  .login-light { display: none; }
+  .login-canvas { animation: fade-in 150ms var(--ease-out) both; }
+}

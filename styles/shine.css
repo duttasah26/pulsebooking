@@ -1,0 +1,44 @@
+/* The cards that tilt (components/ShineCard.js): the guest card on a booking and the Overview figures. Nothing else leans.
+   The card is its own stacking context and the light and shadow sit at z-index -1: over the card's own colour, under its words and icons.
+   The shadow has its own layer, so a chosen card keeps the ring it draws with box-shadow. */
+.shine-card {
+  position: relative;
+  isolation: isolate;
+  transform: perspective(900px) translateY(0) rotateX(0deg) rotateY(0deg);
+  /* Letting go eases back slowly; the colours of a chosen card glide instead of snapping. */
+  transition: transform 400ms var(--ease-out), background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.shine-card[data-hover] {
+  transform: perspective(900px) translateY(-2px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  /* While the pointer is on it the lean follows closely (a long lag made it feel sluggish). */
+  transition: transform 80ms var(--ease-out), background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+/* A finger does not lift the card: only the lean and the light. */
+.shine-card[data-hover='touch'] { transform: perspective(900px) translateY(0) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.shine-card::before, .shine-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+.shine-card::before { box-shadow: var(--sx, 0) var(--sy, 8px) 24px -4px rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-k))); }
+.shine-card[data-hover='mouse']::before { opacity: 1; }
+/* One plain light where the pointer is, falling off into a faint shade so it also shows on a white card. */
+.shine-card::after {
+  background: radial-gradient(circle 14rem at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 55%, rgb(var(--shadow-rgb) / 0.05));
+}
+.shine-card[data-hover]::after { opacity: 1; }
+:root[data-theme='dark'] .shine-card::after { background: radial-gradient(circle 14rem at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.09), rgb(255 255 255 / 0) 70%); }
+/* Reduced motion: nothing leans and no light chases the pointer. */
+@media (prefers-reduced-motion: reduce) {
+  .shine-card, .shine-card[data-hover] { transform: none; transition: background-color var(--dur-base), border-color var(--dur-base), box-shadow var(--dur-base); }
+  .shine-card::before, .shine-card::after { display: none; }
+}
+/* The note card opening its field or list (components/booking/NoteCard.js): by height on grid rows. Reduced motion: a fade only. */
+@keyframes note-open { from { grid-template-rows: 0fr; opacity: 0; } }
+.note-open { animation: note-open 200ms var(--ease-out) backwards; }
+@media (prefers-reduced-motion: reduce) { .note-open { animation-name: fade-in; animation-duration: 150ms; } }

@@ -39,8 +39,8 @@ function Card({ guest, keep, onKeep }) {
 
 export default function MergeSheet({ a, b, onClose, onDone }) {
   const toast = useToast();
-  const first = useApi(`/api/guests/${a}`);
-  const second = useApi(`/api/guests/${b}`);
+  const first = useApi(`/api/guests/${a}`, { fresh: true });
+  const second = useApi(`/api/guests/${b}`, { fresh: true });
   const [keepId, setKeepId] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,7 +67,7 @@ export default function MergeSheet({ a, b, onClose, onDone }) {
     setError('');
     try {
       const result = await api('/api/guests/merge', { method: 'POST', body: { keep_id: keepGuest.id, merge_id: other.id } });
-      toast({ message: `Merged “${result.from}” into “${keepGuest.name}”. ${result.moved} ${result.moved === 1 ? 'stay' : 'stays'} moved.`, duration: 5000 });
+      toast({ message: `Merged “${result.from}” into “${keepGuest.name}”. ${result.moved} ${result.moved === 1 ? 'stay' : 'stays'} moved.`, duration: 5000, tone: 'done' });
       onDone();
     } catch (err) {
       setError(err.message);

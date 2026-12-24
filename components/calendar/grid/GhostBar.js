@@ -13,6 +13,7 @@ export default function GhostBar({ g, rows, style: placement, tone, name, onRemo
       style={{
         ...placement,
         ...g.margin,
+        ...(g.tight ? { lineHeight: `${g.inner - 2}px` } : {}), // its border is 2px
         backgroundColor: `color-mix(in srgb, ${tone.border} ${tone.fillPct ?? 18}%, transparent)`,
         borderColor: tone.border,
         // A hold is drawn hatched, as on the calendar, so a change to On hold is seen as such.

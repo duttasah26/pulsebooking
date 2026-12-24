@@ -1,23 +1,29 @@
-import { Fragment, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { NEW_BOOKING, restoreDraft } from '../lib/newBooking';
 import DateField from '../components/DateField';
-import { Bed, Buildings, CalendarBlank, Hourglass, Phone, Plus, Stack, Tag } from '@phosphor-icons/react';
+import { Bed, Buildings, CalendarBlank, Hourglass, Moon, Phone, PhoneSlash, Plus, Stack, Tag } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from '../components/StayIcons';
 import { useRouter } from 'next/router';
 import Layout from '../components/Layout';
 import ListPageSkeleton, { ListRowsSkeleton } from '../components/ListPageSkeleton';
 import BookingSheet from '../components/booking/BookingSheet';
+import ListNote from '../components/bookings/ListNote';
 import BookingRow, { BOOKING_COLUMNS } from '../components/bookings/BookingRow';
-import { zoomFrom } from '../components/Sheet';
 import ViewsBar from '../components/ViewsBar';
 import FilterBar from '../components/FilterBar';
 import ViewOptions from '../components/ViewOptions';
 import { ChipGroup, NumberRange, Segmented } from '../components/FilterParts';
 import FilterSortPanel from '../components/bookings/FilterSortPanel';
-import FilterDock from '../components/FilterDock';
+import FilterDock, { FilterChips, MoreFilters, PhoneFilter } from '../components/FilterDock';
+import TitleSwitch from '../components/bookings/TitleSwitch';
+import { SETTLED, useSettled, useWash } from '../components/bookings/listMotion';
+import RollNumber from '../components/RollNumber';
 import SearchBox from '../components/SearchBox';
 import { DOCK_GRID } from '../components/Dock';
 import { SORTS, TABS } from '../components/bookings/bookingTabs';
 import { useToast } from '../components/Toast';
 import { STATUS_LABEL, STATUS_OPTIONS } from '../lib/status';
+import { removeFromList } from '../components/booking/removeFromList';
 import { api, useApi } from '../lib/useApi';
 import { NeedGuestError, confirmHolds } from '../lib/holds';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -64,7 +70,8 @@ export default function Bookings() {
   const wide = useMediaQuery('(min-width: 1024px)');
   const small = useMediaQuery('(max-width: 767px)'); // a phone: the long search hint would be cut off
   const short = useMediaQuery('(orientation: landscape) and (max-height: 500px)'); // a phone held sideways
-  const phone = small || short; // only the search row stays pinned: the whole block would hide half of a phone screen
+  const phone = small || short; // a phone has its own head: the title switches lists, one search row, one Filter button
+  const narrow = useMediaQuery('(max-width: 359px)'); // too narrow for the search hint's second word
 
   // The filter, sort and search live in the URL, so they survive a reload and can be shared.
   const [values, setParams] = useQueryParams(URL_DEFAULTS);
@@ -112,6 +119,17 @@ export default function Bookings() {
     setQ(view.params.q ?? '');
   };
   const resetView = () => { setParams(URL_DEFAULTS); setQ(''); };
+  // The tab bar's New Booking opens the form here. Until the rooms are in it is left unhandled, and the calendar opens it instead.
+  useEffect(() => {
+    const onAsk = (e) => {
+      if (!rooms.data?.length) return;
+      e.preventDefault();
+      newBooking();
+    };
+    window.addEventListener(NEW_BOOKING, onAsk);
+    return () => window.removeEventListener(NEW_BOOKING, onAsk);
+  });
+
   // The rooms of one stay (same booking group, dates and status) share a row, unless asked to stay apart.
   const rows = (() => {
     const all = list.data ?? [];
@@ -160,77 +178,72 @@ export default function Bookings() {
     return out;
   })();
 
+  const order = sections.flatMap((sec) => sec.items); // every row as it stands on screen, so only the first few arrive one by one
+
   // One group of the list: its heading, then its rows. The Pinned group is drawn apart (see below), the others in the one list.
   const renderSection = (sec, si) => (
-          <Fragment key={`${si}-${sec.label}`}>
+          // A group is its heading over a card of its own, with clear space before the next one.
+          <section key={`${si}-${sec.label}`} className="space-y-2">
             {sec.label && (
-              <li className="flex items-baseline justify-between gap-3 bg-surface-2 px-4 py-2 md:px-6">
+              <div className="flex items-baseline justify-between gap-3 px-4 md:px-6">
                 <h3 className="t-group">{sec.label}</h3>
-                {groupMode !== 'arrival' && <span className="font-mono text-[0.9375rem] text-muted">{sec.items.length}</span>}
-              </li>
+                {groupMode !== 'arrival' && <span className="font-mono text-[0.9375rem] leading-5 text-muted">{sec.items.length}</span>}
+              </div>
             )}
-            {sec.items.map((b, bi) => (
-              <BookingRow key={b.id} b={b} index={bi} hidden={hidden} density={density} onOpen={(row, members, el) => zoomFrom(el, () => setSheet({ mode: 'edit', booking: row, group: members?.length > 1 ? members : undefined }))} onRestore={restore} onConfirm={confirmHold} onCancelHold={cancelHold} />
+            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+            {sec.items.map((b) => (
+              <BookingRow key={b.id} b={b} index={order.indexOf(b)} hidden={hidden} density={density} current={Boolean(sheet?.booking) && (sheet.booking.id === b.id || Boolean(b.members?.some((m) => m.id === sheet.booking.id)))} onOpen={(row, members) => setSheet({ mode: 'edit', booking: row, group: members?.length > 1 ? members : undefined })} onRestore={restore} onConfirm={confirmHold} onCancelHold={cancelHold} />
             ))}
-          </Fragment>
+            </ul>
+          </section>
   );
   const pinnedSec = sections[0]?.pinned ? sections[0] : null;
   const restSections = pinnedSec ? sections.slice(1) : sections;
 
+  // Every one-tap change shows on the list at once and the server is told after; if it refuses, the list goes back and says why.
+  const drop = (ids) => list.mutate((all) => all.filter((x) => !ids.has(x.id)));
+  const roomsOf = (b) => (b.members?.length ? b.members : [b]); // a row can stand for every room of one stay
   const restore = async (b) => {
+    const targets = roomsOf(b);
+    drop(new Set(targets.map((t) => t.id)));
     try {
-      await api(`/api/bookings/${b.id}/restore`, { method: 'POST' });
-      toast({ message: `Restored ${b.name}`, duration: 3000 });
-      list.reload();
+      await Promise.all(targets.map((t) => api(`/api/bookings/${t.id}/restore`, { method: 'POST' })));
+      toast({ message: `Restored ${b.name}`, duration: 3000, tone: 'done' });
     } catch (err) {
-      toast({ message: `Could not restore: ${err.message}` });
+      toast({ message: `Could not restore: ${err.message}`, tone: 'problem' });
     }
+    list.reload();
   };
-  // One-click hold actions. Confirming turns every room of the hold into a booking (the hold needs a guest, or a label
-  // to name one after; otherwise its form opens). Cancelling removes the hold, and Undo puts it back.
+  // One-click hold actions. Confirming turns every room of the hold into a booking (the hold needs a guest; otherwise its form
+  // opens). Cancelling removes the hold, and Undo puts it back.
   const confirmHold = async (b) => {
+    const targets = roomsOf(b);
+    const ids = new Set(targets.map((t) => t.id));
+    if (targets.some((t) => t.guest_id)) list.mutate((all) => (active.key === 'hold' ? all.filter((x) => !ids.has(x.id)) : all.map((x) => (ids.has(x.id) ? { ...x, status: 'confirmed' } : x))));
     try {
-      await confirmHolds([b]);
-      toast({ message: 'Hold confirmed', duration: 3000 });
+      await confirmHolds(targets);
+      toast({ message: 'Hold confirmed', duration: 3000, tone: 'done' });
       list.reload();
     } catch (err) {
       if (err instanceof NeedGuestError) {
         setSheet({ mode: 'edit', booking: b });
-        toast({ message: err.message, important: true });
+        toast({ message: err.message, important: true, tone: 'problem' });
       } else {
-        toast({ message: err.message });
+        list.reload();
+        toast({ message: err.message, tone: 'problem' });
       }
     }
   };
-  const cancelHold = async (b) => {
-    try {
-      await api(`/api/bookings/${b.id}`, { method: 'DELETE' });
-      list.reload();
-      toast({
-        message: 'Hold cancelled',
-        actionLabel: 'Undo',
-        onAction: async () => {
-          await api('/api/bookings', {
-            method: 'POST',
-            body: {
-              room_ids: [b.room_id], check_in: b.check_in, check_out: b.check_out, status: 'on_hold', group_id: b.group_id,
-              color: b.color, label: b.label, organization: b.organization, check_in_time: b.check_in_time, check_out_time: b.check_out_time,
-            },
-          });
-          list.reload();
-        },
-      });
-    } catch (err) {
-      toast({ message: err.message });
-    }
-  };
+  const removeRows = (targets) => removeFromList({ targets, drop, reload: list.reload, toast });
+  const cancelHold = (b) => removeRows(roomsOf(b));
   // The booking on the calendar: the address names the view, the days and the booking, and the calendar opens it.
   const showInCalendar = (b) => router.push({ pathname: '/', query: { view: 'timeline', date: addDays(b.check_in, -3), span: 21, open: b.id } });
   const saved = (message) => {
     list.reload();
-    if (message) toast({ message, duration: 3000 });
+    if (message) toast({ message, duration: 3000, tone: 'done' });
   };
   const newBooking = () => {
+    if (restoreDraft()) return; // a form hidden into the New Booking button comes back
     const t = today();
     setSheet({ mode: 'create', defaults: { roomIds: [rooms.data[0].id], checkIn: t, checkOut: addDays(t, 1) } });
   };
@@ -246,11 +259,11 @@ export default function Bookings() {
   const todayStr = today();
   const toneBg = (c) => ({ fill: c.bg, edge: c.border });
   const quick = [
-    { key: 'arrive', label: 'Arriving today', on: rby === 'check_in' && df === todayStr && dt === todayStr, tone: toneBg(stayColor('checkIn', settings)), onToggle: () => setParams(rby === 'check_in' && df === todayStr && dt === todayStr ? { rby: '', df: '', dt: '' } : { rby: 'check_in', df: todayStr, dt: todayStr }) },
-    { key: 'leave', label: 'Leaving today', on: rby === 'check_out' && df === todayStr && dt === todayStr, tone: toneBg(stayColor('checkOut', settings)), onToggle: () => setParams(rby === 'check_out' && df === todayStr && dt === todayStr ? { rby: '', df: '', dt: '' } : { rby: 'check_out', df: todayStr, dt: todayStr }) },
-    { key: 'house', label: 'In house', on: tab === 'current', onToggle: () => setParams({ tab: tab === 'current' ? 'upcoming' : 'current', dir: '' }) },
-    { key: 'long', label: 'Long stays', on: nmin === '7' && !nmax, onToggle: () => setParams(nmin === '7' && !nmax ? { nmin: '' } : { nmin: '7', nmax: '' }) },
-    { key: 'nocontact', label: 'No phone or email', on: contact === 'no', onToggle: () => setParams({ contact: contact === 'no' ? '' : 'no' }) },
+    { key: 'arrive', label: 'Arriving today', Icon: CheckInIcon, on: rby === 'check_in' && df === todayStr && dt === todayStr, tone: toneBg(stayColor('checkIn', settings)), onToggle: () => setParams(rby === 'check_in' && df === todayStr && dt === todayStr ? { rby: '', df: '', dt: '' } : { rby: 'check_in', df: todayStr, dt: todayStr }) },
+    { key: 'leave', label: 'Leaving today', Icon: CheckOutIcon, on: rby === 'check_out' && df === todayStr && dt === todayStr, tone: toneBg(stayColor('checkOut', settings)), onToggle: () => setParams(rby === 'check_out' && df === todayStr && dt === todayStr ? { rby: '', df: '', dt: '' } : { rby: 'check_out', df: todayStr, dt: todayStr }) },
+    { key: 'house', label: 'In house', Icon: Bed, on: tab === 'current', onToggle: () => setParams({ tab: tab === 'current' ? 'upcoming' : 'current', dir: '' }) },
+    { key: 'long', label: 'Long stays', Icon: Moon, on: nmin === '7' && !nmax, onToggle: () => setParams(nmin === '7' && !nmax ? { nmin: '' } : { nmin: '7', nmax: '' }) },
+    { key: 'nocontact', label: 'No phone or email', Icon: PhoneSlash, on: contact === 'no', onToggle: () => setParams({ contact: contact === 'no' ? '' : 'no' }) },
   ].filter(Boolean);
   // The filters, as chips under the search box (see FilterBar). Each one reads and writes the same URL params as before.
   const roomNumber = (id) => (rooms.data ?? []).find((r) => String(r.id) === id)?.number ?? id;
@@ -267,6 +280,7 @@ export default function Bookings() {
     },
     floorKeys.length > 1 && {
       key: 'floor', label: 'Floor', Icon: Stack, on: Boolean(floor), operator: csvList(floor).length > 1 ? 'is any of' : 'is', value: words(csvList(floor).map((f) => `Floor ${f}`)),
+      chip: words(csvList(floor).map((f) => `Floor ${f}`)),
       clear: () => setParams({ floor: '' }),
       render: () => <ChipGroup legend="Floor" legendHidden options={floorKeys.map((f) => [f, `Floor ${f}`, shadeOf(`${f}01`)])} value={csvList(floor)} onToggle={(f) => setParams({ floor: toggleCsv(floor, f) })} />,
     },
@@ -289,13 +303,13 @@ export default function Bookings() {
     {
       key: 'org', label: 'Organization', Icon: Buildings, on: Boolean(org), operator: 'contains', value: org,
       clear: () => setParams({ org: '' }),
-      render: () => <input name="org" aria-label="Organization contains" className="field" value={org} onChange={(e) => setParams({ org: e.target.value })} autoComplete="off" placeholder="For example Infosys" autoFocus />,
+      render: ({ inline } = {}) => <input name="org" aria-label="Organization contains" className="field" value={org} onChange={(e) => setParams({ org: e.target.value })} autoComplete="off" placeholder="For example Infosys" autoFocus={!inline} />,
     },
     {
       key: 'contact', label: 'Contact', Icon: Phone, on: Boolean(contact), operator: 'is', value: contact === 'yes' ? 'Has contact' : 'None saved',
       clear: () => setParams({ contact: '' }),
-      render: ({ close }) => (
-        <Segmented legend="Contact" legendHidden options={[['yes', 'Has contact'], ['no', 'None saved']]} value={contact} onChange={(v) => { setParams({ contact: v }); close(); }} />
+      render: ({ close, inline }) => (
+        <Segmented legend="Contact" legendHidden options={[['yes', 'Has contact'], ['no', 'None saved']]} value={contact} onChange={(v) => { setParams({ contact: inline && v === contact ? '' : v }); close(); }} />
       ),
     },
     {
@@ -318,127 +332,178 @@ export default function Bookings() {
       ),
     },
     {
-      key: 'nights', label: 'Nights', Icon: Hourglass, on: Boolean(nmin || nmax), operator: 'is', value: nmin || nmax ? nightsText : '',
+      key: 'nights', label: 'Nights', titled: true, Icon: Hourglass, on: Boolean(nmin || nmax), operator: 'is', value: nmin || nmax ? nightsText : '',
       clear: () => setParams({ nmin: '', nmax: '' }),
       render: () => <NumberRange legend="Nights" icon={Hourglass} from={nmin} to={nmax} onFrom={(v) => setParams({ nmin: v })} onTo={(v) => setParams({ nmax: v })} unit="How long the stay is" />,
     },
   ].filter(Boolean);
-  const panel = (
-    <FilterSortPanel
-      filters={TABS}
-      filter={active.key}
-      onFilter={(key) => setParams({ tab: key, dir: '' })}
-      foldId="bookings"
-      sorts={SORTS}
-      sort={sort}
-      onSort={(value) => setParams({ sort: value })}
-      direction={direction}
-      onDirection={(value) => setParams({ dir: value })}
-      sort2={sort2}
-      onSort2={(value) => setParams({ sort2: value, dir2: '' })}
-      direction2={dir2 || 'asc'}
-      onDirection2={(value) => setParams({ dir2: value })}
-      look={
-        <ViewOptions
-          columns={BOOKING_COLUMNS}
-          hidden={hidden}
-          onToggleColumn={(key) => setParams({ cols: toggleCsv(cols, key) })}
-          group={groupBy}
-          onGroup={(v) => setParams({ group: v })}
-          apart={apart}
-          onApart={(v) => setParams({ apart: v })}
-          density={density}
-          onDensity={(v) => setDensity(v === 'compact' ? 'compact' : 'roomy')}
-        />
-      }
-      activeCount={activeCount}
-      onClearAll={() => setParams(CLEAR_FILTERS)}
+  const look = (
+    <ViewOptions
+      columns={BOOKING_COLUMNS}
+      hidden={hidden}
+      onToggleColumn={(key) => setParams({ cols: toggleCsv(cols, key) })}
+      group={groupBy}
+      onGroup={(v) => setParams({ group: v })}
+      apart={apart}
+      onApart={(v) => setParams({ apart: v })}
+      density={density}
+      onDensity={(v) => setDensity(v === 'compact' ? 'compact' : 'roomy')}
     />
   );
+  const sorting = {
+    foldId: 'bookings',
+    sorts: SORTS,
+    sort,
+    onSort: (value) => setParams({ sort: value }),
+    direction,
+    onDirection: (value) => setParams({ dir: value }),
+    sort2,
+    onSort2: (value) => setParams({ sort2: value, dir2: '' }),
+    direction2: dir2 || 'asc',
+    onDirection2: (value) => setParams({ dir2: value }),
+    look,
+    activeCount,
+  };
+  const chooseList = (key) => setParams({ tab: key, dir: '' });
+  // In the panel, In house is left out: the Show list right above the quick filters has it.
+  const viewsBar = <ViewsBar rows={!phone} quick={!phone ? quick.filter((f) => f.key !== 'house') : quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} />;
+  const panel = <FilterSortPanel {...sorting} quick={viewsBar} filters={TABS} filter={active.key} onFilter={chooseList} />;
   const summary = `${active.label}${activeCount ? `, ${activeCount} ${activeCount === 1 ? 'filter' : 'filters'}` : ''}, ${SORTS.find(([v]) => v === sort)?.[1] ?? ''}`;
 
   // Until the list and the saved views are both in, the whole page is its outline, so nothing shifts as they arrive.
-  if (!list.error && (!ready || !list.data || viewsLoading)) {
-    return <Layout title="Bookings"><ListPageSkeleton title="Bookings" label="Loading bookings" phoneAction={154} filterHeight={61} groups={[1, 2, 2, 2]} dock={wide} gridClass={wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''} /></Layout>;
+  const outline = !list.error && (!ready || !list.data || viewsLoading);
+  const settled = useSettled('bookings', !outline);
+  const listRef = useRef(null);
+  useWash(listRef, order.map((b) => [b.id, JSON.stringify(b)]));
+
+  const headed = Boolean(groupMode) || (tab !== 'deleted' && pinnedIds.length > 0);
+
+  if (outline) {
+    return <Layout title="Bookings"><ListPageSkeleton title="Bookings" phoneTitle={active.label} label="Loading bookings" filterRow={<FilterChips fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} />} headed={headed} counted={Boolean(search || activeCount)} groups={headed ? [1, 2, 2, 2] : undefined} dock={wide} gridClass={wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''} /></Layout>;
+  }
+
+  const searchBox = <SearchBox value={q} onChange={setQ} label="Search guest, organization or label" placeholder={phone ? (narrow ? 'Search…' : 'Search bookings…') : 'Search by name, initials (ZB) or month…'} />;
+  const newButton = (
+    <button type="button" className="btn btn-primary shrink-0 sm:w-40" disabled={!rooms.data?.length} onClick={newBooking}>
+      <Plus size={20} aria-hidden="true" /> New Booking
+    </button>
+  );
+  const counted = Boolean(search || activeCount);
+  // What is narrowing the list, in words, for a list that comes up empty.
+  const filterWords = filterFields.filter((f) => f.on).map((f) => f.chip ?? `${f.label}: ${f.value}`).join(' and ');
+  const clearNarrowing = () => { if (search) setQ(''); if (filterWords) setParams(CLEAR_FILTERS); };
+
+  const found = (
+    <>
+      {list.error && (
+        <ListNote alert title={`Could not load bookings: ${list.error.message}. Check the connection and try again.`}>
+          <button type="button" className="btn" onClick={list.reload}>Try Again</button>
+        </ListNote>
+      )}
+
+      {(!ready || list.loading) && !list.data && !list.error ? (
+        <ListRowsSkeleton rows={6} label="Loading bookings…" />
+      ) : list.error && !rows.length ? null : rows.length === 0 ? (
+        search || filterWords ? (
+          <ListNote title={search ? `Nothing in ${active.label} matches “${search}”${filterWords ? ` with ${filterWords}` : ''}.` : `Nothing in ${active.label} matches ${filterWords}.`}>
+            <button type="button" className="btn" onClick={clearNarrowing}>{search && filterWords ? 'Clear All' : search ? 'Clear Search' : 'Clear Filters'}</button>
+            {search && tab !== 'all' && <button type="button" className="btn btn-soft" onClick={() => setParams({ tab: 'all' })}>Search All</button>}
+          </ListNote>
+        ) : (
+          <ListNote title={active.empty}>
+            {active.key === 'all' ? (
+              <button type="button" className="btn btn-soft" disabled={!rooms.data?.length} onClick={newBooking}>
+                <Plus size={20} aria-hidden="true" /> New Booking
+              </button>
+            ) : (
+              <button type="button" className="btn btn-soft" onClick={() => chooseList('all')}>See All Bookings</button>
+            )}
+          </ListNote>
+        )
+      ) : (
+        <>
+        {/* The count is shown only when a search or filter narrowed the list (it says how many matched); otherwise screen readers still hear it. */}
+        <p className={counted ? `t-group ${phone ? 'py-1' : 'pt-2'}` : 'sr-only'} role="status" aria-live="polite">{counted ? 'Showing ' : ''}<RollNumber value={rows.length} /> {rows.length === 1 ? 'booking' : 'bookings'}</p>
+        {pinnedSec && (
+          // The pinned bookings stay at the top of the scrolling list while everything else scrolls under them (its own scroll if there are many).
+          <div className={`bg-canvas ${phone ? `pb-1 ${counted ? '' : '!mt-0'}` : 'sticky top-0 z-10 pb-3'}`}>
+            <div className={`overflow-y-auto ${phone ? '' : 'max-h-72'} ${settled ? SETTLED : ''}`}>
+              {renderSection(pinnedSec, -1)}
+            </div>
+          </div>
+        )}
+        <div className={`space-y-6 transition-opacity ${list.loading ? 'opacity-70' : ''} ${settled ? SETTLED : ''} ${phone && !counted && !pinnedSec && !headed ? '!mt-0' : phone && headed && !pinnedSec ? '!mt-4' : ''}`}>
+          {restSections.map(renderSection)}
+        </div>
+        </>
+      )}
+    </>
+  );
+
+  const sheets = sheet && (
+    <BookingSheet
+      key={sheet.mode + (sheet.booking?.id ?? 'new')}
+      {...sheet}
+      rooms={rooms.data ?? []}
+      onClose={() => setSheet(null)}
+      onSaved={saved}
+      onRemove={removeRows}
+      onShowInCalendar={showInCalendar}
+      onConfirm={(b) => { setSheet(null); confirmHold(b); }}
+    />
+  );
+
+  // A phone: two rows of controls. The title is the list switch and may scroll away; the search row stays pinned. Upright, New Booking
+  // is the tab bar's button; sideways there is no tab bar, so it sits beside the title.
+  if (phone) {
+    return (
+      <Layout title="Bookings">
+        <div className="animate-fade flex min-w-0 flex-col upright:-mt-2">
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <TitleSwitch name="Bookings" options={TABS} value={active.key} onChange={chooseList} splitAt={4} />
+            {short && newButton}
+          </div>
+          <div className="sticky top-[calc(3.5rem+var(--app-top))] z-20 flex gap-2 bg-canvas py-1 short:top-[calc(3rem+var(--app-top))]">
+            <div className="min-w-0 flex-1">{searchBox}</div>
+            <PhoneFilter activeCount={activeCount} onClear={() => setParams(CLEAR_FILTERS)} count={rows.length} one="Booking" many="Bookings">
+              <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
+                {viewsBar}
+                <FilterSortPanel {...sorting} more={<MoreFilters fields={filterFields} />} />
+              </div>
+            </PhoneFilter>
+          </div>
+          <FilterChips fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} />
+          <div ref={listRef} className="space-y-2">{found}</div>
+        </div>
+        {sheets}
+      </Layout>
+    );
   }
 
   return (
     <Layout title="Bookings">
-      <div className={`lg:grid lg:items-start lg:gap-4 ${wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''}`}>
+      <div className={`animate-fade lg:grid lg:items-start lg:gap-4 ${wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''}`}>
         <div className="flex min-w-0 flex-col gap-6 lg:h-[calc(100dvh-5.5rem-1px)]">
           <div className="flex items-center justify-between gap-3">
             <h1 className="t-display">Bookings</h1>
-            <button type="button" className="btn btn-primary sm:w-40" disabled={!rooms.data?.length} onClick={newBooking}>
-              <Plus className="ico-turn" size={18} aria-hidden="true" /> New Booking
-            </button>
+            {newButton}
           </div>
 
           {!wide && <FilterDock wide={false} summary={summary}>{panel}</FilterDock>}
-          {/* Search, filters and saved views are one centred column that stays under the navbar while the list scrolls; the list uses the full width.
-              On a phone only the search and its filters stay; the saved views scroll away under them. */}
-          <div className="sticky top-[calc(3.5rem+var(--app-top))] z-20 shrink-0 bg-canvas pb-3 pt-1 short:top-[calc(3rem+var(--app-top))] lg:static">
-            <div className="mx-auto w-full max-w-4xl space-y-3">
-              <FilterBar fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} search={<SearchBox value={q} onChange={setQ} label="Search guest, organization or label" placeholder={small ? 'Search bookings…' : 'Search by name, initials (ZB) or month…'} />} />
-              {!phone && <ViewsBar quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} />}
+          {/* Search and the filters that are on are one centred column that stays under the navbar while the list scrolls; the list uses the full width. */}
+          <div className="sticky top-[calc(3.5rem+var(--app-top))] z-20 shrink-0 bg-canvas pb-3 pt-1 lg:static lg:pb-0">
+            <div className="mx-auto w-full max-w-4xl">
+              <FilterBar fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} search={searchBox} />
             </div>
           </div>
-          {phone && <div className="-mt-6"><ViewsBar quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} /></div>}
 
-          <div className="min-h-0 space-y-6 lg:flex-1 lg:overflow-y-auto">
-          {list.error && (
-            <p role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-danger-soft px-4 py-3 text-base text-danger">
-              Could not load bookings: {list.error.message}. Check the connection and try again.
-              <button type="button" className="btn btn-sm" onClick={list.reload}>Retry</button>
-            </p>
-          )}
-
-          {(!ready || list.loading) && !list.data ? (
-            <ListRowsSkeleton rows={6} label="Loading bookings…" />
-          ) : rows.length === 0 ? (
-            <p className="rounded-lg border border-line bg-surface px-6 py-12 text-center text-base text-muted">
-              {search
-                ? (
-                  <>
-                    Nothing matches “{search}” here.
-                    {tab !== 'all' && <span className="mt-3 block"><button type="button" className="btn btn-sm" onClick={() => setParams({ tab: 'all' })}>Search All Bookings</button></span>}
-                  </>
-                )
-                : `${active.empty}${activeCount ? ' Some filters are on: clear them to see more.' : ''}${holdsFilterable && !showHolds ? ' On-hold bookings are hidden: turn on Show On Hold to see them.' : ''}`}
-            </p>
-          ) : (
-            <>
-            {/* The count is shown only when a search or filter narrowed the list (it says how many matched); otherwise screen readers still hear it. */}
-            <p className={search || activeCount ? 't-group pt-2' : 'sr-only'} role="status" aria-live="polite">{search || activeCount ? 'Showing ' : ''}{rows.length} {rows.length === 1 ? 'booking' : 'bookings'}</p>
-            {pinnedSec && (
-              // The pinned bookings stay at the top of the scrolling list while everything else scrolls under them (its own scroll if there are many).
-              <div className="sticky top-0 z-10 bg-canvas pb-3">
-                <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-surface">
-                  {renderSection(pinnedSec, -1)}
-                </ul>
-              </div>
-            )}
-            <ul className={`animate-settle divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface transition-opacity ${list.loading ? 'opacity-70' : ''}`}>
-              {restSections.map(renderSection)}
-            </ul>
-            </>
-          )}
-          </div>
+          <div ref={listRef} className="min-h-0 space-y-6 lg:flex-1 lg:overflow-y-auto">{found}</div>
         </div>
 
         {wide && <FilterDock wide open={dockOpen} onToggle={setDockOpen}>{panel}</FilterDock>}
       </div>
 
-      {sheet && (
-        <BookingSheet
-          key={sheet.mode + (sheet.booking?.id ?? 'new')}
-          {...sheet}
-          rooms={rooms.data ?? []}
-          onClose={() => setSheet(null)}
-          onSaved={saved}
-          onShowInCalendar={showInCalendar}
-          onConfirm={(b) => { setSheet(null); confirmHold(b); }}
-        />
-      )}
+      {sheets}
     </Layout>
   );
 }

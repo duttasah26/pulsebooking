@@ -1,18 +1,32 @@
-import { CaretDown, Baby, Megaphone, Note, Receipt, Users } from '@phosphor-icons/react';
+import { useState } from 'react';
+import Select from '../Select';
+import { Baby, Megaphone, Note, Receipt, SlidersHorizontal, Tag, Users } from '@phosphor-icons/react';
 import FieldLabel from '../FieldLabel';
 import ColorPicker from './ColorPicker';
 import StatusPicker from './StatusPicker';
+import FoldSection, { FoldGroup } from './FoldSection';
 import { CHANNELS, RATE_PLANS } from './bookingOptions';
+
+// A note is written on a soft fill with only the caret to show where: no ring or heavy edge.
+export const NOTE_FIELD = 'field border-transparent bg-surface-2 hover:border-transparent focus-visible:border-transparent focus-visible:shadow-none';
 
 // Everything that is not needed for most bookings, folded away so the form fits on screen.
 // hideParty: the adults and children fields are elsewhere (step 1 of a new booking, the Guests part of the edit form).
 // hideStatus: the status is shown elsewhere too (its own part of the edit form).
 // hideColor: the colour is chosen elsewhere (step 1 of a new booking).
 // hideNotes: the notes have their own part of the edit form.
+// holdLabel: while the booking is a hold, its label is the first field here (folded away, so choosing On Hold moves nothing).
 // bare: just the fields, with no folding "More options" row (the edit form folds them in its own section).
-export default function MoreOptions({ f, defaultOpen = false, hideParty = false, hideStatus = false, hideColor = false, hideNotes = false, bare = false }) {
+export default function MoreOptions({ f, defaultOpen = false, hideParty = false, hideStatus = false, hideColor = false, hideNotes = false, holdLabel = false, bare = false }) {
+  const [open, setOpen] = useState(defaultOpen);
   const fields = (
     <>
+      {holdLabel && f.isHold && (
+        <div>
+          <FieldLabel icon={Tag} htmlFor="b-label">Hold label (optional)</FieldLabel>
+          <input id="b-label" name="label" className="field" placeholder="For example, Sharma wedding party…" value={f.label} onChange={(e) => f.setLabel(e.target.value)} autoComplete="off" />
+        </div>
+      )}
       {!hideStatus && <StatusPicker value={f.status} onChange={f.setStatus} />}
       {!hideParty && (
         <div className="grid grid-cols-2 gap-3">
@@ -30,15 +44,11 @@ export default function MoreOptions({ f, defaultOpen = false, hideParty = false,
       <div className="grid gap-4">
         <div>
           <FieldLabel icon={Megaphone} htmlFor="b-channel">How did they book?</FieldLabel>
-          <select id="b-channel" name="channel" className="field" value={f.channel} onChange={(e) => f.setChannel(e.target.value)}>
-            {[...new Set([...CHANNELS, f.channel])].map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          <Select id="b-channel" name="channel" value={f.channel} onChange={f.setChannel} options={[...new Set([...CHANNELS, f.channel])].map((c) => [c, c])} />
         </div>
         <div>
           <FieldLabel icon={Receipt} htmlFor="b-rate">Meals included</FieldLabel>
-          <select id="b-rate" name="rate_plan" className="field" value={f.ratePlan} onChange={(e) => f.setRatePlan(e.target.value)}>
-            {RATE_PLANS.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
-          </select>
+          <Select id="b-rate" name="rate_plan" value={f.ratePlan} onChange={f.setRatePlan} options={RATE_PLANS} />
         </div>
       </div>
 
@@ -46,22 +56,19 @@ export default function MoreOptions({ f, defaultOpen = false, hideParty = false,
 
       {!hideNotes && (
         <div>
-          <FieldLabel icon={Note} htmlFor="b-notes">Notes</FieldLabel>
-          <textarea id="b-notes" name="notes" rows={2} className="field" value={f.notes} onChange={(e) => f.setNotes(e.target.value)} />
+          <FieldLabel icon={Note} htmlFor="b-notes">{!f.edit && f.roomIds.length + f.extraStays.length > 1 ? 'Note for all rooms' : 'Notes'}</FieldLabel>
+          <textarea id="b-notes" name="notes" rows={2} className={NOTE_FIELD} value={f.notes} onChange={(e) => f.setNotes(e.target.value)} />
         </div>
       )}
     </>
   );
   if (bare) return <div className="space-y-4">{fields}</div>;
   return (
-    <details className="group border-y border-line" open={defaultOpen || undefined}>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 transition-colors hover:bg-surface-2">
-        <span className="text-[1.0625rem] font-semibold">More options</span>
-        {/* What is set now, so the card need not be opened to know: how they booked, the meal plan, and whether there is a note. */}
-        <span className="ml-auto min-w-0 truncate text-[0.9375rem] text-muted group-open:hidden">{[f.channel, f.ratePlan, f.notes.trim() && 'note'].filter(Boolean).join(', ')}</span>
-        <CaretDown size={18} aria-hidden="true" className="shrink-0 transition-transform duration-200 group-open:rotate-180" />
-      </summary>
-      <div className="details-body space-y-4 px-4 pb-4 pt-1">{fields}</div>
-    </details>
+    <FoldGroup>
+      {/* What is set now is on the row, so it need not be opened to know: how they booked, the meal plan, and whether there is a note. */}
+      <FoldSection id="b-more" icon={SlidersHorizontal} title="More options" summary={[f.channel, f.ratePlan, f.notes.trim() && 'note'].filter(Boolean).join(', ')} open={open} onToggle={() => setOpen((o) => !o)}>
+        {fields}
+      </FoldSection>
+    </FoldGroup>
   );
 }

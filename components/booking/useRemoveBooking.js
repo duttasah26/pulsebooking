@@ -21,16 +21,18 @@ export function useRemoveBooking({ booking, targets, onRemove, onSaved, onDone }
       await Promise.all(targets.map((t) => api(`/api/bookings/${t.id}`, { method: 'DELETE' })));
       onSaved();
       onDone();
-      if (booking.status === 'on_hold') return toast({ message: targets.length > 1 ? 'Holds removed' : 'Hold removed', duration: 3000 });
+      if (booking.status === 'on_hold') return toast({ message: targets.length > 1 ? 'Holds removed' : 'Hold removed', duration: 3000, tone: 'info', removal: true });
       toast({
         message: 'Booking deleted',
+        tone: 'info',
+        removal: true,
         actionLabel: 'Undo',
         onAction: async () => {
           try {
             await api(`/api/bookings/${booking.id}/restore`, { method: 'POST' });
             onSaved('Booking restored');
           } catch (err) {
-            toast({ message: `Could not restore: ${err.message}` });
+            toast({ message: `Could not restore: ${err.message}`, tone: 'problem' });
           }
         },
       });

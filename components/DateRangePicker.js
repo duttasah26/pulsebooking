@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CaretLeft, CaretRight, MagnifyingGlass, SignIn, SignOut } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, MagnifyingGlass } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from './StayIcons';
 import { useSettings } from './SettingsProvider';
 import { stayColor } from '../lib/colors';
 import { parseSpan } from '../lib/naturalDate';
@@ -18,7 +19,7 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
   the days a up to b - 1, and the last day is the one highlighted as the end.
 */
 // One end of the stay: icon and label, then the date in large type. Same layout as the booking details. It is a button:
-// tap it to change that end of the stay (the active one is outlined in green). The check-out date is red.
+// tap it to change that end of the stay (the active one is outlined in green). The check-out date is red (not the last day of a span: it is not a check-out).
 function End({ icon: Icon, label, date, out = false, active, onClick }) {
   return (
     <button
@@ -48,9 +49,10 @@ export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = 
   }, [typedOk && typed.from]);
   const [awaitingEnd, setAwaitingEnd] = useState(false);
   const [editStart, setEditStart] = useState(false); // the Check-in box was tapped: the next day tapped is the new check-in
+  const [over, setOver] = useState(null); // the day under a mouse, to preview the stay while the end is being chosen
   const todayStr = today();
   const { settings } = useSettings();
-  const inColor = stayColor('checkIn', settings); // check-in blue, check-out green (changeable in Settings)
+  const inColor = stayColor('checkIn', settings); // check-in green, check-out red (changeable in Settings)
   const outColor = stayColor('checkOut', settings);
 
   // Follow the selection when it changes from outside (a drag on the grid), not from this picker's own picks.
@@ -84,11 +86,19 @@ export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = 
     return true;
   };
 
+  // The end as drawn. While it is being chosen only the day under a mouse shows as the end (touch has no preview).
+  const previewEnd = over && checkIn && !outside(over) && (inclusive ? over >= checkIn : over > checkIn && clearThrough(over)) ? over : null;
+  const shownEnd = single ? null : awaitingEnd ? previewEnd : lastDay;
+  // The band joining the two ends: in light a pale wash of the check-in colour's resting pastel, so the bright ends stand out by their fill alone;
+  // in dark a quiet tint of it. Of the ink for a span of days, which has no check-in.
+  const band = inclusive ? 'color-mix(in srgb, var(--ink) 16%, var(--surface))' : `color-mix(in srgb, color-mix(in srgb, ${inColor.soft} 55%, var(--surface)) var(--tone-light, 100%), color-mix(in srgb, ${inColor.chosen.backgroundColor} 22%, var(--surface)))`;
+
   // A tap does what it says on the screen. After the Check-in box: the new check-in (the check-out stays if it still fits).
   // With a check-in already chosen: a later day is the check-out, and tapping another later day moves the check-out
   // instead of starting over. Only a day on or before the check-in starts a new range.
   const pick = (d) => {
     if (outside(d)) return;
+    setOver(null);
     if (single) {
       own.current = true;
       onChange(d, addDays(d, 1));
@@ -153,8 +163,8 @@ export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = 
       </div>
       <div className={single ? 'hidden' : undefined}>
         <div className="grid grid-cols-2 gap-2">
-          <End icon={SignIn} label={inclusive ? 'First day' : 'Check-in'} date={checkIn} active={editStart} onClick={() => { setEditStart(true); setAwaitingEnd(false); }} />
-          <End icon={SignOut} label={inclusive ? 'Last day' : 'Check-out'} date={awaitingEnd ? null : lastDay} out active={awaitingEnd && !editStart} onClick={() => { setEditStart(false); setAwaitingEnd(true); }} />
+          <End icon={CheckInIcon} label={inclusive ? 'First day' : 'Check-in'} date={checkIn} active={editStart} onClick={() => { setEditStart(true); setAwaitingEnd(false); }} />
+          <End icon={CheckOutIcon} label={inclusive ? 'Last day' : 'Check-out'} date={awaitingEnd ? null : lastDay} out={!inclusive} active={awaitingEnd && !editStart} onClick={() => { setEditStart(false); setAwaitingEnd(true); }} />
         </div>
         <p className="mt-2 text-center text-base text-muted" aria-live="polite">
           {editStart ? <span className="text-accent-text">{inclusive ? 'Now pick the new first day' : 'Now pick the new check-in day'}</span> : awaitingEnd ? <span className="text-accent-text">{words.pickEnd}</span> : checkIn && checkOut ? words.unit(nights) : words.pickStart}
@@ -172,36 +182,48 @@ export default function DateRangePicker({ checkIn, checkOut, onChange, isBusy = 
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-y-1 text-center text-[0.8125rem] font-semibold text-muted">
+      <div onPointerLeave={() => setOver(null)} className="grid grid-cols-7 gap-y-1 text-center text-[0.8125rem] font-semibold text-muted">
         {WEEKDAYS.map((w) => <span key={w} className="pb-1">{w}</span>)}
         {Array.from({ length: weekdayIndex(view) }, (_, i) => <span key={`pad-${i}`} />)}
         {days.map((d) => {
           const isStart = d === checkIn;
-          const isEnd = d === lastDay;
-          const inside = checkIn && lastDay && d > checkIn && d < lastDay;
+          const isEnd = !isStart && d === shownEnd;
+          const joined = Boolean(checkIn && shownEnd && shownEnd > checkIn);
+          const inside = joined && d > checkIn && d < shownEnd;
           const busy = isBusy(d);
           const preview = typedOk && d >= typed.from && d <= typed.to;
           const blockedEnd = awaitingEnd && d > checkIn && !clearThrough(d);
           const disabled = awaitingEnd ? (d < checkIn || (d === checkIn && !inclusive) ? busy : blockedEnd) : busy && !(checkIn && d > checkIn);
+          const isToday = d === todayStr;
+          const end = isStart || isEnd;
+          // The two ends are full strength: the check-in and check-out colours; ink for a span of days or a single day.
+          const endStyle = end && !inclusive && !single ? (isStart ? inColor : outColor).chosen : undefined;
+          // Today is only a green outline here, so it never competes with the stay (the calendar keeps its solid stamp).
           let tone = 'text-ink hover:bg-surface-2';
-          if (isStart || isEnd) tone = 'border-2 font-semibold text-ink';
-          else if (inside) tone = 'bg-accent-soft text-ink';
-          else if (busy) tone = 'hatch text-muted';
+          if (end) tone = `font-bold ${endStyle ? '' : 'bg-ink text-canvas'} ${isToday ? 'outline outline-1 outline-offset-2 outline-accent-text' : ''}`;
+          else if (inside) tone = `text-ink ${isToday ? 'border border-accent-text' : ''}`;
+          else if (busy) tone = `hatch text-muted ${isToday ? 'border border-accent-text' : ''}`;
+          else if (isToday) tone = 'border-2 border-accent-text font-bold text-accent-text hover:bg-surface-2';
+          // The band runs edge to edge: the whole cell between the ends, the inner half under each end, rounded only where a week ends.
+          const column = weekdayIndex(d);
+          const reach = inside ? 'inset-x-0' : joined && isStart ? 'left-1/2 right-0' : joined && isEnd ? 'left-0 right-1/2' : null;
           return (
-            <button
-              key={d}
-              type="button"
-              disabled={(disabled && !isStart && !isEnd) || outside(d)}
-              onClick={() => pick(d)}
-              aria-label={`${fmtShort(d)}${isStart ? `, ${words.start}` : isEnd ? `, ${words.end}` : busy ? ', booked' : ''}`}
-              aria-pressed={isStart || isEnd}
-              style={isStart || isEnd ? { backgroundColor: (isStart ? inColor : outColor).bg, borderColor: (isStart ? inColor : outColor).border } : undefined}
-              className={`cell mx-auto flex size-11 items-center justify-center rounded-lg font-mono text-base lg:size-10 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tone} ${
-                d === todayStr && !isStart && !isEnd ? 'font-bold text-accent-text ring-1 ring-accent' : ''
-              } ${preview ? 'outline outline-2 -outline-offset-2 outline-dashed outline-accent' : ''}`}
-            >
-              {dayOfMonth(d)}
-            </button>
+            <div key={d} className="relative flex justify-center">
+              {reach && <span aria-hidden="true" data-band className={`absolute inset-y-0 ${reach} ${column === 0 ? 'rounded-l-lg' : ''} ${column === 6 ? 'rounded-r-lg' : ''}`} style={{ backgroundColor: band }} />}
+              <button
+                type="button"
+                disabled={(disabled && !isStart && !isEnd) || outside(d)}
+                onClick={() => pick(d)}
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOver(d); }}
+                aria-label={`${fmtShort(d)}${isStart ? `, ${words.start}` : isEnd ? `, ${words.end}` : inside ? `, ${inclusive ? 'in the range' : 'in the stay'}` : busy ? ', booked' : ''}`}
+                aria-current={isToday ? 'date' : undefined}
+                aria-pressed={end}
+                style={endStyle}
+                className={`relative flex size-11 items-center justify-center rounded-lg font-mono text-base lg:size-10 transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${tone} ${preview ? 'outline outline-2 -outline-offset-2 outline-dashed outline-accent' : ''}`}
+              >
+                {dayOfMonth(d)}
+              </button>
+            </div>
           );
         })}
       </div>

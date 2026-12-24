@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Plus, Trash, X } from '@phosphor-icons/react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { Clock, Trash, X } from '@phosphor-icons/react';
 import BookingSheet from '../booking/BookingSheet';
 import HoldButton from '../HoldButton';
 import { useRouter } from 'next/router';
@@ -23,9 +23,10 @@ import Presence from '../Presence';
 import { useSettings } from '../SettingsProvider';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { clearBookingDraft } from '../booking/useBookingForm';
-import { success } from '../../lib/haptics';
+import { success, tick } from '../../lib/haptics';
 import { useStoredState } from '../../lib/useStoredState';
 import { useCalendarParams } from './useCalendarParams';
+import { NEW_BOOKING, restoreDraft } from '../../lib/newBooking';
 import TodaySummary from './TodaySummary';
 import PinnedBookings from './PinnedBookings';
 import { useApi } from '../../lib/useApi';
@@ -33,9 +34,15 @@ import { useShowDone } from '../../lib/devicePrefs';
 import { useBookingData } from './useBookingData';
 import { useHistory } from './useHistory';
 import { useHoldActions } from './useHoldActions';
-import { calendarTitle, stepDate } from './calendarNav';
+import { stepDate } from './calendarNav';
+import { createViewStore, useViewState } from './viewStore';
+import { stampToday } from './todayMotion';
+import { useSavedStamp } from './useSavedStamp';
+import { slideIn } from '../Motion';
+import { VIEWS } from './useCalendarParams';
 import { deriveFloors } from './floors';
 import { addDays, diffDays, daysInMonth, monthStart, range, today, addMonths, fmtMonth, fmtShort } from '../../lib/dates';
+import PageSkeleton, { GridSkeleton } from './PageSkeleton';
 
 /*
   The calendar page. How booking works here:
@@ -87,22 +94,33 @@ export default function CalendarPage() {
   // near the end loads another screen's worth (up to a year).
   const [windows, setWindows] = useState(3);
   const [homeKey, setHomeKey] = useState(0); // bumping it scrolls the timeline back to its first day
-  const [shift, setShift] = useState(0); // days the timeline has been scrolled to the right; the heading follows
+  // Days the timeline has been scrolled and where today is: a store, not state, so scrolling never re-renders the grid.
+  const [viewStore] = useState(createViewStore);
   useEffect(() => {
     setWindows(3);
-    setShift(0);
   }, [view, date, span]);
+  // The page itself reads the scroll position only while a room is picked (the Today tile counts that room over the days on screen).
+  const shift = useViewState(viewStore, (s) => (spot?.roomId != null && !spot.d ? s.shift : 0));
   const shownDate = view === 'timeline' ? addDays(date, shift) : date;
+  // Without a grid the toolbar is told where today is from the date alone.
+  useEffect(() => {
+    if (view === 'day') viewStore.set({ shift: 0, side: date === today() ? 0 : date < today() ? 1 : -1 });
+    else if (view === 'calendar') viewStore.set({ shift: 0, side: monthStart(date) === monthStart(today()) ? 0 : date < today() ? 1 : -1 });
+  }, [view, date, viewStore]);
   const timelineDays = Math.min(366, span * windows);
   // "Month" in the timeline is the calendar month (1st to last day), not 30 days from today; next and previous then step by whole months.
   const monthAligned = view === 'timeline' && date === monthStart(date) && span === daysInMonth(date);
+  // A link that names a date opens on that date; otherwise "This month" opens with today in view (see RoomGrid).
+  const [linked] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('date'));
   const goMonth = (dir) => {
     const d = addMonths(date, dir);
     set({ date: d, span: daysInMonth(d) });
   };
   // The timeline begins on the 1st of the month of its start date, and nothing earlier is loaded, so you cannot scroll
   // back past it; `lead` is just how far into the month the start date is (0 when the view opens on the 1st).
-  const lead = view === 'timeline' ? diffDays(monthStart(date), date) : 0;
+  // A phone opened on today starts one day earlier, so that day (perhaps in the month before) is loaded too.
+  const back = phone && view === 'timeline' && date === today() ? 1 : 0;
+  const lead = view === 'timeline' ? diffDays(monthStart(addDays(date, -back)), date) : 0;
   const data = useBookingData({ view, date, span, windows, lead, enabled: mounted && router.isReady });
   const { rooms, bookings, bookingList, isBusy } = data;
   const roomList = rooms.data ?? [];
@@ -122,7 +140,7 @@ export default function CalendarPage() {
   const groupCount = !panel?.grouped && fullGroup && fullGroup.length > 1 ? fullGroup.length : 0;
   const showGroup = () => setPanel((p) => (p ? { ...p, grouped: true } : p));
 
-  const history = useHistory({ onError: (err) => toast({ message: err.message }) });
+  const history = useHistory({ onError: (err) => toast({ message: err.message, tone: 'problem' }) });
   const { placeHold, removeMany, removeBooking, toggleRoom, confirmHold, putOnHold, resizeBookings, renameBookings, editMany } = useHoldActions({
     data, panelState: { panel, setPanel, panelBooking, group: fullGroup, wide }, rooms: roomList, toast, history,
   });
@@ -204,6 +222,7 @@ export default function CalendarPage() {
       const wasPicked = picked.size ? new Set(picked) : new Set(dropped.items.map((i) => i.original.id));
       toast({
         message: 'Change not saved',
+        tone: 'info',
         actionLabel: 'Undo',
         important: true,
         onAction: () => {
@@ -258,6 +277,7 @@ export default function CalendarPage() {
     setQuickHold(false);
     setDrawn(null);
     if (phone) {
+      restoreDraft(); // a hidden form comes back with what was typed (sideways: the toolbar button)
       // A phone books only through the form: no drawing mode, the form opens empty and its own pickers choose dates and rooms.
       setDrawing(false);
       setNewOpen(true);
@@ -302,6 +322,32 @@ export default function CalendarPage() {
     setQuickHold(false);
     setHand(true);
   };
+  // New Booking asked for from outside the calendar (the tab bar, or ?new=1 from another page). It waits until the rooms are in.
+  const [wantNew, setWantNew] = useState(false);
+  useEffect(() => {
+    const onAsk = (e) => { e.preventDefault(); setWantNew(true); };
+    window.addEventListener(NEW_BOOKING, onAsk);
+    return () => window.removeEventListener(NEW_BOOKING, onAsk);
+  }, []);
+  useEffect(() => {
+    if (!router.isReady || !router.query.new) return undefined;
+    setWantNew(true);
+    // A moment later, after useCalendarParams has put the saved view back (which drops ?new on its own).
+    const timer = setTimeout(() => {
+      const { new: _new, ...rest } = router.query;
+      router.replace({ pathname: '/', query: rest }, undefined, { shallow: true });
+    }, 100);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.query]);
+  useEffect(() => {
+    if (!wantNew || !mounted || !router.isReady || !settingsReady || !roomList.length) return;
+    setWantNew(false);
+    setPending(null); // an open booking closes, with any unsaved drag, and the new form takes its place
+    setPanel(null);
+    startNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantNew, mounted, router.isReady, settingsReady, roomList.length]);
   // Escape leaves On Hold, Select, Hand or New Booking and goes back to Open (not while typing in a field).
   useEffect(() => {
     if (!drawing && !quickHold && !touchSelect && !hand) return;
@@ -324,6 +370,7 @@ export default function CalendarPage() {
   };
   const savePending = () => {
     const items = pending.items;
+    expectSaved.current = Date.now() + 5000;
     setPending(null);
     resizeBookings(items);
   };
@@ -358,13 +405,54 @@ export default function CalendarPage() {
     router.replace({ pathname: '/', query: rest }, undefined, { shallow: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady, router.query.open, bookingList]);
+  // With a mouse the grid's day line goes to the day clicked; the Today button, and Escape with nothing else to close, send it home.
+  const mouse = useMediaQuery('(hover: hover) and (pointer: fine)');
+  const [lineDay, setLineDay] = useState(null); // null: today
+  const holding = Boolean(pending || picked.size || drawing || quickHold || touchSelect || hand); // what Escape already closes (the booking panel is not one)
+  useEffect(() => {
+    if (!lineDay) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || holding || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (document.querySelector('[role=dialog], [role=menu], [role=listbox]')) return;
+      setLineDay(null);
+    };
+    window.addEventListener('keydown', onKey, true); // first, so it sees what was open before that closes
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [lineDay, holding]);
+  const gridApi = useRef(null); // the grid's glide to today
+  const expectSaved = useRef(0); // until when a changed booking is one just dragged and saved here (it stamps into place)
+  const [stamp, setStamp] = useState(0); // presses of the Today button: each one stamps the date
+  // Today, in every view: glide there if it is loaded, else move to it; then the date stamps wherever it is drawn.
+  const goToday = () => {
+    tick();
+    setLineDay(null);
+    setStamp((k) => k + 1);
+    const glided = (view === 'timeline' || view === 'month') && gridApi.current?.();
+    if (!glided) {
+      set({ date: today() });
+      setHomeKey((k) => k + 1);
+    }
+    setTimeout(stampToday, 300);
+  };
+  // The view tabs: the new view arrives from the side its tab sits on.
+  const viewBox = useRef(null);
+  const lastView = useRef(view);
+  useEffect(() => {
+    const at = (key) => VIEWS.findIndex((v) => v.key === key);
+    const dir = Math.sign(at(view) - at(lastView.current));
+    lastView.current = view;
+    if (dir) slideIn(viewBox.current, dir * 16);
+  }, [view]);
+  // A save from the booking form stamps the booking where it landed.
+  useSavedStamp({ box: viewBox, bookingList, view, date, days: timelineDays, set });
   const reload = (message, entry) => {
     bookings.reload();
     if (entry) history.push(entry); // a save from the form is undoable too
+    const tone = message === 'Hold placed' ? 'hold' : 'done'; // the form sends the words only
     if (entry && message) {
-      toast({ message, actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+      toast({ message, tone, actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
       if (!message.startsWith('Hold')) success(); // holds from the grid get their haptic in useHoldActions; a saved booking gets one here
-    } else if (message) toast({ message, duration: 3000 });
+    } else if (message) toast({ message, tone, duration: 3000 });
   };
 
   // Arrivals, departures and stays beside the title. They follow what you clicked: nothing is Today; a date is that day; a room is that
@@ -448,8 +536,7 @@ export default function CalendarPage() {
   const onCalendarKey = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
     if (e.key === 't' || e.key === 'T') {
-      set({ date: today() });
-      setHomeKey((k) => k + 1);
+      goToday();
     } else if ((e.key === 'n' || e.key === 'N') && roomList.length > 0 && !drawing) {
       startNew();
     }
@@ -502,21 +589,24 @@ export default function CalendarPage() {
   // What is picked, with View / Delete / Done. It sits in the line under the grid (where the hint is), so it never pushes
   // the calendar down when it appears.
   // Nothing picked yet: the Select banner below already says what to do (and has Done), so the strip waits for the first pick.
+  // An upright phone has no room for it all in one line: the count, View and Unselect sit on the first, and the pair that acts
+  // on what is picked goes side by side on a second. A message stands above the strip, never over it.
+  const pairRow = 'contents max-sm:order-last max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:gap-2';
   const selectionStrip = selecting && pickedBookings.length > 0 ? (
-    <div role="status" data-below-grid className="no-scrollbar flex h-14 items-center gap-2 overflow-x-auto rounded-lg bg-bar px-2 text-[0.9375rem] text-on-ink">
+    <div role="status" data-below-grid data-toast-avoid className="no-scrollbar flex h-14 items-center gap-2 overflow-x-auto rounded-lg bg-bar px-2 text-[0.9375rem] text-on-ink max-sm:h-auto max-sm:flex-wrap max-sm:py-2">
       <span className="min-w-0 flex-1 shrink-0 whitespace-nowrap px-2 font-semibold">
         {pending ? 'Change not saved yet' : pickedBookings.length > 0 ? `${pickedBookings.length} selected` : 'Tap a booking to pick it'}
       </span>
       {/* A stretched or moved booking waits here, always in view, for a plain choice: keep it or drop it. */}
       {pending ? (
-        <>
+        <div className={pairRow}>
           <button type="button" className="btn btn-inverse shrink-0 max-sm:px-2" onClick={() => setPending(null)} title="Put the booking back as it was (or press Esc)">
             Cancel Change
           </button>
           <button type="button" className="btn btn-primary shrink-0 max-sm:px-2" onClick={savePending}>
             Save Change
           </button>
-        </>
+        </div>
       ) : (
         <>
         {!wide && pickedBookings.length > 0 && (
@@ -524,25 +614,27 @@ export default function CalendarPage() {
             View{pickedBookings.length > 1 ? <span className="max-sm:hidden"> {pickedBookings.length}</span> : null}
           </button>
         )}
+        <div className={pairRow}>
         {/* With the panel open beside the calendar, Put on Hold and Delete live at the foot of the panel; repeating them
             here gave two of each. The bar then just counts and lets go. */}
         {!(wide && formOpen) && holdable.length > 0 && (
-          <button type="button" className="btn btn-hold shrink-0 max-sm:px-2" onClick={() => holdPicked()} title="Put the confirmed bookings picked back on hold">
-            <Clock size={16} /> <span>Put on Hold<span className="max-sm:hidden"> {holdable.length}</span></span>
+          <button type="button" className="btn btn-hold shrink-0 max-sm:px-2 max-sm:gap-1" onClick={() => holdPicked()} title="Put the confirmed bookings picked back on hold">
+            <Clock size={18} weight="fill" aria-hidden="true" /> <span>Put on Hold<span className="max-sm:hidden"> {holdable.length}</span></span>
           </button>
         )}
         {wide && formOpen ? null : pickedHasBookings ? (
-          <HoldButton className="btn btn-danger shrink-0 max-sm:px-2" onConfirm={deletePicked}>
+          <HoldButton className="btn btn-danger shrink-0 max-sm:px-2 max-sm:gap-1" onConfirm={deletePicked}>
             <Trash size={16} /> <span>Hold to Delete<span className="max-sm:hidden"> {pickedBookings.length}</span></span>
           </HoldButton>
         ) : (
-          <button type="button" className="btn btn-danger shrink-0 max-sm:px-2" disabled={pickedBookings.length === 0} onClick={deletePicked}>
+          <button type="button" className="btn btn-danger shrink-0 max-sm:px-2 max-sm:gap-1" disabled={pickedBookings.length === 0} onClick={deletePicked}>
             <Trash size={16} /> <span>Delete{pickedBookings.length > 0 ? <span className="max-sm:hidden"> {pickedBookings.length}</span> : null}</span>
           </button>
         )}
+        </div>
         <button
           type="button"
-          className="btn shrink-0 bg-surface font-semibold text-ink hover:bg-surface-2 active:bg-surface-2 max-sm:px-2"
+          className="btn btn-inverse btn-quiet shrink-0 max-sm:px-2"
           onClick={() => (pickedBookings.length === 0 ? toggleMouseTool() : stopSelecting())}
           title={pickedBookings.length === 0 ? 'Leave Select' : 'Let go of everything picked (or press Esc)'}
         >
@@ -557,22 +649,23 @@ export default function CalendarPage() {
   return (
     // The title row sits 16px under the navbar (the page's top padding), as far as the controls row sits under it.
     // md:-mb-2 halves the page padding under the grid (16 to 8px); the grid's reserve in RoomGrid is 8px smaller to match.
-    <div className="space-y-4 md:-mb-2 short:mb-0 short:space-y-2">
+    <div className="space-y-4 upright:-mb-2 upright:space-y-2 md:-mb-2 short:-mb-1 short:space-y-2">
       <div className="@container">
         <CalendarToolbar
           view={view}
           date={date}
           span={span}
-          title={monthAligned && shift === 0 ? fmtMonth(date) : calendarTitle(view, shownDate, span)}
+          store={viewStore}
+          stamp={stamp}
+          onToday={goToday}
           monthAligned={monthAligned}
           showDone={showDone}
           onToggleDone={() => setShowDone(!showDone)}
-          onStep={(dir) => (monthAligned ? goMonth(dir) : set({ date: stepDate(view, shownDate, span, dir) }))}
+          onStep={(dir) => (monthAligned ? goMonth(dir) : set({ date: stepDate(view, view === 'timeline' ? addDays(date, viewStore.get().shift) : date, span, dir) }))}
           set={set}
           floorKeys={floorKeys}
           shownFloors={shownFloors}
           onToggleFloor={toggleFloor}
-          onHome={() => setHomeKey((k) => k + 1)}
           onResetView={() => {
             setColScale(1);
             setHomeKey((k) => k + 1);
@@ -595,13 +688,6 @@ export default function CalendarPage() {
           onNew={!rail && blank ? () => (drawing ? stopDrawing() : startNew()) : undefined}
         />
       </div>
-
-      {phone && blank && !newOpen && (
-        // A floating New Booking button at the bottom right, above the tab bar. Upright phones only: held sideways the toolbar has the button.
-        <button type="button" className="btn btn-primary fixed right-4 z-30 size-14 min-w-0 p-0 shadow-lg bottom-[calc(var(--spacing-bar)+var(--app-bottom)+1rem)] short:hidden" onClick={startNew} aria-label="New booking" title="New booking">
-          <Plus className="ico-turn" size={24} weight="bold" aria-hidden="true" />
-        </button>
-      )}
 
       {!wide && newOpen && blank && (
         <BookingSheet key={`new-${draftKey}`} {...blank} rooms={roomList} isBusy={isBusy} onSaved={reload} onClose={() => { setNewOpen(false); setPreview(null); setDrawn(null); }} />
@@ -639,6 +725,7 @@ export default function CalendarPage() {
         )}
 
         <div className="@container relative min-w-0 space-y-2 outline-none" tabIndex={-1} onKeyDown={onCalendarKey}>
+          <div ref={viewBox} className="overflow-x-clip">
           {rooms.loading || !rooms.data ? (
             <GridSkeleton />
           ) : roomList.length === 0 ? (
@@ -654,8 +741,15 @@ export default function CalendarPage() {
                 lead={lead}
                 anchorDate={date}
                   visibleDays={view === 'timeline' ? span : undefined}
-                  onShift={view === 'timeline' ? setShift : undefined}
-                  onNeedMore={view === 'timeline' && timelineDays < 366 ? () => setWindows((w) => w + 1) : undefined}
+                  viewStore={viewStore}
+                  apiRef={gridApi}
+                  lineDay={mouse ? lineDay : null}
+                  onLineDay={mouse ? setLineDay : undefined}
+                  expectRef={expectSaved}
+                  phone={phone}
+                  back={back}
+                  peek={!linked && monthAligned && date === monthStart(today())}
+                  onNeedMore={view === 'timeline' && timelineDays < 366 ? () => startTransition(() => setWindows((w) => w + 1)) : undefined}
                   bookings={bookingList}
                   onCreate={(range, opts) => { if (phone) return; if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone never creates on the grid: bookings and holds only through the form
                   onOpen={openEdit}
@@ -701,6 +795,8 @@ export default function CalendarPage() {
             </div>
           )}
 
+          </div>
+
           <div className={wide && formOpen ? 'mr-[19.5rem] space-y-2' : 'space-y-2'}>{/* the open booking panel covers the right 19.5rem of this row */}
           {/* Select mode is the one mode whose banner comes and goes while you work (dragging a box picks and drops bookings many times
               a second), so it has no fade and no exit: the banner and the picked strip swap in one fixed 56px slot, and nothing moves. */}
@@ -728,6 +824,7 @@ export default function CalendarPage() {
           setPanel={setPanel}
           panelBooking={panelBooking}
           group={group}
+          mates={fullGroup}
           groupCount={groupCount}
           onShowGroup={showGroup}
           rooms={roomList}
@@ -756,54 +853,6 @@ export default function CalendarPage() {
         />
       </div>
       {helpOpen && <HelpGuide onClose={() => setHelpOpen(false)} />}
-    </div>
-  );
-}
-
-// Loading looks like the calendar it will become (the Timeline: rooms down the side, days across the top, a few stays drawn
-// in), so nothing jumps when the data arrives. It is still, with no shimmer.
-const SKELETON_STAYS = { 1: [[3, 5]], 3: [[0, 3]], 5: [[8, 4]], 7: [[2, 6]], 9: [[10, 3]], 11: [[5, 4]], 13: [[1, 3]], 15: [[9, 5]] };
-function GridSkeleton() {
-  const days = 14;
-  const rooms = 18;
-  return (
-    <div className="rounded-lg border border-line bg-surface" aria-busy="true" aria-label="Loading calendar…">
-      <div className="grid" style={{ gridTemplateColumns: `4rem repeat(${days}, minmax(0, 1fr))`, gridTemplateRows: `2.5rem repeat(${rooms}, 1.5rem)` }}>
-        <div />
-        {Array.from({ length: days }, (_, i) => <div key={i} className="m-1 skeleton rounded-md" />)}
-        {Array.from({ length: rooms }, (_, r) => (
-          <div key={r} className="contents">
-            <div className="m-0.5 skeleton rounded-md" />
-            {Array.from({ length: days }, (_, c) => {
-              const stay = (SKELETON_STAYS[r] ?? []).find(([col, len]) => c >= col && c < col + len);
-              return <div key={c} className={`m-0.5 rounded-md ${stay ? 'skeleton' : 'bg-surface-2/40'}`} />;
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// The whole page before it is ready, in the shape of the real one: title row, view row, the tool column, the calendar and the
-// right column (the Today panel on wide screens).
-function PageSkeleton() {
-  return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading calendar…">
-      <div className="flex flex-wrap items-center gap-2">
-        {[9, 16, 9, 24].map((w, i) => <div key={i} className="h-9 rounded-lg skeleton" style={{ width: `${w * 4}px` }} />)}
-        <div className="h-8 w-56 rounded-lg skeleton" />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {[28, 20, 32, 20, 12, 16, 16, 20].map((w, i) => <div key={i} className="h-8 rounded-lg skeleton" style={{ width: `${w * 4}px` }} />)}
-      </div>
-      <div className="flex gap-4">
-        <div className="hidden h-[26rem] w-[4.5rem] rounded-lg skeleton lg:block" />
-        <div className="min-w-0 flex-1">
-          <GridSkeleton />
-        </div>
-        <div className="hidden h-44 w-11 rounded-lg skeleton lg:block" />
-      </div>
     </div>
   );
 }

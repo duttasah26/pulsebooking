@@ -24,7 +24,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
   const putOnHold = async (b, opts = {}) => {
     const mates = opts.targets ?? (opts.grouped && b.group_id ? data.bookingList.filter((x) => x.group_id === b.group_id && x.status === b.status) : [b]);
     const targets = mates.length ? mates : [b];
-    if (targets.some((t) => t.id < 0)) return toast({ message: 'Still saving, try again in a moment', important: true });
+    if (targets.some((t) => t.id < 0)) return toast({ message: 'Still saving, try again in a moment', important: true, tone: 'problem' });
     const ids = targets.map((t) => t.id);
     const patch = (to) =>
       Promise.all(targets.map((t) => api(`/api/bookings/${t.id}`, { method: 'PATCH', body: { status: to(t) } })));
@@ -34,7 +34,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
       bookings.reload();
     } catch (err) {
       patchLocal(ids, null);
-      return toast({ message: err.message });
+      return toast({ message: err.message, tone: 'problem' });
     }
     const entry = {
       label: 'Put on hold',
@@ -50,7 +50,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
       },
     };
     history.push(entry);
-    toast({ message: targets.length > 1 ? `${targets.length} ${opts.targets ? 'bookings' : 'rooms'} put on hold` : 'Put on hold', actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+    toast({ message: targets.length > 1 ? `${targets.length} ${opts.targets ? 'bookings' : 'rooms'} put on hold` : 'Put on hold', tone: 'hold', actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
   };
 
   // Deleting is an undoable entry. Rows leave the screen at once; the server is told in parallel. Undo waits for the
@@ -110,13 +110,13 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
     if (real.length === 0) return;
     const entry = removalEntry(real);
     history.push(entry);
-    toast({ message: entry.label, actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+    toast({ message: entry.label, removal: true, tone: 'info', actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
 
     const settled = await entry.start();
     const failed = real.filter((_, i) => settled[i].status === 'rejected');
     if (failed.length) {
       failed.forEach((b) => unforget(b.id));
-      toast({ message: settled.find((r) => r.status === 'rejected').reason.message });
+      toast({ message: settled.find((r) => r.status === 'rejected').reason.message, tone: 'problem' });
     } else {
       bookings.reload();
     }
@@ -128,7 +128,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
   const confirmHold = async (b, opts = {}) => {
     const holds = opts.targets ?? (opts.grouped && b.group_id ? data.bookingList.filter((x) => x.group_id === b.group_id && x.status === 'on_hold') : [b]);
     const targets = holds.length ? holds : [b];
-    if (targets.some((t) => t.id < 0)) return toast({ message: 'Still saving this hold, try again in a moment', important: true });
+    if (targets.some((t) => t.id < 0)) return toast({ message: 'Still saving this hold, try again in a moment', important: true, tone: 'problem' });
     const ids = targets.map((t) => t.id);
     patchLocal(ids, { status: 'confirmed' });
     try {
@@ -149,15 +149,15 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
         },
       };
       history.push(entry);
-      toast({ message: targets.length > 1 ? `${targets.length} rooms confirmed` : 'Hold confirmed', actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+      toast({ message: targets.length > 1 ? `${targets.length} rooms confirmed` : 'Hold confirmed', tone: 'done', actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
       success();
     } catch (err) {
       patchLocal(ids, null);
       if (err instanceof NeedGuestError) {
         setPanel({ booking: b, editing: true });
-        toast({ message: err.message, important: true });
+        toast({ message: err.message, important: true, tone: 'problem' });
       } else {
-        toast({ message: err.message });
+        toast({ message: err.message, tone: 'problem' });
       }
     }
   };
@@ -184,13 +184,14 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
     } catch (err) {
       real.forEach((i) => patchLocal([i.original.id], null));
       bookings.reload();
-      return toast({ message: err.message });
+      return toast({ message: err.message, tone: 'problem' });
     }
     const entry = { label: real.length > 1 ? `${real.length} bookings changed` : 'Dates changed', undo: () => apply(was), redo: () => apply(now) };
     history.push(entry);
     const one = real[0];
     toast({
       message: real.length > 1 ? `${real.length} bookings changed` : `${one.original.name}: ${fmtShort(one.checkIn)} to ${fmtShort(one.checkOut)}`,
+      tone: 'done',
       actionLabel: 'Undo',
       onAction: () => history.undoEntry(entry),
     });
@@ -243,7 +244,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
     try {
       for (const step of steps) await step.run();
     } catch (err) {
-      return toast({ message: err.message });
+      return toast({ message: err.message, tone: 'problem' });
     }
     bookings.reload();
     const entry = {
@@ -258,18 +259,18 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
       },
     };
     history.push(entry);
-    toast({ message: todo.length > 1 ? `${todo.length} names changed` : 'Name changed', actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+    toast({ message: todo.length > 1 ? `${todo.length} names changed` : 'Name changed', tone: 'done', actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
   };
 
   // Several bookings changed together (Select, then Change): dates moved by some days or set to one date, times, status,
   // organization, a note added, the colour. See lib/bulkEdit.js. They change on screen at once, one Undo takes them all
   // back, and if the server refuses any (for example a room is taken on the new days) everything already changed is put back.
   const editMany = async (list, change) => {
-    if (list.some((b) => b.id < 0)) return toast({ message: 'Still saving, try again in a moment', important: true });
+    if (list.some((b) => b.id < 0)) return toast({ message: 'Still saving, try again in a moment', important: true, tone: 'problem' });
     const jobs = list.map((b) => ({ b, to: bodyFor(b, change) })).filter((j) => Object.keys(j.to).length > 0);
-    if (!jobs.length) return toast({ message: 'Nothing to change' });
+    if (!jobs.length) return toast({ message: 'Nothing to change', tone: 'info' });
     for (const j of jobs) {
-      if (!newDates(j.b, change).valid) return toast({ message: `${j.b.name}, room ${j.b.room_number}: the stay would end before it starts`, important: true });
+      if (!newDates(j.b, change).valid) return toast({ message: `${j.b.name}, room ${j.b.room_number}: the stay would end before it starts`, important: true, tone: 'problem' });
       j.back = backFor(j.b, j.to);
     }
     // Moving later: the latest stay first, so two stays in one room never overlap on the way. Moving earlier: the earliest first.
@@ -296,11 +297,11 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
     try {
       await run('to');
     } catch (err) {
-      return toast({ message: `Nothing was changed: ${err.message}`, important: true });
+      return toast({ message: `Nothing was changed: ${err.message}`, important: true, tone: 'problem' });
     }
     const entry = { label: `${jobs.length} bookings changed`, undo: () => run('back'), redo: () => run('to') };
     history.push(entry);
-    toast({ message: `${jobs.length} bookings changed`, actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+    toast({ message: `${jobs.length} bookings changed`, tone: 'done', actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
   };
 
   const removeBooking = (b) => {
@@ -372,7 +373,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
     const entry = { label: message, undo, redo };
     history.push(entry);
     // Phones too: the hold is placed, with Undo. Tap it any time to see it, add a name or confirm it.
-    toast({ message, actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
+    toast({ message, tone: 'hold', actionLabel: 'Undo', onAction: () => history.undoEntry(entry) });
     success();
 
     try {
@@ -392,7 +393,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
       history.drop(entry);
       setExtra((list) => list.filter((b) => !isTemp(b)));
       setPanel((p) => (ownsPanel(p) ? null : p));
-      toast({ message: err.message });
+      toast({ message: err.message, tone: 'problem' });
     }
   };
 
@@ -406,7 +407,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
     }
     const number = (rooms ?? []).find((r) => r.id === roomId)?.number;
     for (let d = panelBooking.check_in; d < panelBooking.check_out; d = addDays(d, 1)) {
-      if (isBusy(roomId, d)) return toast({ message: `Room ${number} is already booked on those dates`, important: true });
+      if (isBusy(roomId, d)) return toast({ message: `Room ${number} is already booked on those dates`, important: true, tone: 'problem' });
     }
     let groupId = panelBooking.group_id;
     if (!groupId) {
@@ -415,7 +416,7 @@ export function useHoldActions({ data, panelState, rooms, toast, history }) {
       try {
         await api(`/api/bookings/${panelBooking.id}`, { method: 'PATCH', body: { group_id: groupId } });
       } catch (err) {
-        return toast({ message: err.message });
+        return toast({ message: err.message, tone: 'problem' });
       }
     }
     placeHold(

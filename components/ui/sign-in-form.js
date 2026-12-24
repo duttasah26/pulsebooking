@@ -1,37 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { Envelope, Eye, EyeSlash, LockSimple, WarningCircle } from '@phosphor-icons/react';
 import { api } from '../../lib/useApi';
+import { success } from '../../lib/haptics';
+import { useRoll } from '../SaveButton';
 
 // Only ever go back to a page inside this app.
 const safeNext = (next) => (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/');
 
-// An icon and a borderless input share one box, so the whole box is the field: its edge darkens when the input has the focus.
-const BOX = 'flex h-12 items-center gap-2 rounded-lg border border-field-line bg-surface pl-3 focus-within:border-ink focus-within:shadow-[0_0_0_1px_var(--ink)]';
+// An icon and a borderless input share one box, so the whole box is the field: its edge and icon darken when the input has the focus.
+const BOX = 'group flex h-12 items-center gap-2 rounded-lg border border-field-line bg-surface pl-3 focus-within:border-ink focus-within:shadow-[0_0_0_1px_var(--ink)]';
 const INPUT = 'h-full min-w-0 flex-1 rounded-lg bg-transparent pr-3 text-base text-ink outline-none placeholder:text-muted';
 const LABEL = 'text-[0.9375rem] font-semibold';
 
-// The sign-in card. `cardRef` lets the page keep its background quiet around it.
-export default function SignInForm({ cardRef }) {
+// The sign-in form. `onPhase` tells the page what is happening (busy, done, error, idle) so the building can answer; with 'done' it
+// also says where to go.
+export default function SignInForm({ onPhase }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false); // signed in, about to open the app
   const [show, setShow] = useState(false);
   const [configured, setConfigured] = useState(true);
   const [caps, setCaps] = useState(false); // Caps Lock is on while typing the password
+  const sending = useRef(false); // set at once: a second press in the same instant sends nothing
   const nameBox = useRef(null);
   const passBox = useRef(null);
+  const word = done ? 'Welcome' : busy ? 'Signing In' : 'Sign In';
+  const faces = useRoll(word);
 
   useEffect(() => {
     api('/api/login').then((d) => setConfigured(d.configured)).catch(() => {});
+    // Start in the email box only where there is a mouse: on a touch screen the keyboard would cover the page.
+    if (window.matchMedia('(pointer: fine)').matches) nameBox.current?.focus();
   }, []);
+
+  // Typing clears a message, and with it the building's dimmed windows.
+  const type = (set) => (e) => {
+    set(e.target.value);
+    if (!error) return;
+    setError('');
+    onPhase('idle');
+  };
 
   const submit = async (e) => {
     e.preventDefault();
+    if (sending.current) return;
     setError('');
     if (!name.trim() || !password) {
       // Say what is missing and put the cursor there, so the fix is one keystroke away.
@@ -39,67 +56,71 @@ export default function SignInForm({ cardRef }) {
       (!name.trim() ? nameBox : passBox).current?.focus();
       return;
     }
+    sending.current = true;
     setBusy(true);
+    onPhase('busy');
     try {
       await api('/api/login', { method: 'POST', body: { name, password, remember } });
-      window.location.assign(safeNext(router.query.next)); // a full load, so every request starts with the new session
+      setDone(true);
+      success();
+      onPhase('done', safeNext(router.query.next)); // the page lets you in, then opens the app
     } catch (err) {
       setError(err.message);
+      sending.current = false;
       setBusy(false);
+      onPhase('error');
       passBox.current?.select(); // a wrong password is the usual reason: select it so typing replaces it
     }
   };
 
   return (
-    <div ref={cardRef} className="login-rise relative w-full max-w-md rounded-2xl border border-line bg-surface shadow-md">
-      <form onSubmit={submit} className="flex flex-col gap-6 p-6" noValidate>
-        <h1 className="sr-only">Sign in</h1>
-        <Image src="/Pulse-Logo_Final.webp" alt="The Pulse Newtown" width={744} height={380} priority className="mx-auto h-16 w-auto" />
+    <form onSubmit={submit} className="flex w-full max-w-[25rem] flex-col gap-3" noValidate>
+      <h1 className="sr-only">Sign in</h1>
 
-        {!configured && (
-          <p role="alert" className="rounded-lg bg-surface-2 px-4 py-3 text-base">
-            Login is not set up yet. Add STAFF_ACCOUNTS and SESSION_SECRET to the environment variables (see .env.example).
-          </p>
+      {!configured && (
+        <p role="alert" className="rounded-lg bg-surface-2 px-4 py-3 text-base">
+          Login is not set up yet. Add STAFF_ACCOUNTS and SESSION_SECRET to the environment variables (see .env.example).
+        </p>
+      )}
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="login-name" className={LABEL}>Email</label>
+        <div className={BOX}>
+          <Envelope size={20} aria-hidden="true" className="shrink-0 text-muted group-focus-within:text-ink" />
+          <input id="login-name" ref={nameBox} name="username" type="email" inputMode="email" placeholder="Enter your email" className={INPUT} aria-invalid={error && !name.trim() ? true : undefined} aria-describedby={error ? 'login-error' : undefined} readOnly={busy} value={name} onChange={type(setName)} autoComplete="username" autoCapitalize="none" spellCheck={false} />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="login-password" className={LABEL}>Password</label>
+        <div className={BOX}>
+          <LockSimple size={20} aria-hidden="true" className="shrink-0 text-muted group-focus-within:text-ink" />
+          <input id="login-password" ref={passBox} name="password" type={show ? 'text' : 'password'} placeholder="Enter your password" className={INPUT} aria-invalid={error && name.trim() && !password ? true : undefined} aria-describedby={error ? 'login-error' : undefined} readOnly={busy} onKeyUp={(e) => setCaps(e.getModifierState?.('CapsLock') ?? false)} onBlur={() => setCaps(false)} value={password} onChange={type(setPassword)} autoComplete="current-password" />
+          <button type="button" className="btn btn-quiet btn-icon h-full shrink-0" onClick={() => setShow((v) => !v)} aria-pressed={show} aria-label={show ? 'Hide password' : 'Show password'} title={show ? 'Hide password' : 'Show password'}>
+            {show ? <EyeSlash size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+          </button>
+        </div>
+        {caps && !error && (
+          <p role="status" className="flex items-center gap-2 text-base text-muted"><WarningCircle size={20} aria-hidden="true" className="shrink-0" />Caps Lock is on</p>
         )}
+      </div>
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="login-name" className={LABEL}>Email</label>
-          <div className={BOX}>
-            <Envelope size={20} aria-hidden="true" className="shrink-0 text-muted" />
-            <input id="login-name" ref={nameBox} name="username" type="email" inputMode="email" placeholder="Enter your email" className={INPUT} aria-invalid={error && !name.trim() ? true : undefined} aria-describedby={error ? 'login-error' : undefined} readOnly={busy} value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus />
-          </div>
-        </div>
+      <label className="flex min-h-11 items-center gap-2 text-base">
+        <input type="checkbox" className="size-6 accent-[var(--ink)]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+        Remember me
+      </label>
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="login-password" className={LABEL}>Password</label>
-          <div className={BOX}>
-            <LockSimple size={20} aria-hidden="true" className="shrink-0 text-muted" />
-            <input id="login-password" ref={passBox} name="password" type={show ? 'text' : 'password'} placeholder="Enter your password" className={INPUT} aria-invalid={error && name.trim() && !password ? true : undefined} aria-describedby={error ? 'login-error' : undefined} readOnly={busy} onKeyUp={(e) => setCaps(e.getModifierState?.('CapsLock') ?? false)} onBlur={() => setCaps(false)} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-            <button type="button" className="btn btn-quiet btn-icon h-full shrink-0" onClick={() => setShow((v) => !v)} aria-pressed={show} aria-label={show ? 'Hide password' : 'Show password'} title={show ? 'Hide password' : 'Show password'}>
-              {show ? <EyeSlash size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
-            </button>
-          </div>
-          {caps && !error && (
-            <p role="status" className="flex items-center gap-2 text-base text-muted"><WarningCircle size={20} aria-hidden="true" className="shrink-0" />Caps Lock is on</p>
-          )}
-        </div>
+      {error && <p id="login-error" key={error} role="alert" className="animate-fade rounded-lg bg-danger-soft px-4 py-3 text-base font-medium text-danger">{error}</p>}
 
-        <label className="-my-2 flex min-h-11 items-center gap-2 self-start text-[0.9375rem]">
-          <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-          Remember me
-        </label>
-
-        {error && <p id="login-error" key={error} role="alert" className="animate-shake rounded-lg bg-danger-soft px-4 py-3 text-base font-medium text-danger">{error}</p>}
-
-        <button type="submit" className="btn btn-block bg-[#c9a44c] font-semibold text-[#231a05] hover:bg-[#bd9740] disabled:opacity-100" disabled={busy}>
-          {busy ? (
-            <span className="inline-flex items-center gap-2" role="status">
-              Signing in
-              <span aria-hidden="true" className="spinner size-4 rounded-full border-2 border-current border-t-transparent" />
-            </span>
-          ) : 'Sign In'}
-        </button>
-      </form>
-    </div>
+      <button type="submit" className="btn btn-block btn-gold" disabled={busy}>
+        <span className="grid place-items-center">
+          {faces.map(([key, text, motion]) => (
+            <span key={key} aria-hidden="true" className={`[grid-area:1/1] ${motion}`}>{text}</span>
+          ))}
+          <span className="sr-only">{word}</span>
+        </span>
+      </button>
+      <span role="status" className="sr-only">{busy ? word : ''}</span>
+    </form>
   );
 }
