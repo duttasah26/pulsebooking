@@ -147,7 +147,7 @@ Scale: 4, 8, 12, 16, 24, 32, 48, 64 px (tokens `--space-*`). One screen edge mar
 
 ## Components
 
-- **Buttons**: filled, never outlined, one corner, and never restyled inline: pick one size and one style.
+- **Buttons**: filled, one corner, no outline (except `btn-danger`: brick words in a thin 1px brick outline, always, so Delete looks the same everywhere), and never restyled inline: pick one size and one style.
   Sizes (touch / pointer): `btn-sm` 40/32px for chips, quick filters and small actions inside a row or a message; `btn`
   44/36px, the default; `btn-lg` 48px for the actions at the foot of a form, sheet or panel; `btn-block` is `btn-lg` at
   full width; `btn-icon` makes any of them square. Every button in a row shares one size; style, not size, says which

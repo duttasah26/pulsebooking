@@ -14,7 +14,7 @@
   "chosen". Straw yellow means on hold and nothing else. Red means delete or cancel. Everything else is ink on paper.
   Secondary text #6f655c is 5.7:1 on white; field edges #948b80 are 3.35:1 (non text minimum 3:1).
 
-  Shape: corners 6, 10, 12 (controls and cards), 16 and 20 (sheets); inner = outer minus the padding between. Buttons are filled, never outlined: a tinted fill for ordinary actions, emerald for the primary
+  Shape: corners 6, 10, 12 (controls and cards), 16 and 20 (sheets); inner = outer minus the padding between. Buttons are filled, never outlined (except btn-danger): a tinted fill for ordinary actions, emerald for the primary
   one, no fill at all for leaving.
   Themes: light is the default tokens in :root; dark overrides them under :root[data-theme="dark"] (set before first paint by
   the script in pages/_document.js, from the device's choice: Light, Dark or System). Components never hold a colour of their
@@ -469,7 +469,7 @@ body {
   }
 
   /*
-    Buttons. Never outlined, one corner. Pick one size and one rank; never restyle a button inline. The rank says what the button is for,
+    Buttons. Never outlined (except btn-danger), one corner. Pick one size and one rank; never restyle a button inline. The rank says what the button is for,
     never taste: in any view at most one rank 1 and at most two rank 2, and two buttons side by side share a rank only when they are a pair
     of the same kind (previous and next, minus and plus, a set of choices).
 
@@ -485,7 +485,7 @@ body {
       2 btn-soft          the next most useful (Edit, New Guest, Confirm on a hold's row, Call): green tint, green words, semibold
       3 btn               a tool that changes what you see (arrows, View, Filter, steppers): warm grey tint, ink
       4 btn-quiet         leaving and extras (Cancel, Back, Close, Hide, pin, header icons): no fill; lone icons add text-muted
-      5 btn-danger        leaving for good (Delete, Cancel this hold): no fill at rest, brick words, a brick tint when pointed at or pressed
+      5 btn-danger        leaving for good (Delete, Cancel this hold): no fill at rest, brick words, always a thin brick outline, a brick tint when pointed at or pressed
         btn-danger-solid  only the last step of a confirm: solid brick, white words
     Not ranks
       btn-hold     put on hold, keep on hold: straw with a dashed edge, the hold's own look
@@ -540,6 +540,7 @@ body {
   .btn-danger {
     @apply font-semibold text-danger;
     background-color: transparent;
+    border-color: color-mix(in srgb, var(--danger) 60%, transparent);
   }
   @media (hover: hover) { .btn-danger:hover { background-color: var(--danger-btn); } }
   .btn-danger:active { background-color: var(--danger-hover); }
@@ -548,6 +549,7 @@ body {
   .btn-danger-solid, .bg-bar .btn-danger {
     @apply font-semibold text-accent-ink;
     background-color: var(--danger-solid);
+    border-color: transparent;
   }
   @media (hover: hover) { .btn-danger-solid:hover, .bg-bar .btn-danger:hover { background-color: color-mix(in srgb, black 10%, var(--danger-solid)); } }
   .btn-danger-solid:active, .bg-bar .btn-danger:active { background-color: color-mix(in srgb, black 20%, var(--danger-solid)); }
