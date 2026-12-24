@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bed, Check, Buildings, Moon, Clock, Envelope, Megaphone, Phone, Receipt, Users, Stack, Trash, PencilSimple, User, ArrowUpRight } from '@phosphor-icons/react';
+import { Bed, CheckCircle, Buildings, Moon, Clock, Envelope, Megaphone, Phone, Receipt, Users, Stack, Trash, PencilSimple, User, ArrowUpRight } from '@phosphor-icons/react';
 import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import StatusBadge from '../StatusBadge';
 import ShineCard from '../ShineCard';
@@ -171,13 +171,13 @@ export default function BookingDetails({
         <div className="sticky bottom-0 -mx-4 mt-auto grid grid-cols-2 gap-3 border-t border-line bg-surface px-4 pb-3 pt-3">
           {b.status === 'on_hold' && onConfirm && (
             <button type="button" className="btn btn-block btn-primary px-2" onClick={() => onConfirm(b)} disabled={b.id < 0}>
-              <Check size={18} weight="bold" aria-hidden="true" /> Confirm Booking
+              <CheckCircle size={20} weight="fill" aria-hidden="true" /> Confirm Booking
             </button>
           )}
           {/* A confirmed booking can go back on hold (the guest stays on it): right beside Delete. */}
           {(b.status === 'confirmed' || b.status === 'checked_in') && onPutOnHold && (
             <button type="button" className="btn btn-block btn-hold" onClick={() => onPutOnHold(b)} disabled={b.id < 0}>
-              <Clock size={18} aria-hidden="true" /> Put on Hold
+              <Clock size={20} weight="fill" aria-hidden="true" /> Put on Hold
             </button>
           )}
           <HoldButton

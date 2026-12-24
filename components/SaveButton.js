@@ -82,7 +82,7 @@ export default function SaveButton({ state = 'idle', words, icon: Icon, changed 
         ))}
         {faces.map(([key, s, motion]) => (
           <span key={key} aria-hidden="true" className={`flex items-center gap-2 [grid-area:1/1] ${motion}`}>
-            {s === 'idle' && Icon && <Icon size={20} weight="bold" />}
+            {s === 'idle' && Icon && <Icon size={20} weight="fill" />}
             {s === 'saved' && <DrawCheck className="[&_path]:[animation-duration:250ms]" />}
             {words[s]}
           </span>

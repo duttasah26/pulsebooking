@@ -24,7 +24,7 @@ export function TouchBar({ summary, onCancel, onHold }) {
           <span className="block text-muted">Now tap the last night</span>
         </p>
         <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-        <button type="button" className="btn btn-hold font-semibold" onClick={onHold}><Clock size={18} aria-hidden="true" /> Hold 1 Night</button>
+        <button type="button" className="btn btn-hold font-semibold" onClick={onHold}><Clock size={18} weight="fill" aria-hidden="true" /> Hold 1 Night</button>
       </div>
     </div>
   );

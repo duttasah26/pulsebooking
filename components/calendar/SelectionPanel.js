@@ -149,7 +149,7 @@ export default function SelectionPanel({
                 )}
                 {onHoldAll && holdable.length > 0 && (
                   <button type="button" className="btn btn-block btn-hold" onClick={() => onHoldAll(holdable)}>
-                    <Clock size={18} aria-hidden="true" /> Put {holdable.length === bookings.length ? 'All' : holdable.length} on Hold
+                    <Clock size={18} weight="fill" aria-hidden="true" /> Put {holdable.length === bookings.length ? 'All' : holdable.length} on Hold
                   </button>
                 )}
               

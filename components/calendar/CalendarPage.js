@@ -619,7 +619,7 @@ export default function CalendarPage() {
             here gave two of each. The bar then just counts and lets go. */}
         {!(wide && formOpen) && holdable.length > 0 && (
           <button type="button" className="btn btn-hold shrink-0 max-sm:px-2 max-sm:gap-1" onClick={() => holdPicked()} title="Put the confirmed bookings picked back on hold">
-            <Clock size={16} /> <span>Put on Hold<span className="max-sm:hidden"> {holdable.length}</span></span>
+            <Clock size={18} weight="fill" aria-hidden="true" /> <span>Put on Hold<span className="max-sm:hidden"> {holdable.length}</span></span>
           </button>
         )}
         {wide && formOpen ? null : pickedHasBookings ? (
