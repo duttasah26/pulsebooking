@@ -63,7 +63,7 @@ export default function NotificationBell() {
     <div ref={box} className="flex">
       <button
         type="button"
-        className="btn btn-quiet btn-icon relative text-muted"
+        className={`btn btn-quiet btn-icon relative ${open ? 'bg-accent-soft! text-accent-text!' : 'text-muted'}`}
         onClick={toggle}
         aria-expanded={open}
         aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
