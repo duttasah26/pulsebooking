@@ -1,35 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { ArrowCounterClockwise, ChatCircleDots, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Bed, CalendarBlank, ChatCircleDots, Moon, PaperPlaneTilt, Plus, Sparkle, X } from '@phosphor-icons/react';
+import { CheckInIcon } from './StayIcons';
 import { api, useApi } from '../lib/useApi';
 import { useSettings } from './SettingsProvider';
 import { roomShade } from '../lib/colors';
 import { useMediaQuery } from '../lib/useMediaQuery';
 
-// The calendar page has its own launcher (the Ask button in the tool pane); it sends this event.
+// Whatever opens it (the top bar, the header search on a phone, the calendar's tool pane) sends this event.
 export const OPEN_ASSISTANT = 'pulse:assistant';
 
 const SUGGESTIONS = [
-  'Which rooms are free this weekend?',
-  'Is next month available?',
-  'Total nights booked this month?',
-  'Total guests this month?',
-  'Who is arriving today?',
-  'Best quiet days next month?',
-  'Book two rooms for a guest',
+  { Icon: CheckInIcon, text: 'Who is arriving today?' },
+  { Icon: Bed, text: 'Which rooms are free this weekend?' },
+  { Icon: Moon, text: 'How many nights are booked this month?' },
+  { Icon: CalendarBlank, text: 'Which days are quiet next month?' },
+  { Icon: Plus, text: 'Book two rooms for a guest' },
 ];
 
-// An answer with the room numbers drawn as chips in their floor colour (the same colours as the calendar) and **bold** kept
+// A line of an answer with the room numbers drawn as chips in their floor colour (the same colours as the calendar) and **bold** kept
 // bold. Only numbers that really are rooms become chips, so "120 nights" stays plain text.
-function Answer({ text, rooms }) {
-  const { settings } = useSettings();
-  const numbers = new Set((rooms ?? []).map((r) => String(r.number)));
+function Words({ text, numbers, settings }) {
   return text.split(/(\*\*[^*]+\*\*|\b\d{3}\b)/g).map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>;
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={i} className="font-semibold"><Words text={part.slice(2, -2)} numbers={numbers} settings={settings} /></strong>;
     if (/^\d{3}$/.test(part) && numbers.has(part)) {
       const shade = roomShade({ number: part }, settings);
       return (
-        <span key={i} className="mx-0.5 inline-block rounded-md px-1 py-px font-mono text-[0.95em] font-semibold" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>
+        <span key={i} className="mx-0.5 inline-block rounded-sm px-1 font-mono font-semibold leading-6" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>
           {part}
         </span>
       );
@@ -38,14 +35,54 @@ function Answer({ text, rooms }) {
   });
 }
 
+// An answer: paragraphs, and lines that start with a dash, a star or a number as a list.
+function Answer({ text, rooms }) {
+  const { settings } = useSettings();
+  const numbers = new Set((rooms ?? []).map((r) => String(r.number)));
+  const blocks = [];
+  for (const line of text.split('\n')) {
+    const item = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
+    const last = blocks.at(-1);
+    if (item && last?.list) last.list.push(item[1]);
+    else if (item) blocks.push({ list: [item[1]] });
+    else if (line.trim()) blocks.push({ line: line.trim() });
+  }
+  return blocks.map((b, i) => (b.list ? (
+    <ul key={i} className="list-disc space-y-1 pl-5 marker:text-muted">{b.list.map((t, k) => <li key={k}><Words text={t} numbers={numbers} settings={settings} /></li>)}</ul>
+  ) : <p key={i}><Words text={b.line} numbers={numbers} settings={settings} /></p>));
+}
+
+// Every change is offered first ("Shall I book it?"): the answer is then one tap.
+const ASKS = /\b(shall i|should i|do you want me|would you like me|go ahead|is that right|confirm)\b[^?]*\?\s*$/i;
+
+// The part of the screen the keyboard leaves free, so on a phone the box to type in always stands on top of it.
+function useFreeScreen(on) {
+  const [box, setBox] = useState(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!on || !vv) return undefined;
+    const read = () => setBox({ top: vv.offsetTop, height: vv.height });
+    read();
+    vv.addEventListener('resize', read);
+    vv.addEventListener('scroll', read);
+    return () => {
+      vv.removeEventListener('resize', read);
+      vv.removeEventListener('scroll', read);
+      setBox(null);
+    };
+  }, [on]);
+  return box;
+}
+
 /*
-  The chat assistant: a round button at the bottom right that opens a small chat panel (like the chat on a hotel website).
+  The chat assistant. On an upright phone it fills the screen; elsewhere it is a panel under the button that opened it.
   It answers questions about rooms and bookings from the database (see pages/api/assistant.js); it can read everything and, after you say yes to a summary, change it (book, move, edit, delete, merge); every change can be undone. The conversation is kept while you move between pages, and the Reset button clears it.
 */
 export default function Assistant() {
   const { pathname } = useRouter();
   const wide = useMediaQuery('(min-width: 1024px)');
-  // On the calendar (wide screens) the launcher is in the tool pane, so nothing floats over the booking panel's buttons.
+  const upright = useMediaQuery('(max-width: 767px) and (min-height: 501px)');
+  // On the calendar (wide screens) the launcher is in the tool pane, so the panel opens beside it.
   const railLaunch = pathname === '/' && wide;
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]); // { role: 'user' | 'assistant', text, error? }
@@ -54,11 +91,19 @@ export default function Assistant() {
   const end = useRef(null);
   const input = useRef(null);
   const panel = useRef(null);
+  const free = useFreeScreen(open && upright);
   const rooms = useApi(open ? '/api/rooms?all=1' : null); // to know which numbers are rooms
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
-  }, [messages, busy, open]);
+  }, [messages, busy, open, free]);
+  // The box grows with what is typed, up to four lines.
+  useEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(120, el.scrollHeight + 2)}px`;
+  }, [draft, open]);
   useEffect(() => {
     if (!open) return;
     // With a mouse the box is ready to type in. On a touch screen focusing it would pop the keyboard over the panel before
@@ -78,12 +123,12 @@ export default function Assistant() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const send = async (text) => {
+  const send = async (text, before = messages) => {
     const clean = text.trim();
     if (!clean || busy) return;
-    const next = [...messages.filter((m) => !m.error), { role: 'user', text: clean }];
+    const next = [...before.filter((m) => !m.error), { role: 'user', text: clean }];
     setMessages(next);
-    setDraft('');
+    if (text === draft) setDraft(''); // a tapped question leaves what was being typed
     setBusy(true);
     try {
       const { reply, booked } = await api('/api/assistant', { method: 'POST', body: { messages: next.map(({ role, text }) => ({ role, text })) } });
@@ -95,23 +140,19 @@ export default function Assistant() {
     setBusy(false);
   };
 
-  // The panel opens next to the tool pane on the calendar, and at the bottom right elsewhere. The round button sits below
-  // the pop-up sheets (z-35), so a sheet's own buttons are never covered by it.
-  const place = railLaunch ? 'fixed left-24 z-[45] bottom-4' : 'fixed right-4 z-[45] bottom-[calc(var(--tabbar)+var(--app-bottom)+1.5rem)] md:bottom-4';
-  if (!open) {
-    if (railLaunch || !wide) return null; // phones and tablets: the Ask button in the top bar opens it, so nothing floats over the page
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Open the assistant"
-        title="Ask about rooms and bookings"
-        className={`${place.replace('z-[45]', 'z-[35]')} grid size-12 place-items-center rounded-lg bg-bar text-on-ink shadow-lg transition-colors duration-150 hover:bg-ink/90`}
-      >
-        <ChatCircleDots size={24} weight="fill" aria-hidden="true" />
-      </button>
-    );
-  }
+  if (!open) return null;
+
+  const last = messages.at(-1);
+  const asks = !busy && last?.role === 'assistant' && !last.error && ASKS.test(last.text);
+  // Send the last question again (its failed answer is dropped by send).
+  const again = () => {
+    const asked = messages.findLast((m) => m.role === 'user');
+    setMessages((all) => all.slice(0, all.lastIndexOf(asked)));
+    send(asked.text, messages.slice(0, messages.lastIndexOf(asked)));
+  };
+  const place = upright
+    ? 'inset-x-0 top-0 h-dvh pt-[var(--app-top)] animate-step'
+    : `popover-in h-[min(40rem,calc(100dvh-5.5rem))] w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-line shadow-lg ${railLaunch ? 'bottom-4 left-24 !origin-bottom-left' : 'right-4 top-[calc(3.5rem+var(--app-top)+0.5rem)] !origin-top-right short:top-2 short:h-[calc(100dvh-1rem)]'}`;
 
   return (
     <section
@@ -119,49 +160,57 @@ export default function Assistant() {
       tabIndex={-1}
       role="dialog"
       aria-label="Assistant"
-      className={`${place} flex h-[min(34rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border outline-none border-line bg-surface shadow-lg`}
+      style={free ? { top: free.top, height: free.height } : undefined}
+      className={`fixed z-[45] flex flex-col overflow-hidden bg-surface outline-none ${place}`}
     >
-      <header className="flex min-h-bar items-center gap-2 border-b border-line py-2 pl-4 pr-2">
+      <header className="flex min-h-bar items-center gap-2 border-b border-line py-1 pl-4 pr-2">
         <h2 className="t-headline flex min-w-0 flex-1 items-center gap-2">
-          <ChatCircleDots size={22} weight="fill" aria-hidden="true" className="shrink-0 text-accent-text" />
+          <ChatCircleDots size={24} weight="fill" aria-hidden="true" className="shrink-0 text-accent-text" />
           Assistant
         </h2>
         {messages.length > 0 && (
-          <button type="button" className="btn btn-quiet btn-icon" onClick={() => setMessages([])} aria-label="Start a new chat" title="Start a new chat">
-            <ArrowCounterClockwise size={16} aria-hidden="true" />
+          <button type="button" className="btn btn-quiet btn-icon" disabled={busy} onClick={() => setMessages([])} aria-label="Start a new chat" title="Start a new chat">
+            <ArrowCounterClockwise size={20} weight="bold" aria-hidden="true" />
           </button>
         )}
-        <button type="button" className="btn btn-icon" onClick={() => setOpen(false)} aria-label="Close the assistant">
-          <X size={16} aria-hidden="true" />
+        <button type="button" className="btn btn-quiet btn-icon" onClick={() => setOpen(false)} aria-label="Close the assistant">
+          <X size={20} weight="bold" aria-hidden="true" />
         </button>
       </header>
 
-      <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 text-base leading-6" aria-live="polite">
         {messages.length === 0 && (
-          <div className="space-y-2">
-            <p className="t-footnote">Ask a question, or tap one:</p>
-            <div className="flex flex-wrap gap-2">
-              {SUGGESTIONS.map((s) => (
-                <button key={s} type="button" className="btn btn-sm h-auto whitespace-normal py-2 text-left" onClick={() => send(s)}>
-                  {s}
+          <ul aria-label="Questions to try" className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+            {SUGGESTIONS.map(({ Icon, text }) => (
+              <li key={text}>
+                <button type="button" className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left font-medium transition-colors duration-150 hover:bg-surface-2 active:bg-tint" onClick={() => send(text)}>
+                  <Icon size={20} weight="bold" aria-hidden="true" className="shrink-0 text-accent-text" />
+                  {text}
                 </button>
-              ))}
-            </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {/* What you asked sits in a tinted bubble at the right; an answer is plain text across the panel, easy to read. */}
+        {messages.map((m, i) => (m.role === 'user' ? (
+          <p key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-lg bg-accent-soft px-4 py-2 [overflow-wrap:anywhere]">{m.text}</p>
+        ) : m.error ? (
+          <div key={i} role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-danger-soft py-2 pl-4 pr-2">
+            <p className="min-w-0 text-danger [overflow-wrap:anywhere]">{m.text}</p>
+            <button type="button" className="btn min-h-tap shrink-0" onClick={again}>Try Again</button>
+          </div>
+        ) : (
+          <div key={i} className="space-y-2 [overflow-wrap:anywhere]"><Answer text={m.text} rooms={rooms.data} /></div>
+        )))}
+        {asks && (
+          <div className="flex gap-2">
+            <button type="button" className="btn btn-primary min-h-tap flex-1" onClick={() => send('Yes')}>Yes</button>
+            <button type="button" className="btn min-h-tap flex-1" onClick={() => send('No')}>No</button>
           </div>
         )}
-        {messages.map((m, i) => (
-          <p
-            key={i}
-            className={`max-w-[88%] whitespace-pre-wrap rounded-lg [overflow-wrap:anywhere] px-4 py-3 text-[0.9375rem] leading-snug ${
-              m.role === 'user' ? 'ml-auto bg-bar text-on-ink' : m.error ? 'bg-danger-soft text-danger' : 'bg-surface-2'
-            }`}
-          >
-            {m.role === 'assistant' && !m.error ? <Answer text={m.text} rooms={rooms.data} /> : m.text}
-          </p>
-        ))}
         {busy && (
-          <p role="status" className="flex w-fit items-center gap-2 rounded-lg bg-surface-2 px-4 py-3 text-[0.9375rem]">
-            <Sparkle size={16} weight="fill" aria-hidden="true" className="thinking-icon shrink-0 text-muted" />
+          <p role="status" className="flex items-center gap-2">
+            <Sparkle size={20} weight="fill" aria-hidden="true" className="thinking-icon shrink-0 text-muted" />
             <span className="thinking">Thinking…</span>
           </p>
         )}
@@ -169,24 +218,32 @@ export default function Assistant() {
       </div>
 
       <form
-        className="flex items-center gap-2 border-t border-line p-3"
+        className={`flex items-end gap-2 border-t border-line p-3 ${upright && !(free && free.height < window.innerHeight - 100) ? 'pb-[calc(0.75rem+var(--app-bottom))]' : ''}`}
         onSubmit={(e) => {
           e.preventDefault();
           send(draft);
         }}
       >
-        <input
+        <textarea
           ref={input}
           name="question"
-          className="field"
+          rows={1}
+          className="field min-h-12! resize-none py-[11px]! leading-6"
+          aria-label="Your question"
           placeholder="Ask, or say what to book…"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            send(draft);
+          }}
+          enterKeyHint="send"
           autoComplete="off"
           maxLength={500}
         />
-        <button type="submit" className="btn btn-primary btn-icon shrink-0" disabled={busy || !draft.trim()} aria-label="Send">
-          <PaperPlaneTilt size={18} weight="fill" aria-hidden="true" />
+        <button type="submit" className="btn btn-primary btn-icon size-12! shrink-0" disabled={busy || !draft.trim()} aria-label="Send">
+          <PaperPlaneTilt size={20} weight="fill" aria-hidden="true" />
         </button>
       </form>
     </section>

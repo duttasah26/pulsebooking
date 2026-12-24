@@ -134,7 +134,7 @@ export default function Layout({ title, wide = false, at, children }) {
             </div>
           )}
 
-          <div className="ml-auto flex shrink-0 items-center gap-2 upright:-mr-2 upright:[&_.btn-icon>svg]:size-6">
+          <div className="ml-auto flex shrink-0 items-center gap-2 upright:-mr-2 upright:[&_.btn-icon_svg]:size-6">
             <IndiaClock />
             <span aria-hidden="true" className="hidden h-6 w-px bg-line lg:block" />
             <div className="flex items-center gap-1">
@@ -155,9 +155,9 @@ export default function Layout({ title, wide = false, at, children }) {
               </Link>
               </Fragment>
             ))}
-            {/* Below the desktop width the assistant opens from here, not from a button floating over the page. An upright phone
+            {/* The assistant opens from here, never from a button floating over the page; the calendar on a computer has it in its tool pane. An upright phone
                 with the header search has it inside the search box instead (GlobalSearch), so the bell ends the bar. */}
-            <button type="button" className={`btn btn-quiet btn-icon text-muted lg:hidden ${searched ? 'upright:hidden' : ''}`} onClick={() => window.dispatchEvent(new Event(OPEN_ASSISTANT))} aria-label="Ask the assistant" title="Ask about rooms and bookings">
+            <button type="button" className={`btn btn-quiet btn-icon text-muted ${pathname === '/' ? 'lg:hidden' : ''} ${searched ? 'upright:hidden' : ''}`} onClick={() => window.dispatchEvent(new Event(OPEN_ASSISTANT))} aria-label="Ask the assistant" title="Ask about rooms and bookings">
               <ChatCircleDots size={20} weight="bold" />
             </button>
             </div>
