@@ -71,7 +71,7 @@ export default function NotificationBell() {
       >
         {/* The bounce is on a wrapper: the header holds its own icons still (.nav-still). */}
         <span key={bump} className={`flex ${bump ? 'ico-bounce' : ''}`}>
-          <Bell size={20} weight="fill" />
+          <Bell size={20} weight="bold" />
         </span>
         {unread > 0 && (
           <span aria-hidden="true" className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[0.6875rem] font-semibold leading-none text-surface">

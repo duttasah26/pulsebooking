@@ -151,14 +151,14 @@ export default function Layout({ title, wide = false, at, children }) {
                 aria-current={here === href ? 'page' : undefined}
                 className={`btn btn-quiet btn-icon hidden md:inline-flex ${href.includes('account') ? 'short:hidden!' : 'short:inline-flex'} ${here === href ? 'text-ink' : 'text-muted'}`}
               >
-                <Icon size={20} weight="fill" />
+                <Icon size={20} weight="bold" />
               </Link>
               </Fragment>
             ))}
             {/* The assistant opens from here, never from a button floating over the page; the calendar on a computer has it in its tool pane. An upright phone
                 with the header search has it inside the search box instead (GlobalSearch), so the bell ends the bar. */}
             <button type="button" className={`btn btn-quiet btn-icon text-muted ${pathname === '/' ? 'lg:hidden' : ''} ${searched ? 'upright:hidden' : ''}`} onClick={() => window.dispatchEvent(new Event(OPEN_ASSISTANT))} aria-label="Ask the assistant" title="Ask about rooms and bookings">
-              <ChatCircleDots size={20} weight="fill" />
+              <ChatCircleDots size={20} weight="bold" />
             </button>
             </div>
           </div>

@@ -174,7 +174,7 @@ Scale: 4, 8, 12, 16, 24, 32, 48, 64 px (tokens `--space-*`). One screen edge mar
 - **Navigation**: Calendar, Bookings, Guests and Overview in the header with words always visible; Settings and Account are
   icon buttons at the far right. On a phone the tab bar is Calendar, Bookings, New Booking (a raised green plus, the main
   action), Guests and Overview; the menu holds the rest.
-  The header icons stay still on hover; only their colours change. They are filled, all of them; the page you are on is in ink, on a grey tint in the main row.
+  The header icons stay still on hover; only their colours change. The places on the left are filled, the icons on the right are outlines; the page you are on is in ink, on a grey tint in the main row.
 - **Tools** (left column or toolbar), in three chunks: **Book** (New, On Hold), **Look** (Open, Select, Hand), **Fix**
   (Undo, Redo). Monochrome; the tool that is on is solid ink. New fills green and On Hold fills straw while on, because
   that is what they make. The pointer over the calendar wears the active tool's icon.
