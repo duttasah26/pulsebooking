@@ -490,8 +490,8 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
           </div>
 
           <div className="flex items-center gap-6 text-base font-semibold">
-            <Count kind="guests" n={totalGuests} size={18} weight="bold" title={`${f.adults} ${Number(f.adults) === 1 ? 'adult' : 'adults'}${Number(f.children) > 0 ? `, ${f.children} ${Number(f.children) === 1 ? 'child' : 'children'}` : ''}`} />
-            <Count kind="nights" n={totalNights} size={18} weight="bold" title={allIds.length > 1 ? `${totalNights} room-nights over ${allIds.length} rooms` : undefined} />
+            <Count kind="guests" n={totalGuests} size={18} title={`${f.adults} ${Number(f.adults) === 1 ? 'adult' : 'adults'}${Number(f.children) > 0 ? `, ${f.children} ${Number(f.children) === 1 ? 'child' : 'children'}` : ''}`} />
+            <Count kind="nights" n={totalNights} size={18} title={allIds.length > 1 ? `${totalNights} room-nights over ${allIds.length} rooms` : undefined} />
           </div>
 
           <div>
@@ -516,12 +516,12 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
 
           {/* The rest, as one short line each, with the same small icons used elsewhere. */}
           <ul className="space-y-2 border-t border-[rgb(var(--edge-rgb)/0.1)] pt-3 text-base">
-            <li className="flex items-center gap-2"><Megaphone size={18} aria-hidden="true" className="shrink-0 text-muted" />Booked via {f.channel}</li>
-            <li className="flex items-center gap-2"><Receipt size={18} aria-hidden="true" className="shrink-0 text-muted" />{ratePlan}</li>
+            <li className="flex items-center gap-2"><Megaphone size={18} weight="fill" aria-hidden="true" className="shrink-0 text-muted" />Booked via {f.channel}</li>
+            <li className="flex items-center gap-2"><Receipt size={18} weight="fill" aria-hidden="true" className="shrink-0 text-muted" />{ratePlan}</li>
             {/* Its line is kept, unseen, when the booking is confirmed, so switching moves nothing. */}
-            {f.label.trim() && <li className={`flex items-start gap-2 ${f.isHold ? '' : 'invisible'}`}><Tag size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" /><span className="min-w-0 break-words">{f.label.trim()}</span></li>}
-            {f.organization.trim() && <li className="flex items-center gap-2"><Buildings size={18} aria-hidden="true" className="shrink-0 text-muted" /><span className="min-w-0 break-words">{f.organization.trim()}</span></li>}
-            {f.notes.trim() && <li className="flex items-start gap-2"><Note size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" /><span className="min-w-0 break-words">{f.notes.trim()}</span></li>}
+            {f.label.trim() && <li className={`flex items-start gap-2 ${f.isHold ? '' : 'invisible'}`}><Tag size={18} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-muted" /><span className="min-w-0 break-words">{f.label.trim()}</span></li>}
+            {f.organization.trim() && <li className="flex items-center gap-2"><Buildings size={18} weight="fill" aria-hidden="true" className="shrink-0 text-muted" /><span className="min-w-0 break-words">{f.organization.trim()}</span></li>}
+            {f.notes.trim() && <li className="flex items-start gap-2"><Note size={18} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-muted" /><span className="min-w-0 break-words">{f.notes.trim()}</span></li>}
           </ul>
         </section>
 
