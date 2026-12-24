@@ -25,7 +25,8 @@ export default function StatusBadge({ status, deleted = false, tickOnPhone = fal
   const tone = TONE[deleted ? 'deleted' : status] ?? TONE.checked_out;
   return (
     <span className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-sm font-semibold leading-5 transition-colors duration-300 ${tone} ${tick ? (tickOnly ? 'px-1' : 'max-sm:px-1') : ''}`}>
-      <Icon size={14} weight="bold" aria-hidden="true" className="shrink-0" />
+      {/* The tick is a lone thin line even in bold, so it is drawn a little larger with a stroke around it. */}
+      <Icon size={Icon === Check ? 16 : 14} weight="bold" aria-hidden="true" className="shrink-0" {...(Icon === Check ? { stroke: 'currentColor', strokeWidth: 14, strokeLinejoin: 'round' } : {})} />
       {tick ? <span className={tickOnly ? 'sr-only' : 'max-sm:sr-only'}>{STATUS_LABEL[status]}</span> : children ?? STATUS_LABEL[status]}
     </span>
   );
