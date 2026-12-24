@@ -61,9 +61,9 @@ const TONES = {
   calm: { text: 'text-ink', on: 'bg-surface-2', ring: 'var(--ink)', dots: 'text-ink!' },
 };
 
-// One of the figures: a title, the big number with what it counts beside it, and one supporting line. Choosing it fills the list.
+// One of the figures: a title, and the big number with what it counts beside it. Choosing it fills the list.
 // The three dots (their own button, beside the card) choose what the number counts. `wide` takes the full row (On hold, last).
-function Figure({ title, value, name, tone, notes, active, onPick, measure, onMeasure, loading = false, wide = false, index, arrive }) {
+function Figure({ title, value, name, tone, active, onPick, measure, onMeasure, loading = false, wide = false, index, arrive }) {
   const t = TONES[tone];
   const still = useReducedMotion();
   const chosen = active && !loading;
@@ -77,19 +77,14 @@ function Figure({ title, value, name, tone, notes, active, onPick, measure, onMe
         aria-pressed={loading ? undefined : active}
         onClick={loading ? undefined : onPick}
         tilt={loading ? 0 : 4}
-        className={`h-full w-full rounded-xl border p-3 text-left ${wide ? 'grid grid-cols-[minmax(0,1fr)_auto] content-center items-end gap-x-3 xl:flex xl:flex-col xl:items-stretch xl:justify-start' : 'flex flex-col'} ${chosen ? `border-transparent ${t.on}` : 'border-line bg-surface'}`}
+        className={`h-full w-full rounded-xl border p-3 text-left flex flex-col ${chosen ? `border-transparent ${t.on}` : 'border-line bg-surface'}`}
       >
         {chosen && (
           <motion.span layoutId="figure-ring" aria-hidden="true" transition={still ? { duration: 0 } : { duration: 0.25, ease: [0.77, 0, 0.175, 1] }} className="pointer-events-none absolute -inset-px" style={{ borderRadius: 16, boxShadow: `inset 0 0 0 2px ${t.ring}` }} />
         )}
-        <span className={`flex h-5 items-center whitespace-nowrap pr-6 text-[0.9375rem] font-semibold leading-5 ${wide ? 'col-span-2' : ''}`}>{loading ? <Sk className="h-4 w-20" /> : title}</span>
+        <span className="flex h-5 items-center whitespace-nowrap pr-6 text-[0.9375rem] font-semibold leading-5">{loading ? <Sk className="h-4 w-20" /> : title}</span>
         <span style={at} className={`mt-1 flex h-9 min-w-0 items-baseline gap-2 whitespace-nowrap ${t.text} ${rise}`}>
           {loading ? <Sk className="h-7 w-16" /> : <><span className={`t-figure ${t.text}`}><RollNumber value={value} /></span><span className="truncate text-[0.9375rem] font-medium">{name}</span></>}
-        </span>
-        <span style={at} className={`mt-1 flex min-h-5 flex-wrap items-center gap-x-3 text-[0.9375rem] leading-5 text-muted ${wide ? 'justify-end self-end xl:justify-start xl:self-auto' : ''} ${rise}`}>
-          {loading ? <Sk className="h-4 w-24" /> : notes.map(([label, n]) => (
-            <span key={label} className="whitespace-nowrap">{label} <span className="font-semibold tabular-nums text-ink"><RollNumber value={n} /></span></span>
-          ))}
         </span>
       </ShineCard>
       {!loading && <MeasureMenu label={title} value={measure} onPick={onMeasure} className="absolute right-0 top-0" dots={chosen ? t.dots : 'text-muted'} />}
@@ -383,20 +378,15 @@ export default function OverviewPage() {
         <div className="flex min-h-0 flex-col gap-4 lg:flex-1">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3 xl:grid-cols-5">
             <Figure index={0} arrive={arrive} loading={!ready} title="Arrivals" name={MEASURE_NAME[measures.arrivals].toLowerCase()} value={count(arrivals, measures.arrivals)} tone="arriving" active={kind === 'arrivals'} onPick={() => choose('arrivals')}
-              measure={measures.arrivals} onMeasure={(m) => setMeasure({ ...measures, arrivals: m })}
-              notes={[['Checked in', count(arrivals.filter((r) => isDone('arrivals', r.first.status)), measures.arrivals)]]} />
+              measure={measures.arrivals} onMeasure={(m) => setMeasure({ ...measures, arrivals: m })} />
             <Figure index={1} arrive={arrive} loading={!ready} title="Departures" name={MEASURE_NAME[measures.departures].toLowerCase()} value={count(departures, measures.departures)} tone="leaving" active={kind === 'departures'} onPick={() => choose('departures')}
-              measure={measures.departures} onMeasure={(m) => setMeasure({ ...measures, departures: m })}
-              notes={[['Checked out', count(departures.filter((r) => isDone('departures', r.first.status)), measures.departures)]]} />
+              measure={measures.departures} onMeasure={(m) => setMeasure({ ...measures, departures: m })} />
             <Figure index={2} arrive={arrive} loading={!ready} title="In the house" name={measures.house === 'rooms' ? 'rooms in use' : MEASURE_NAME[measures.house].toLowerCase()} value={count(inHouse, measures.house)} tone="calm" active={kind === 'house'} onPick={() => choose('house')}
-              measure={measures.house} onMeasure={(m) => setMeasure({ ...measures, house: m })}
-              notes={[['Adults', adults], ...(children ? [['Children', children]] : [])]} />
+              measure={measures.house} onMeasure={(m) => setMeasure({ ...measures, house: m })} />
             <Figure index={3} arrive={arrive} loading={!ready} title="Upcoming" name={MEASURE_NAME[measures.upcoming].toLowerCase()} value={count(upcoming, measures.upcoming)} tone="calm" active={kind === 'upcoming'} onPick={() => choose('upcoming')}
-              measure={measures.upcoming} onMeasure={(m) => setMeasure({ ...measures, upcoming: m })}
-              notes={[['Next 7 days', count(upcoming.filter((r) => r.first.check_in < addDays(d, 8)), measures.upcoming)]]} />
+              measure={measures.upcoming} onMeasure={(m) => setMeasure({ ...measures, upcoming: m })} />
             <Figure index={4} arrive={arrive} wide loading={!ready} title="On hold" name={measures.holds === 'bookings' ? 'holds' : MEASURE_NAME[measures.holds].toLowerCase()} value={count(holdRows, measures.holds)} tone="hold" active={kind === 'holds'} onPick={() => choose('holds')}
-              measure={measures.holds} onMeasure={(m) => setMeasure({ ...measures, holds: m })}
-              notes={[measures.holds === 'rooms' ? ['Holds', holdRows.length] : ['Rooms', count(holdRows, 'rooms')]]} />
+              measure={measures.holds} onMeasure={(m) => setMeasure({ ...measures, holds: m })} />
           </div>
 
           {parts.week !== false && (
