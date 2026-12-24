@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { NEW_BOOKING, restoreDraft } from '../lib/newBooking';
 import DateField from '../components/DateField';
-import { Bed, Buildings, CalendarBlank, Hourglass, Phone, Plus, Stack, Tag } from '@phosphor-icons/react';
+import { Bed, Buildings, CalendarBlank, Hourglass, Moon, Phone, PhoneSlash, Plus, Stack, Tag } from '@phosphor-icons/react';
+import { CheckInIcon, CheckOutIcon } from '../components/StayIcons';
 import { useRouter } from 'next/router';
 import Layout from '../components/Layout';
 import ListPageSkeleton, { ListRowsSkeleton } from '../components/ListPageSkeleton';
@@ -267,11 +268,11 @@ export default function Bookings() {
   const todayStr = today();
   const toneBg = (c) => ({ fill: c.bg, edge: c.border });
   const quick = [
-    { key: 'arrive', label: 'Arriving today', on: rby === 'check_in' && df === todayStr && dt === todayStr, tone: toneBg(stayColor('checkIn', settings)), onToggle: () => setParams(rby === 'check_in' && df === todayStr && dt === todayStr ? { rby: '', df: '', dt: '' } : { rby: 'check_in', df: todayStr, dt: todayStr }) },
-    { key: 'leave', label: 'Leaving today', on: rby === 'check_out' && df === todayStr && dt === todayStr, tone: toneBg(stayColor('checkOut', settings)), onToggle: () => setParams(rby === 'check_out' && df === todayStr && dt === todayStr ? { rby: '', df: '', dt: '' } : { rby: 'check_out', df: todayStr, dt: todayStr }) },
-    { key: 'house', label: 'In house', on: tab === 'current', onToggle: () => setParams({ tab: tab === 'current' ? 'upcoming' : 'current', dir: '' }) },
-    { key: 'long', label: 'Long stays', on: nmin === '7' && !nmax, onToggle: () => setParams(nmin === '7' && !nmax ? { nmin: '' } : { nmin: '7', nmax: '' }) },
-    { key: 'nocontact', label: 'No phone or email', on: contact === 'no', onToggle: () => setParams({ contact: contact === 'no' ? '' : 'no' }) },
+    { key: 'arrive', label: 'Arriving today', Icon: CheckInIcon, on: rby === 'check_in' && df === todayStr && dt === todayStr, tone: toneBg(stayColor('checkIn', settings)), onToggle: () => setParams(rby === 'check_in' && df === todayStr && dt === todayStr ? { rby: '', df: '', dt: '' } : { rby: 'check_in', df: todayStr, dt: todayStr }) },
+    { key: 'leave', label: 'Leaving today', Icon: CheckOutIcon, on: rby === 'check_out' && df === todayStr && dt === todayStr, tone: toneBg(stayColor('checkOut', settings)), onToggle: () => setParams(rby === 'check_out' && df === todayStr && dt === todayStr ? { rby: '', df: '', dt: '' } : { rby: 'check_out', df: todayStr, dt: todayStr }) },
+    { key: 'house', label: 'In house', Icon: Bed, on: tab === 'current', onToggle: () => setParams({ tab: tab === 'current' ? 'upcoming' : 'current', dir: '' }) },
+    { key: 'long', label: 'Long stays', Icon: Moon, on: nmin === '7' && !nmax, onToggle: () => setParams(nmin === '7' && !nmax ? { nmin: '' } : { nmin: '7', nmax: '' }) },
+    { key: 'nocontact', label: 'No phone or email', Icon: PhoneSlash, on: contact === 'no', onToggle: () => setParams({ contact: contact === 'no' ? '' : 'no' }) },
   ].filter(Boolean);
   // The filters, as chips under the search box (see FilterBar). Each one reads and writes the same URL params as before.
   const roomNumber = (id) => (rooms.data ?? []).find((r) => String(r.id) === id)?.number ?? id;
@@ -373,7 +374,9 @@ export default function Bookings() {
     activeCount,
   };
   const chooseList = (key) => setParams({ tab: key, dir: '' });
-  const panel = <FilterSortPanel {...sorting} filters={TABS} filter={active.key} onFilter={chooseList} onClearAll={() => setParams(CLEAR_FILTERS)} />;
+  // In the panel, In house is left out: the Show list right above the quick filters has it.
+  const viewsBar = <ViewsBar rows={!phone} quick={!phone ? quick.filter((f) => f.key !== 'house') : quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} />;
+  const panel = <FilterSortPanel {...sorting} quick={viewsBar} filters={TABS} filter={active.key} onFilter={chooseList} />;
   const summary = `${active.label}${activeCount ? `, ${activeCount} ${activeCount === 1 ? 'filter' : 'filters'}` : ''}, ${SORTS.find(([v]) => v === sort)?.[1] ?? ''}`;
 
   // Until the list and the saved views are both in, the whole page is its outline, so nothing shifts as they arrive.
@@ -385,10 +388,9 @@ export default function Bookings() {
   const headed = Boolean(groupMode) || (tab !== 'deleted' && pinnedIds.length > 0);
 
   if (outline) {
-    return <Layout title="Bookings"><ListPageSkeleton title="Bookings" phoneTitle={active.label} label="Loading bookings" filterRow={<FilterChips fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} />} headed={headed} counted={Boolean(search || activeCount)} filterHeight={61} groups={headed ? [1, 2, 2, 2] : undefined} dock={wide} gridClass={wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''} /></Layout>;
+    return <Layout title="Bookings"><ListPageSkeleton title="Bookings" phoneTitle={active.label} label="Loading bookings" filterRow={<FilterChips fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} />} headed={headed} counted={Boolean(search || activeCount)} groups={headed ? [1, 2, 2, 2] : undefined} dock={wide} gridClass={wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''} /></Layout>;
   }
 
-  const viewsBar = (stacked) => <ViewsBar stacked={stacked} quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} />;
   const searchBox = <SearchBox value={q} onChange={setQ} label="Search guest, organization or label" placeholder={phone ? (narrow ? 'Search…' : 'Search bookings…') : 'Search by name, initials (ZB) or month…'} />;
   const newButton = (
     <button type="button" className="btn btn-primary shrink-0 sm:w-40" disabled={!rooms.data?.length} onClick={newBooking}>
@@ -473,7 +475,7 @@ export default function Bookings() {
             <div className="min-w-0 flex-1">{searchBox}</div>
             <PhoneFilter activeCount={activeCount} onClear={() => setParams(CLEAR_FILTERS)} count={rows.length} one="Booking" many="Bookings">
               <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
-                {viewsBar(true)}
+                {viewsBar}
                 <FilterSortPanel {...sorting} more={<MoreFilters fields={filterFields} />} />
               </div>
             </PhoneFilter>
@@ -496,11 +498,10 @@ export default function Bookings() {
           </div>
 
           {!wide && <FilterDock wide={false} summary={summary}>{panel}</FilterDock>}
-          {/* Search, filters and saved views are one centred column that stays under the navbar while the list scrolls; the list uses the full width. */}
-          <div className="sticky top-[calc(3.5rem+var(--app-top))] z-20 shrink-0 bg-canvas pb-3 pt-1 lg:static">
-            <div className="mx-auto w-full max-w-4xl space-y-3">
+          {/* Search and the filters that are on are one centred column that stays under the navbar while the list scrolls; the list uses the full width. */}
+          <div className="sticky top-[calc(3.5rem+var(--app-top))] z-20 shrink-0 bg-canvas pb-3 pt-1 lg:static lg:pb-0">
+            <div className="mx-auto w-full max-w-4xl">
               <FilterBar fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} search={searchBox} />
-              {viewsBar(false)}
             </div>
           </div>
 

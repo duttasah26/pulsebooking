@@ -1,10 +1,10 @@
 import { CaretDown } from '@phosphor-icons/react';
 
 // The Bookings and Guests pages in outline, shown until the list and the saved views are both in, so the page appears once, complete, and nothing
-// shifts as pieces arrive. It has the same frame as the real page, to the pixel: the title and its button, the search and Filter, the quick
-// filters (their real widths), and the list as one bordered card of rows with the same height as a real row.
+// shifts as pieces arrive. It has the same frame as the real page, to the pixel: the title and its button, the search and Filter,
+// and the list as one bordered card of rows with the same height as a real row.
 //   title: the page title (real text: it never changes)    tabs: the Guests page's three lists    action: width of the main button
-//   chips: widths of the quick filters    groups: for a list in groups, the rows in each ([2, 1, 3] = three groups)    rows: for a flat list, how many
+//   groups: for a list in groups, the rows in each ([2, 1, 3] = three groups)    rows: for a flat list, how many
 //   avatar: a row starts with a round initials badge (guests) instead of a small status circle (bookings)
 //   gridClass: the page's own grid (with the filter panel's column when it is docked)    dock / dockHeight: draw the filter panel's place
 function Block({ className = '', i = 0, style }) {
@@ -80,13 +80,13 @@ export function ListRowsSkeleton({ rows = 6, avatar = false, label }) {
   );
 }
 
-//   filterHeight: the Filter & Sort card's height above the search on a tablet (its summary wraps, so Bookings is taller than Guests)
+//   filterHeight: the Filter & Sort card's height above the search on a tablet
 //   phoneTitle: the list's name in a phone's title    phoneButton: the words of the button beside it (Guests)
 //   filterRow: the chips of the filters already on (the real ones, so they wrap as they will)    counted: the line that says how many matched
 //   headed: the phone's list has headings (letters for guests, date groups for bookings)
 // Below the desktop width a tablet also has the Filter & Sort card. A phone has two rows of controls: the title (the list switch) and
 // the search beside Filter, then rows 73px (guests) or 65px (bookings) high, border included.
-export default function ListPageSkeleton({ title, phoneTitle = title, phoneButton, filterRow = null, headed = true, counted = false, label, tabs = false, action = 160, chips = [119, 150, 148, 88, 104, 155], groups, rows = 6, avatar = false, gridClass = '', dock = false, dockHeight = 691, filterHeight = 49 }) {
+export default function ListPageSkeleton({ title, phoneTitle = title, phoneButton, filterRow = null, headed = true, counted = false, label, tabs = false, action = 160, groups, rows = 6, avatar = false, gridClass = '', dock = false, dockHeight = 691, filterHeight = 48 }) {
   return (
     <div aria-busy="true" aria-label={label}>
       {/* A phone, upright or sideways. Chosen by CSS, so it is right from the first paint. */}
@@ -126,14 +126,9 @@ export default function ListPageSkeleton({ title, phoneTitle = title, phoneButto
             </div>
           </div>
           <Block className="shrink-0 rounded-lg lg:hidden" i={1} style={{ height: filterHeight }} />
-          <div className="shrink-0 pb-3 pt-1">
+          <div className="shrink-0 pb-3 pt-1 lg:pb-0">
             <div className="mx-auto w-full max-w-4xl">
               <div className="flex gap-2"><Block className="h-12 min-w-0 flex-1 rounded-lg lg:h-11" /><Block className="h-12 w-40 rounded-lg lg:h-11" i={1} /></div>
-              <div className="mt-3 flex items-center gap-2">
-                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2 py-1">
-                  {chips.map((w, i) => <Block key={i} className="h-tap rounded-lg lg:h-10" i={i} style={{ width: w }} />)}
-                </div>
-              </div>
             </div>
           </div>
           <div className="min-h-0 overflow-hidden lg:flex-1 lg:overflow-y-auto">

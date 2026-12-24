@@ -7,11 +7,12 @@ import { FoldSection } from '../FilterParts';
   The contents of a filter and sort dock: a list of filters (each with an icon), more filters, a "sort by" with an optional
   "then by", and the look of the list. Used by the Bookings page and the Guests page, each with its own choices.
     filters: [{ key, label, Icon }]   sorts: [[value, label]]
+    quick: the quick filters and saved views (ViewsBar)
     extra: more controls shown under the filters (rooms, status, organization, dates ...)
     showHolds / onShowHolds: optional "show on-hold bookings" switch (leave out to hide it)
     sort2 / onSort2 / direction2 / onDirection2: the second sort, used to break ties ("" is none)
     more: further filters, folded between the sort and the look (the phone's Filter sheet)
-    look: the columns and row size controls (ViewOptions)    activeCount / onClearAll: how many filters are on, and a way to clear them
+    look: the columns and row size controls (ViewOptions)    activeCount: how many filters are on
 */
 function Direction({ value, onChange, label }) {
   return (
@@ -32,18 +33,11 @@ function Direction({ value, onChange, label }) {
 }
 
 export default function FilterSortPanel({
-  filters, filter, onFilter, extra, showHolds, onShowHolds, sorts, sort, onSort, direction, onDirection,
-  sort2, onSort2, direction2, onDirection2, look, more, activeCount = 0, onClearAll, foldId = 'list',
+  filters, filter, onFilter, quick, extra, showHolds, onShowHolds, sorts, sort, onSort, direction, onDirection,
+  sort2, onSort2, direction2, onDirection2, look, more, activeCount = 0, foldId = 'list',
 }) {
   return (
     <div className="space-y-6 pb-6">
-      {activeCount > 0 && onClearAll && (
-        <button type="button" className="btn btn-quiet w-full justify-between gap-2 px-4" onClick={onClearAll}>
-          <span><span className="font-mono font-semibold">{activeCount}</span> {activeCount === 1 ? 'filter' : 'filters'} on</span>
-          <span className="font-semibold">Clear All</span>
-        </button>
-      )}
-
       {filters && (
         <fieldset>
           <FieldLabel icon={Funnel} as="legend">Show</FieldLabel>
@@ -62,6 +56,13 @@ export default function FilterSortPanel({
             ))}
           </div>
         </fieldset>
+      )}
+
+      {quick && (
+        <div>
+          <FieldLabel as="p">Quick filters</FieldLabel>
+          {quick}
+        </div>
       )}
 
       {extra}

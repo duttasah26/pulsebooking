@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState } from 'react';
 import DateField from '../components/DateField';
-import { Bed, Buildings, CalendarBlank, Hash, Phone, Plus, Stack, Trash, Users } from '@phosphor-icons/react';
+import { Bed, Buildings, CalendarBlank, Hash, Phone, PhoneSlash, Plus, Stack, Star, Trash, Users } from '@phosphor-icons/react';
 import Layout from '../components/Layout';
 import ListPageSkeleton, { ListRowsSkeleton } from '../components/ListPageSkeleton';
 import FilterDock, { FilterChips, MoreFilters, PhoneFilter } from '../components/FilterDock';
@@ -110,10 +110,10 @@ export default function Guests() {
 
   // One-tap filters beside Standard.
   const quick = [
-    { key: 'regulars', label: 'Regulars', on: smin === '3' && !smax, onToggle: () => setParams(smin === '3' && !smax ? { smin: '' } : { smin: '3', smax: '' }) },
-    { key: 'month', label: 'Stayed this month', on: from === monthStart(today()) && to === today(), onToggle: () => setParams(from === monthStart(today()) && to === today() ? { from: '', to: '' } : { from: monthStart(today()), to: today() }) },
-    { key: 'phone', label: 'Has a phone', on: contact === 'phone', onToggle: () => setParams({ contact: contact === 'phone' ? '' : 'phone' }) },
-    { key: 'nocontact', label: 'No phone or email', on: contact === 'none', onToggle: () => setParams({ contact: contact === 'none' ? '' : 'none' }) },
+    { key: 'regulars', label: 'Regulars', Icon: Star, on: smin === '3' && !smax, onToggle: () => setParams(smin === '3' && !smax ? { smin: '' } : { smin: '3', smax: '' }) },
+    { key: 'month', label: 'Stayed this month', Icon: CalendarBlank, on: from === monthStart(today()) && to === today(), onToggle: () => setParams(from === monthStart(today()) && to === today() ? { from: '', to: '' } : { from: monthStart(today()), to: today() }) },
+    { key: 'phone', label: 'Has a phone', Icon: Phone, on: contact === 'phone', onToggle: () => setParams({ contact: contact === 'phone' ? '' : 'phone' }) },
+    { key: 'nocontact', label: 'No phone or email', Icon: PhoneSlash, on: contact === 'none', onToggle: () => setParams({ contact: contact === 'none' ? '' : 'none' }) },
   ];
   // The filters, as chips under the search box (see FilterBar). Each one reads and writes the same URL params as before.
   const roomNumber = (id) => (rooms.data ?? []).find((r) => String(r.id) === id)?.number ?? id;
@@ -185,10 +185,11 @@ export default function Guests() {
     look,
     activeCount,
   };
+  const viewsBar = <ViewsBar rows={!phone} quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} />;
   const panel = (
     <FilterSortPanel
       {...sorting}
-      onClearAll={() => setParams(CLEAR_FILTERS)}
+      quick={viewsBar}
     />
   );
   const summary = `${SORTS.find(([v]) => v === sort)?.[1] ?? ''}${activeCount ? `, ${activeCount} ${activeCount === 1 ? 'filter' : 'filters'}` : ''}`;
@@ -200,12 +201,11 @@ export default function Guests() {
   useWash(listRef, guests.map((g) => [g.id, JSON.stringify(g)]));
 
   if (outline) {
-    return <Layout title="Guests"><ListPageSkeleton title="Guests" label="Loading guests" tabs avatar phoneButton="New Guest" filterRow={<FilterChips fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} />} headed={sort === 'name' && !search} counted={Boolean(search || activeCount)} rows={8} chips={[119, 91, 153, 116, 155]} dockHeight={447} dock={wide} gridClass={wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''} /></Layout>;
+    return <Layout title="Guests"><ListPageSkeleton title="Guests" label="Loading guests" tabs avatar phoneButton="New Guest" filterRow={<FilterChips fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} />} headed={sort === 'name' && !search} counted={Boolean(search || activeCount)} rows={8} dockHeight={447} dock={wide} gridClass={wide ? (dockOpen ? DOCK_GRID.narrow.open : DOCK_GRID.narrow.folded) : ''} /></Layout>;
   }
 
   const newGuest = (name = '') => { setNewName(name); setOpen('new'); };
   const lettered = phone && sort === 'name' && !search;
-  const viewsBar = (stacked) => <ViewsBar stacked={stacked} quick={quick} views={views} loading={viewsLoading} current={current} onApply={applyView} onReset={resetView} onSave={(name) => saveView(name, current)} onDelete={removeView} />;
   const searchBox = <SearchBox value={q} onChange={setQ} label="Search guests" placeholder={phone ? (narrow ? 'Search…' : 'Search guests…') : 'Search by name, initials (ZB), month, phone, email…'} />;
   const deleted = <DeletedGuests onShowGuests={() => setParams({ tab: 'guests' })} onRestored={() => { list.reload(); dupes.reload(); }} />;
   const companies = <CompanyList onNewGuest={() => newGuest()} onSearchGuests={(name) => { setParams({ tab: 'guests', org: name }); }} />;
@@ -294,7 +294,7 @@ export default function Guests() {
                   <div className="min-w-0 flex-1">{searchBox}</div>
                   <PhoneFilter activeCount={activeCount} onClear={() => setParams(CLEAR_FILTERS)} count={guests.length} one="Guest" many="Guests">
                     <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
-                      {viewsBar(true)}
+                      {viewsBar}
                       <FilterSortPanel {...sorting} more={<MoreFilters fields={filterFields} />} />
                     </div>
                   </PhoneFilter>
@@ -332,11 +332,10 @@ export default function Guests() {
           {tab === 'companies' && <div ref={listRef} className="min-h-0 lg:flex-1 lg:overflow-y-auto">{companies}</div>}
           {tab === 'guests' && <>
           {!wide && <FilterDock wide={false} summary={summary}>{panel}</FilterDock>}
-          {/* Search, filters and saved views are one centred column that stays under the navbar while the list scrolls; the list uses the full width. */}
-          <div className="sticky top-[calc(3.5rem+var(--app-top))] z-20 shrink-0 bg-canvas pb-3 pt-1 lg:static">
-            <div className="mx-auto w-full max-w-4xl space-y-3">
+          {/* Search and the filters that are on are one centred column that stays under the navbar while the list scrolls; the list uses the full width. */}
+          <div className="sticky top-[calc(3.5rem+var(--app-top))] z-20 shrink-0 bg-canvas pb-3 pt-1 lg:static lg:pb-0">
+            <div className="mx-auto w-full max-w-4xl">
               <FilterBar fields={filterFields} onClearAll={() => setParams(CLEAR_FILTERS)} search={searchBox} />
-              {viewsBar(false)}
             </div>
           </div>
           <div ref={listRef} className="min-h-0 space-y-6 lg:flex-1 lg:overflow-y-auto">{found}</div>
