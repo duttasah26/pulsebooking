@@ -6,6 +6,7 @@ import RollNumber from '../RollNumber';
 import { CalendarBlank, CaretDown, X } from '@phosphor-icons/react';
 import { addDays, daysInMonth, diffDays, fmtShort, monthStart, range, today } from '../../lib/dates';
 import { useApi } from '../../lib/useApi';
+import { removeFromList } from '../booking/removeFromList';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useKeepInView } from '../../lib/useKeepInView';
 import Sheet from '../Sheet';
@@ -269,6 +270,8 @@ export default function OverviewPage() {
   const soon = soonApi.data;
   const holds = holdsApi.data;
   const month = monthApi.data;
+  // A change shows in every list at once; the server is asked again after.
+  const change = (fn) => [soonApi, holdsApi, monthApi].forEach((a) => a.mutate(fn));
   const reload = () => { soonApi.reload(); holdsApi.reload(); monthApi.reload(); };
   const meApi = useApi('/api/me');
   const me = (meApi.data?.name ?? '').split('@')[0];
@@ -481,11 +484,15 @@ export default function OverviewPage() {
           rooms={rooms}
           onClose={() => setSheet(null)}
           onSaved={(message) => { reload(); if (message) toast({ message, duration: 3000, tone: 'done' }); }}
+          onRemove={(targets) => removeFromList({ targets, drop: (ids) => change((all) => all.filter((x) => !ids.has(x.id))), reload, toast })}
           onShowInCalendar={showInCalendar}
           onConfirm={async (b) => {
             setSheet(null);
             try {
-              await confirmHolds([b]);
+              const targets = b.members?.length ? b.members : [b];
+              const ids = new Set(targets.map((x) => x.id));
+              if (targets.some((x) => x.guest_id)) change((all) => all.map((x) => (ids.has(x.id) ? { ...x, status: 'confirmed' } : x)));
+              await confirmHolds(targets);
               toast({ message: 'Hold confirmed', duration: 3000, tone: 'done' });
               reload();
             } catch (err) {
@@ -493,6 +500,7 @@ export default function OverviewPage() {
                 setSheet({ mode: 'edit', booking: b });
                 toast({ message: err.message, important: true, tone: 'problem' });
               } else {
+                reload();
                 toast({ message: err.message, tone: 'problem' });
               }
             }

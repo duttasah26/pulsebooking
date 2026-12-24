@@ -14,12 +14,14 @@ export default function DeletedGuests({ onRestored, onShowGuests }) {
   const settled = useSettled('deleted-guests', Boolean(list.data));
 
   const restore = async (g) => {
+    list.mutate((all) => all.filter((x) => x.id !== g.id)); // gone from here at once; a refusal brings it back
     try {
       await api(`/api/guests/${g.id}/restore`, { method: 'POST' });
       toast({ message: `${g.name} restored`, duration: 3000, tone: 'done' });
       list.reload();
       onRestored?.();
     } catch (err) {
+      list.reload();
       toast({ message: `Could not restore: ${err.message}`, tone: 'problem' });
     }
   };

@@ -48,10 +48,10 @@ function GuestSkeleton({ row }) {
 
 // Loads a guest (id) or starts a new one (id === 'new') and shows the form in a sheet. From an existing guest, "Merge with
 // another guest" picks the other one and opens the merge screen (nothing changes until it is confirmed there).
-export default function GuestSheet({ id, row, initialName, onClose, onChanged }) {
+export default function GuestSheet({ id, row, initialName, onClose, onChanged, onDrop }) {
   const toast = useToast();
   const isNew = id === 'new';
-  const detail = useApi(isNew ? null : `/api/guests/${id}`);
+  const detail = useApi(isNew ? null : `/api/guests/${id}`, { fresh: true });
   const rooms = useApi('/api/rooms');
   const guest = detail.data;
   const [merge, setMerge] = useState(null); // null | 'pick' | { other }
@@ -91,6 +91,7 @@ export default function GuestSheet({ id, row, initialName, onClose, onChanged })
           guest={guest}
           rooms={rooms.data ?? []}
           onClose={onClose}
+          onDrop={onDrop}
           onChanged={() => { onChanged(); detail.reload(); }}
           toast={toast}
           onMerge={isNew ? undefined : () => setMerge('pick')}

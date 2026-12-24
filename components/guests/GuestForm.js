@@ -13,7 +13,7 @@ import { api } from '../../lib/useApi';
 
 // A guest's details (name is required; phone, email and organization are optional) and, for an existing guest,
 // every stay with Book Again. isNew creates a guest; otherwise it edits one.
-export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toast, onMerge, initialName = '' }) {
+export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, onDrop, toast, onMerge, initialName = '' }) {
   const [form, setForm] = useState({
     name: guest?.name ?? initialName, phone: guest?.phone ?? '', email: guest?.email ?? '',
     organization: guest?.organization ?? '', notes: guest?.notes ?? '', color: guest?.color ?? null,
@@ -34,8 +34,9 @@ export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toa
   const liveStays = (guest?.bookings ?? []).filter((b) => !b.deleted_at).length;
 
   const remove = async () => {
-    setError('');
-    setBusy(true);
+    // The guest leaves the list and the sheet closes at once; a refusal brings the guest back and says why.
+    onDrop?.(guest.id);
+    onClose();
     try {
       await api(`/api/guests/${guest.id}`, { method: 'DELETE' });
       toast({
@@ -54,10 +55,9 @@ export default function GuestForm({ isNew, guest, rooms, onClose, onChanged, toa
         },
       });
       onChanged();
-      onClose();
     } catch (err) {
-      setError(err.message);
-      setBusy(false);
+      onChanged();
+      toast({ message: `${guest.name} was not deleted: ${err.message}`, tone: 'problem' });
     }
   };
 

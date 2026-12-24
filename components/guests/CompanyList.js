@@ -22,10 +22,12 @@ export default function CompanyList({ onSearchGuests, onNewGuest }) {
   const company = companies.find((c) => c.name === open);
 
   const setColor = async (color) => {
+    list.mutate((all) => all.map((c) => (c.name === open ? { ...c, color } : c)));
     try {
       await api('/api/companies', { method: 'PATCH', body: { name: open, color } });
       list.reload();
     } catch (err) {
+      list.reload();
       toast({ message: `Could not save the colour: ${err.message}`, important: true, tone: 'problem' });
     }
   };

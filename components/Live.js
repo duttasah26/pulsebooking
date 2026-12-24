@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { ArrowCounterClockwise, Bed, WifiSlash, CalendarBlank, CalendarPlus, CheckCircle, Clock, MinusCircle, PencilSimple, Trash, User, Users, X, XCircle } from '@phosphor-icons/react';
-import { api } from '../lib/useApi';
+import { api, forgetAnswers } from '../lib/useApi';
 import { displayName } from '../lib/staff';
 import { addDays, fmtShort } from '../lib/dates';
 import Count from './Count';
@@ -159,7 +159,10 @@ export function LiveProvider({ children }) {
         misses = 0;
         setNet((s) => (s === 'off' ? 'back' : s));
         if (d.v !== version) {
-          if (version) window.dispatchEvent(new Event('pulse:data-changed'));
+          if (version) {
+            forgetAnswers();
+            window.dispatchEvent(new Event('pulse:data-changed'));
+          }
           version = d.v;
           receive(d.items ?? []);
         }

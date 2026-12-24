@@ -269,7 +269,7 @@ export default function Guests() {
 
   const sheets = (
     <>
-      {open && <GuestSheet id={open} initialName={newName} row={list.data?.find((g) => g.id === open)} onClose={() => setOpen(null)} onChanged={() => { list.reload(); dupes.reload(); }} />}
+      {open && <GuestSheet id={open} initialName={newName} row={list.data?.find((g) => g.id === open)} onClose={() => setOpen(null)} onDrop={(id) => list.mutate((all) => all.filter((g) => g.id !== id))} onChanged={() => { list.reload(); dupes.reload(); }} />}
       {merge && <MergeSheet a={merge.a} b={merge.b} onClose={() => setMerge(null)} onDone={merged} />}
     </>
   );

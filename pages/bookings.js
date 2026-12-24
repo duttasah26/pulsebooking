@@ -23,6 +23,7 @@ import { DOCK_GRID } from '../components/Dock';
 import { SORTS, TABS } from '../components/bookings/bookingTabs';
 import { useToast } from '../components/Toast';
 import { STATUS_LABEL, STATUS_OPTIONS } from '../lib/status';
+import { removeFromList } from '../components/booking/removeFromList';
 import { api, useApi } from '../lib/useApi';
 import { NeedGuestError, confirmHolds } from '../lib/holds';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -199,20 +200,28 @@ export default function Bookings() {
   const pinnedSec = sections[0]?.pinned ? sections[0] : null;
   const restSections = pinnedSec ? sections.slice(1) : sections;
 
+  // Every one-tap change shows on the list at once and the server is told after; if it refuses, the list goes back and says why.
+  const drop = (ids) => list.mutate((all) => all.filter((x) => !ids.has(x.id)));
+  const roomsOf = (b) => (b.members?.length ? b.members : [b]); // a row can stand for every room of one stay
   const restore = async (b) => {
+    const targets = roomsOf(b);
+    drop(new Set(targets.map((t) => t.id)));
     try {
-      await api(`/api/bookings/${b.id}/restore`, { method: 'POST' });
+      await Promise.all(targets.map((t) => api(`/api/bookings/${t.id}/restore`, { method: 'POST' })));
       toast({ message: `Restored ${b.name}`, duration: 3000, tone: 'done' });
-      list.reload();
     } catch (err) {
       toast({ message: `Could not restore: ${err.message}`, tone: 'problem' });
     }
+    list.reload();
   };
-  // One-click hold actions. Confirming turns every room of the hold into a booking (the hold needs a guest, or a label
-  // to name one after; otherwise its form opens). Cancelling removes the hold, and Undo puts it back.
+  // One-click hold actions. Confirming turns every room of the hold into a booking (the hold needs a guest; otherwise its form
+  // opens). Cancelling removes the hold, and Undo puts it back.
   const confirmHold = async (b) => {
+    const targets = roomsOf(b);
+    const ids = new Set(targets.map((t) => t.id));
+    if (targets.some((t) => t.guest_id)) list.mutate((all) => (active.key === 'hold' ? all.filter((x) => !ids.has(x.id)) : all.map((x) => (ids.has(x.id) ? { ...x, status: 'confirmed' } : x))));
     try {
-      await confirmHolds([b]);
+      await confirmHolds(targets);
       toast({ message: 'Hold confirmed', duration: 3000, tone: 'done' });
       list.reload();
     } catch (err) {
@@ -220,34 +229,13 @@ export default function Bookings() {
         setSheet({ mode: 'edit', booking: b });
         toast({ message: err.message, important: true, tone: 'problem' });
       } else {
+        list.reload();
         toast({ message: err.message, tone: 'problem' });
       }
     }
   };
-  const cancelHold = async (b) => {
-    try {
-      await api(`/api/bookings/${b.id}`, { method: 'DELETE' });
-      list.reload();
-      toast({
-        message: 'Hold cancelled',
-        tone: 'info',
-        removal: true,
-        actionLabel: 'Undo',
-        onAction: async () => {
-          await api('/api/bookings', {
-            method: 'POST',
-            body: {
-              room_ids: [b.room_id], check_in: b.check_in, check_out: b.check_out, status: 'on_hold', group_id: b.group_id,
-              color: b.color, label: b.label, organization: b.organization, check_in_time: b.check_in_time, check_out_time: b.check_out_time,
-            },
-          });
-          list.reload();
-        },
-      });
-    } catch (err) {
-      toast({ message: err.message, tone: 'problem' });
-    }
-  };
+  const removeRows = (targets) => removeFromList({ targets, drop, reload: list.reload, toast });
+  const cancelHold = (b) => removeRows(roomsOf(b));
   // The booking on the calendar: the address names the view, the days and the booking, and the calendar opens it.
   const showInCalendar = (b) => router.push({ pathname: '/', query: { view: 'timeline', date: addDays(b.check_in, -3), span: 21, open: b.id } });
   const saved = (message) => {
@@ -459,6 +447,7 @@ export default function Bookings() {
       rooms={rooms.data ?? []}
       onClose={() => setSheet(null)}
       onSaved={saved}
+      onRemove={removeRows}
       onShowInCalendar={showInCalendar}
       onConfirm={(b) => { setSheet(null); confirmHold(b); }}
     />

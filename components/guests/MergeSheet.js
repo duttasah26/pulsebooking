@@ -39,8 +39,8 @@ function Card({ guest, keep, onKeep }) {
 
 export default function MergeSheet({ a, b, onClose, onDone }) {
   const toast = useToast();
-  const first = useApi(`/api/guests/${a}`);
-  const second = useApi(`/api/guests/${b}`);
+  const first = useApi(`/api/guests/${a}`, { fresh: true });
+  const second = useApi(`/api/guests/${b}`, { fresh: true });
   const [keepId, setKeepId] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
