@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import CompanyPicker from '../CompanyPicker';
 import DateField from '../DateField';
-import { ArrowRight, CaretDown, WarningCircle, Baby, Bed, Buildings, CalendarBlank, Palette, Suitcase, Tag, User, Users, Plus, X, Megaphone, Note, Receipt } from '@phosphor-icons/react';
+import { ArrowRight, Check, Clock, CaretDown, WarningCircle, Baby, Bed, Buildings, CalendarBlank, Palette, Suitcase, Tag, User, Users, Plus, X, Megaphone, Note, Receipt } from '@phosphor-icons/react';
 import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import FieldLabel from '../FieldLabel';
 import GuestPicker from '../GuestPicker';
@@ -556,6 +556,7 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
               colour={f.isHold ? 'btn-hold-solid' : 'btn-primary'}
               className="btn-lg min-h-13 flex-1"
               state={f.saved ? 'saved' : f.busy ? 'saving' : 'idle'}
+              icon={f.isHold ? Clock : Check}
               words={{ idle: confirmLabel, saving: 'Saving', saved: 'Saved' }}
             />
           )}

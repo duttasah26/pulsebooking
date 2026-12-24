@@ -1,4 +1,4 @@
-import { Clock } from '@phosphor-icons/react';
+import { Check, Clock } from '@phosphor-icons/react';
 import SaveButton from '../SaveButton';
 import SaveToast from '../SaveToast';
 
@@ -31,7 +31,7 @@ export default function FormFooter({ f, onCancel, phone = false, asking = false,
         ) : isHoldEdit ? (
           <div key="hold" role="group" aria-label="Save" className="flex gap-3">
             <button type="button" className={`btn btn-hold ${HALF}`} onClick={() => f.submit(true)} disabled={saving}>Keep on Hold</button>
-            <SaveButton className={HALF} state={state} words={{ idle: 'Confirm', saving: 'Saving', saved: 'Confirmed' }} onClick={() => f.submit(false, 'confirmed')} />
+            <SaveButton className={HALF} state={state} icon={Check} words={{ idle: 'Confirm', saving: 'Saving', saved: 'Confirmed' }} onClick={() => f.submit(false, 'confirmed')} />
           </div>
         ) : (
           <div key="edit" role="group" aria-label="Save" className="flex gap-3">
@@ -76,6 +76,7 @@ export default function FormFooter({ f, onCancel, phone = false, asking = false,
           colour={f.isHold && !isHoldEdit ? 'btn-hold-solid' : 'btn-primary'}
           className="btn-lg min-h-13 flex-1"
           state={f.saved ? 'saved' : saving ? 'saving' : 'idle'}
+          icon={f.isHold && !isHoldEdit ? Clock : Check}
           words={{ idle: !isHoldEdit && roomIds.length > 1 ? `Confirm ${roomIds.length} Rooms` : 'Confirm Booking', saving: 'Saving', saved: 'Saved' }}
         />
       </div>

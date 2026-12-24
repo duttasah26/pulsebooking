@@ -18,10 +18,11 @@ export const WORD_MIN = 500; // once Saving shows, it stays at least this long
 export const HOLD_SAVED = 900; // Saved is read, then onDone
 
 //   state: 'idle' | 'saving' | 'saved'    words: { idle, saving, saved }
+//   icon: a Phosphor icon before the resting word (the tick on Confirm Booking, the clock on Place Hold)
 //   changed: false turns it off (grey, words still readable); forms that create something leave it out
 //   onDone(): Saved has been read, so the field or form may close
 //   colour: the fill while it is on (btn-primary, btn-hold); className: size and layout, kept when it is off; type and form for submits
-export default function SaveButton({ state = 'idle', words, changed = true, disabled, onDone, colour = 'btn-primary', className = '', type = 'button', onClick, ...rest }) {
+export default function SaveButton({ state = 'idle', words, icon: Icon, changed = true, disabled, onDone, colour = 'btn-primary', className = '', type = 'button', onClick, ...rest }) {
   const off = state === 'idle' && (!changed || disabled);
   const [shown, setShown] = useState(state);
   const spoke = useRef(0); // when Saving appeared
@@ -75,12 +76,13 @@ export default function SaveButton({ state = 'idle', words, changed = true, disa
         {/* Every word, unseen, holds the room for the widest, so the button keeps its width. */}
         {Object.keys(words).map((s) => (
           <span key={s} aria-hidden="true" className="invisible flex gap-2 [grid-area:1/1]">
-            {s === 'saved' && <span className="w-5" />}
+            {(s === 'saved' || (s === 'idle' && Icon)) && <span className="w-5" />}
             {words[s]}
           </span>
         ))}
         {faces.map(([key, s, motion]) => (
           <span key={key} aria-hidden="true" className={`flex items-center gap-2 [grid-area:1/1] ${motion}`}>
+            {s === 'idle' && Icon && <Icon size={20} weight="bold" />}
             {s === 'saved' && <DrawCheck className="[&_path]:[animation-duration:250ms]" />}
             {words[s]}
           </span>
