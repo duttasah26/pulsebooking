@@ -116,7 +116,7 @@ export default function ListPageSkeleton({ title, phoneTitle = title, phoneButto
         <div className="flex gap-2 py-1"><Block className="h-12 min-w-0 flex-1 rounded-lg" /><Block className="h-12 w-[89px] rounded-lg" i={1} /></div>
         {filterRow}
         {counted && <div className="py-1"><Block className="h-5 w-32 rounded-md" i={1} /></div>}
-        {headed && !avatar ? <div className="mt-2"><Groups groups={groups ?? [rows]} row={(i, key) => <PhoneBookingRow key={key} i={i} />} /></div> : (
+        {headed && !avatar ? <div className="mt-4"><Groups groups={groups ?? [rows]} row={(i, key) => <PhoneBookingRow key={key} i={i} />} /></div> : (
         <ul className={`divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface ${counted ? 'mt-2' : ''}`}>
           {!headed
             ? Array.from({ length: rows }, (_, r) => (avatar ? <PhoneGuestRow key={r} i={r} /> : <PhoneBookingRow key={r} i={r} />))

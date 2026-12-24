@@ -432,7 +432,7 @@ export default function Bookings() {
             </div>
           </div>
         )}
-        <div className={`space-y-6 transition-opacity ${list.loading ? 'opacity-70' : ''} ${settled ? SETTLED : ''} ${phone && !counted && !pinnedSec && !headed ? '!mt-0' : ''}`}>
+        <div className={`space-y-6 transition-opacity ${list.loading ? 'opacity-70' : ''} ${settled ? SETTLED : ''} ${phone && !counted && !pinnedSec && !headed ? '!mt-0' : phone && headed && !pinnedSec ? '!mt-4' : ''}`}>
           {restSections.map(renderSection)}
         </div>
         </>
