@@ -1,11 +1,14 @@
 import sql from '../../lib/db';
 import { HttpError, actor, route } from '../../lib/api';
 import { TOOLS, todayIST } from '../../lib/assistantTools';
+import { SHOWABLE, confirmPart, partInWords, takePart } from '../../lib/assistantParts';
 
 // A chat answer can take a few model calls (one per tool it uses), so allow it more than the default time on Vercel.
 export const config = { maxDuration: 30 };
 
-// POST /api/assistant  { messages: [{ role: 'user' | 'assistant', text }] }  ->  { reply }
+// POST /api/assistant  { messages: [{ role: 'user' | 'assistant', text }] }  ->  { reply, booked, part?, shown? }
+//   part: what the answer shows besides words (lib/assistantParts.js); shown: the same in words, to send back with the chat
+// POST /api/assistant  { confirm: { name, args } }  ->  { reply, booked }   the button of a change waiting for a yes: runs it, without the model
 // Talks to Google's Gemini API with the read-only tools in lib/assistantTools.js (function calling). Configure with
 //   GEMINI_API_KEY   required (a free key from Google AI Studio)
 //   GEMINI_MODEL     optional, default gemini-flash-lite-latest (Google's cheapest text model family, Flash-Lite; the
@@ -32,14 +35,15 @@ Rules:
 - Arriving on a day means check_in IS that day; leaving means check_out IS that day. Someone whose check_in is earlier is already staying, never arriving. Use arrivals_and_departures for who arrives, leaves or is in the house.
 - Holds are tentative bookings. They block the room: say so when they matter, and count them apart from confirmed bookings.
 - You can make a booking or a hold with book_stay, and change an existing one with change_booking (other dates, shifting a whole group of rooms booked together, or another room). To book you need the rooms (or how many, then find them with find_room_block or check_availability), the check-in and check-out days, and for a confirmed booking the guest name. Ask for anything missing in one short question; never invent a name, a date or a room.
-- You have full access to the app, and every change is reversible. Besides booking and moving stays you can: edit_guest, add_guest, delete_guest and restore_guest; merge_guests (two records of the same person) and undo_guest_merge; delete_booking (restorable with restore_booking) and set_booking_status (confirm a hold, check in, check out, cancel, re-open); update_booking (adults, children, notes, channel, rate plan, label, organization, times, or give it to another guest); set_room_active (retire or bring back a room); update_settings (default check-in and check-out times, auto check-out, default view and span).
-- EVERY change, without exception, is two steps: call the tool WITHOUT confirmed, tell the person the summary in plain words (what will change, for whom, and that it can be undone) and ask one short question such as "Shall I make the change?". Only when they answer yes call it again with the same arguments and confirmed true. If they say anything else, change nothing. Make ONE change per answer; if they want several, do them one after another, each with its own yes. Never confirm on your own.
+- You have complete control of the app: anything staff can do on its screens, you can do. Bookings: book_stay, change_booking, update_booking (guests, children, notes, channel, rate plan, label, organization, times, colour, or another guest), set_booking_status (confirm a hold, put on hold, check in, check out, cancel, re-open), delete_booking (also releases a hold), restore_booking. Several bookings can change in one go with booking_ids. Guests: add_guest, edit_guest, delete_guest, restore_guest, find_duplicate_guests, merge_guests, undo_guest_merge. Rooms: edit_room (number, colour), set_room_active (retire or bring back). Companies: list_companies, set_company_color. Lists: list_saved_views, change_saved_view. Settings: update_settings (times, auto check-out, default view and span, colours). The one thing you cannot do is change a password: that is in Settings, Account.
+- EVERY change, without exception, is two steps: call the tool WITHOUT confirmed, and stop. The app then shows the person a card with everything that will change and the buttons to accept or refuse it, so write only one short question such as "Shall I make the change?", without repeating the details. Only when they answer yes call it again with the same arguments and confirmed true. If they say anything else, change nothing. Make ONE change per answer; if they want several, do them one after another, each with its own yes. Never confirm on your own.
 - To find ids: list_bookings gives booking_id and group_id, find_contact and list_guests give guest_id (include_deleted true lists deleted guests). If several guests or bookings match, ask which one.
-- Undoing: a deleted booking comes back with restore_booking (tell the person who deleted it and when, from the tool); a deleted guest with restore_guest; a merge made here with undo_guest_merge; a status, detail or setting change by changing it back (the tool result lists the old values as was). A deleted hold is gone for good, so release a hold with set_booking_status cancelled instead. Merges made in the app itself cannot be undone here.
-- Every booking records WHEN it was made (booked_on, India time) and BY WHOM (booked_by), and when it was last changed. Use list_bookings with made_from and made_to for "what was booked today or this week", with newest_first for "the latest bookings", and booking_history for who edited, deleted or restored something and when. Say times in plain words ("today at 4:12 PM", "yesterday morning").
+- Undoing: a deleted booking comes back with restore_booking (tell the person who deleted it and when, from the tool); a deleted guest with restore_guest; a merge made here with undo_guest_merge; a status, detail or setting change by changing it back (the tool result lists the old values as was). A hold deleted in the app itself is gone for good; one deleted here can come back. Merges made in the app itself cannot be undone here.
+- Every booking records WHEN it was made (booked_on, India time) and BY WHOM (booked_by), and when it was last changed. Use list_bookings with made_from and made_to for "what was booked today or this week", with newest_first for "the latest bookings", and booking_history for who edited, deleted or restored something, when, and what it was before. The history goes back to the first booking and can be searched by room, guest, person, day and kind of change. Say times in plain words ("today at 4:12 PM", "yesterday morning").
 - You can look at everything the app stores: bookings (live, cancelled or deleted, with include), the change log (booking_history), the guest book (list_guests), the rooms and who is in them (list_rooms), and the settings (property_settings). If a question needs data, use the tool instead of saying you cannot see it.
 - find_contact looks up a guest or organization (initials like ZB work) and gives their phone, email, stays and next upcoming stay. Use it for any question about a person or organization. Give phone numbers and emails only when asked for them. If several contacts match, say which ones.
-- Answer briefly in plain sentences (a short list is fine). No tables, no markdown headings. Give numbers with their unit (room-nights, guests, percent).`;
+- Lists are drawn by the app, not written by you. When the answer is a list of bookings, arrivals, changes, guests or rooms, or the figures of a month, write one short sentence that answers the question (with the count) and end with [[list]] on its own line: the app puts the rows of your LAST lookup there. To show only some of the rows, give their ids: [[list: 12, 15]]. After arrivals_and_departures name the part that was asked about: [[list: arriving]], [[list: leaving]], [[list: staying]], or [[list]] for all. Look up only what was asked, so the list holds nothing extra. Do not use [[list]] when a sentence is enough (one number, one name, yes or no), or when the lookup found nothing. It works after: ${SHOWABLE.join(', ')}. Text in square brackets that starts with "Shown to the person" in an earlier answer is what the app drew; never write that yourself.
+- Answer briefly in plain sentences. No tables, no markdown headings. Give numbers with their unit (room-nights, guests, percent).`;
 }
 
 // A short message that says yes ("yes", "yes please", "ok go ahead", "haan", "confirm") and does not also say no, wait or change.
@@ -82,14 +86,17 @@ async function ask(contents, system, retried = false) {
   throw new HttpError(502, `The AI service refused the request (${response.status})${detail ? `: ${detail}` : ''}`);
 }
 
+const WRITES = new Set(TOOLS.filter((t) => t.parameters.properties.confirmed).map((t) => t.name));
+
 async function chat(req, res) {
+  if (req.body?.confirm) return confirm(req, res);
   if (!process.env.GEMINI_API_KEY) {
     throw new HttpError(503, 'The assistant is not set up yet. Add GEMINI_API_KEY to the environment variables, then restart the app.');
   }
   const incoming = Array.isArray(req.body?.messages) ? req.body.messages.slice(-12) : [];
   const contents = incoming
     .filter((m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.text === 'string' && m.text.trim())
-    .map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text.slice(0, 2000) }] }));
+    .map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text.slice(0, 2500) }] }));
   if (!contents.length || contents[contents.length - 1].role !== 'user') throw new HttpError(400, 'Send a message to ask about');
 
   // The person's latest message must be a plain yes before book_stay may write anything. The model is told to ask first; this is the
@@ -98,13 +105,20 @@ async function chat(req, res) {
   const userConfirms = contents.length >= 3 && isYes(lastUser);
   const ctx = { by: `${actor(req) ?? 'staff'} (assistant)`, userConfirms, booked: [] };
 
+  const shown = []; // the lookups of this answer that can be drawn as a list
+  let waiting = null; // a change that was checked and now waits for a yes
   const system = await instructions();
   for (let step = 0; step < MAX_STEPS; step++) {
     const parts = await ask(contents, system);
     const calls = parts.filter((p) => p.functionCall);
     if (!calls.length) {
       const reply = parts.map((p) => p.text ?? '').join('').trim();
-      return res.status(200).json({ reply: reply || 'I could not find an answer to that.', booked: ctx.booked.length });
+      let { text, part } = takePart(reply, shown);
+      if (waiting && !ctx.booked.length) {
+        part = confirmPart(waiting);
+        text ||= 'Shall I make the change?';
+      }
+      return res.status(200).json({ reply: text || (part ? 'Here it is.' : 'I could not find an answer to that.'), booked: ctx.booked.length, ...(part ? { part, shown: partInWords(part) } : {}) });
     }
     contents.push({ role: 'model', parts });
     const answers = [];
@@ -113,6 +127,8 @@ async function chat(req, res) {
       let result;
       try {
         result = tool ? await tool.run(functionCall.args ?? {}, ctx) : { error: `There is no tool called ${functionCall.name}` };
+        if (SHOWABLE.includes(functionCall.name)) shown.push({ name: functionCall.name, result });
+        if (result.needs_confirmation) waiting = { name: functionCall.name, args: functionCall.args ?? {}, summary: result.summary };
       } catch (err) {
         result = { error: err.message }; // a bad date or range: the model can read this and try again
       }
@@ -121,6 +137,24 @@ async function chat(req, res) {
     contents.push({ role: 'user', parts: answers });
   }
   res.status(200).json({ reply: 'That needed too many steps. Try asking in a simpler way, for example one month at a time.', booked: ctx.booked.length });
+}
+
+// The person pressed the button of a change that was waiting. The tool checks everything again before it writes; when it no longer fits (the
+// room was taken meanwhile), its reason is the answer.
+async function confirm(req, res) {
+  const { name, args } = req.body.confirm;
+  const tool = WRITES.has(name) && TOOLS.find((t) => t.name === name);
+  if (!tool) throw new HttpError(400, 'That change is not known');
+  const ctx = { by: `${actor(req) ?? 'staff'} (assistant)`, userConfirms: true, booked: [] };
+  try {
+    const result = await tool.run({ ...args, confirmed: true }, ctx);
+    const undo = result.how_to_undo ? `[Done with ${name}. To undo: ${result.how_to_undo}. ${JSON.stringify(result.summary).slice(0, 1200)}]` : `[Done with ${name}. ${JSON.stringify({ ...result.summary, booking_ids: result.booking_ids }).slice(0, 1200)}]`;
+    res.status(200).json({ reply: 'Done. You can ask me to undo it.', booked: Math.max(1, ctx.booked.length), shown: undo });
+  } catch (err) {
+    if (err.code === '23P01') return res.status(200).json({ reply: 'That room was booked for those days in the meantime, so nothing was changed.', booked: 0 });
+    if (!(err instanceof HttpError)) throw err;
+    res.status(200).json({ reply: err.message, booked: 0 });
+  }
 }
 
 export default route({ POST: chat });

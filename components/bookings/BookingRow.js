@@ -33,7 +33,7 @@ const usePhone = () => useSyncExternalStore(watchPhone, () => window.matchMedia(
 
 // The stay in as few words as tell it: "24 to 27 Dec", "28 Dec to 1 Jan". The year is said only when the stay does not start this year.
 // Given as its two ends, so each can take its own colour.
-function stayEnds(from, to) {
+export function stayEnds(from, to) {
   const year = from.slice(0, 4);
   const other = year !== today().slice(0, 4);
   const start = from.slice(0, 7) === to.slice(0, 7) ? String(Number(from.slice(8, 10))) : fmtDayMonth(from);
@@ -42,8 +42,8 @@ function stayEnds(from, to) {
 }
 
 // Check-in and check-out in the colours of their arrows: teal in, brick out.
-const IN = 'font-semibold text-ok-text';
-const OUT = 'font-semibold text-danger';
+export const IN = 'font-semibold text-ok-text';
+export const OUT = 'font-semibold text-danger';
 
 const deletedDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
 
