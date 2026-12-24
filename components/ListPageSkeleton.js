@@ -51,11 +51,12 @@ function PhoneGuestRow({ i }) {
 // A phone's booking row: the room's chip, the name, then the dates and counts, and the status tick.
 function PhoneBookingRow({ i }) {
   return (
-    <li aria-hidden="true" className="box-content flex h-[84px] items-center gap-3 px-4">
+    <li aria-hidden="true" className="box-content flex h-[104px] items-center gap-3 px-4 short:h-[84px]">
       <Block className="h-12 w-14 shrink-0 rounded-md" i={i} />
       <div className="min-w-0 flex-1 space-y-2">
         <Block className="h-4 w-40 max-w-full rounded-md" i={i} />
-        <Block className="h-4 w-48 max-w-full rounded-md" i={i + 1} />
+        <Block className="h-4 w-32 max-w-full rounded-md" i={i + 1} />
+        <Block className="h-4 w-24 rounded-md short:hidden" i={i + 1} />
       </div>
       <Block className="size-6 shrink-0 rounded-sm" i={i} />
     </li>
@@ -99,7 +100,7 @@ export function ListRowsSkeleton({ rows = 6, avatar = false, label }) {
 //   filterRow: the chips of the filters already on (the real ones, so they wrap as they will)    counted: the line that says how many matched
 //   headed: the phone's list has headings (letters for guests, date groups for bookings)
 // Below the desktop width a tablet also has the Filter & Sort card. A phone has two rows of controls: the title (the list switch) and
-// the search beside Filter, then rows 73px (guests) or 84px and a line (bookings) high. Booking groups are cards of their own, 24px apart.
+// the search beside Filter, then rows 73px (guests) or 104px and a line (bookings; 84px sideways) high. Booking groups are cards of their own, 24px apart.
 export default function ListPageSkeleton({ title, phoneTitle = title, phoneButton, filterRow = null, headed = true, counted = false, label, tabs = false, action = 160, groups, rows = 6, avatar = false, gridClass = '', dock = false, dockHeight = 691, filterHeight = 48 }) {
   return (
     <div aria-busy="true" aria-label={label}>

@@ -50,8 +50,8 @@ const deletedDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', 
 // One booking in the list, in two lines: its colour and the guest's name with the status, then a row of small facts, each with its icon
 // (room, dates, nights, guests, organization, contact; each can be switched off in a view). A chevron at the end says the row opens.
 // minimal: the quiet form for a narrow list (the Overview): the name, then room, dates, nights and guests in small plain text, no badge or chip.
-// A phone's row is quieter and always the same shape: the room's chip in a column of its own (several rooms: a chip that opens them), the name
-// with its status at the right end, then the dates, and nights and guests as an icon and a number. The organization, the contact and a hold's Confirm and Cancel are in
+// A phone's row is quieter and always the same shape: the room's chip in a column of its own (several rooms: a chip in the booking's colour that opens them), the name
+// on up to two lines with its status at the right end, then the dates, then nights and guests as an icon and a number. The organization, the contact and a hold's Confirm and Cancel are in
 // the booking itself, one tap away. A square beside the name shows only a colour of the booking's or guest's own.
 // A deleted booking offers Restore; elsewhere a hold offers Confirm and Cancel in one click. Checked-out and cancelled stays are faded.
 export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm, onCancelHold, hidden = [], density = 'roomy', minimal = false, current = false }) {
@@ -91,20 +91,20 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
 
   if (phone) {
     const own = resolveColor(b.color) ?? resolveColor(b.guest_color);
-    const mark = own && own.key !== statusColor(b.status, settings).key ? own : null;
+    const mark = rooms.length === 1 && own && own.key !== statusColor(b.status, settings).key ? own : null;
     const shade = roomShade({ number: rooms[0] }, settings);
     const chip = rooms.length > 1
-      ? <span className="flex h-12 w-14 flex-col items-center justify-center rounded-md border border-line bg-surface-2 text-base font-semibold leading-5 text-ink"><span>{rooms.length}</span><span>rooms</span></span>
+      ? <span className="flex h-12 w-14 flex-col items-center justify-center rounded-md text-base font-semibold leading-5 text-ink" style={{ backgroundColor: colour.bg, boxShadow: `inset 0 0 0 1px ${colour.border}` }}><span>{rooms.length}</span><span>rooms</span></span>
       : (
         <span className="grid h-12 w-14 place-items-center rounded-md font-mono text-[1.0625rem] font-semibold text-ink" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>
           <span><span className="sr-only">Room </span>{rooms[0]}</span>
         </span>
       );
-    const height = roomy ? 'min-h-[84px] py-4' : 'min-h-16 py-2';
+    const height = roomy ? 'min-h-[104px] py-3 short:min-h-[84px]' : 'min-h-16 py-2';
     const guests = party.adults + party.children;
     const [arrives, leaves] = stayEnds(b.check_in, b.check_out);
     return (
-      <li style={{ '--i': index }} className={`row-in [content-visibility:auto] ${roomy ? '[contain-intrinsic-size:auto_84px]' : '[contain-intrinsic-size:auto_4rem]'}`}>
+      <li style={{ '--i': index }} className={`row-in [content-visibility:auto] ${roomy ? '[contain-intrinsic-size:auto_104px]' : '[contain-intrinsic-size:auto_4rem]'}`}>
         <div data-open={current ? '' : undefined} style={{ '--row-soft': colour.soft }} className={`flex items-stretch ${sheetRow}`}>
           {members && !isDeleted && (
             <button type="button" className="flex shrink-0 items-center pl-4 pr-3 active:brightness-95" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} the ${members.length} rooms of ${b.name}`} onClick={() => setOpen((v) => !v)}>
@@ -114,20 +114,23 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
           <button type="button" data-row disabled={isDeleted} onClick={() => onOpen(b, members)} className={`flex min-w-0 flex-1 items-center gap-3 pr-4 text-left ${members && !isDeleted ? '' : 'pl-4'} ${height} ${finished ? 'text-ink/75' : ''}`}>
             {show('room') && !(members && !isDeleted) && <span className="shrink-0">{chip}</span>}
             <span className="min-w-0 flex-1">
-              <span className="flex h-6 min-w-0 items-center gap-2">
-                <span className={`min-w-0 truncate text-lg font-semibold leading-6 ${isDeleted ? 'line-through' : ''}`}>{b.name}</span>
+              <span className="flex min-w-0 items-start gap-2 [&>:not(:first-child)]:h-6">
+                <span className={`min-w-0 text-lg font-semibold leading-6 line-clamp-2 [overflow-wrap:anywhere] ${isDeleted ? 'line-through' : ''}`}>{b.name}</span>
                 {pinned && !isDeleted && <PushPin size={14} weight="fill" aria-label="Pinned" className="shrink-0 text-muted" />}
-                {mark && <span aria-hidden="true" className="size-[10px] shrink-0 rounded-[2px]" style={{ backgroundColor: mark.bg, boxShadow: `inset 0 0 0 1.5px ${mark.border}` }} />}
-                {show('status') && !isDeleted && <span className="ml-auto flex shrink-0"><StatusBadge status={b.status} tickOnly /></span>}
+                {mark && <span aria-hidden="true" className="flex shrink-0 items-center"><span className="size-[10px] rounded-[2px]" style={{ backgroundColor: mark.bg, boxShadow: `inset 0 0 0 1.5px ${mark.border}` }} /></span>}
+                {show('status') && !isDeleted && <span className="ml-auto flex shrink-0 items-center"><StatusBadge status={b.status} tickOnly /></span>}
               </span>
-              <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 text-base leading-6 text-muted max-[359px]:gap-x-2">
+              <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-base leading-6 text-muted">
                 {isDeleted ? (
                   <span>Deleted {deletedDay.format(new Date(b.deleted_at))}{b.deleted_by ? ` by ${b.deleted_by}` : ''}</span>
                 ) : (
                   <>
                     {show('dates') && <span className="whitespace-nowrap"><span className={IN}>{arrives}</span> to <span className={OUT}>{leaves}</span></span>}
+                    {/* Nights and guests always stay together: under the dates on an upright phone, beside them when it is held sideways. */}
+                    <span className="flex basis-full gap-4 short:basis-auto">
                     {show('dates') && <Count kind="nights" n={roomNights} size={18} iconStyle={deep} title={members ? `${roomNights} room-nights: ${members.length} rooms, ${b.nights} ${b.nights === 1 ? 'night' : 'nights'} each` : undefined} />}
                     {b.adults != null && <Count kind="guests" n={guests} size={18} iconStyle={deep} />}
+                    </span>
                   </>
                 )}
               </span>
