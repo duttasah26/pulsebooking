@@ -73,6 +73,18 @@ export default function SignInForm({ onPhase }) {
     }
   };
 
+  // A finger on Sign In closes the keyboard, the page grows and the button moves away from under it, so the browser makes no click of the
+  // tap. The touch itself still ends on the button: that is what signs in. A finger that slid away was a scroll, not a tap.
+  const touch = useRef(null);
+  const touchStart = (e) => { touch.current = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; };
+  const touchEnd = (e) => {
+    const from = touch.current;
+    touch.current = null;
+    const { clientX, clientY } = e.changedTouches[0];
+    if (!from || Math.hypot(clientX - from[0], clientY - from[1]) > 12) return;
+    submit(e); // it prevents the click that would follow
+  };
+
   return (
     <form onSubmit={submit} className="flex w-full max-w-[25rem] flex-col gap-3" noValidate>
       <h1 className="sr-only">Sign in</h1>
@@ -112,7 +124,7 @@ export default function SignInForm({ onPhase }) {
 
       {error && <p id="login-error" key={error} role="alert" className="animate-fade rounded-lg bg-danger-soft px-4 py-3 text-base font-medium text-danger">{error}</p>}
 
-      <button type="submit" className="btn btn-block btn-gold" disabled={busy}>
+      <button type="submit" className="btn btn-block btn-gold" disabled={busy} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={() => { touch.current = null; }}>
         <span className="grid place-items-center">
           {faces.map(([key, text, motion]) => (
             <span key={key} aria-hidden="true" className={`[grid-area:1/1] ${motion}`}>{text}</span>

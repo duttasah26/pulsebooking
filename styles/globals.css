@@ -87,9 +87,9 @@
   --btn-hover: rgb(var(--ink-rgb) / 0.11);
   --btn-press: rgb(var(--ink-rgb) / 0.16);
   --btn-sm: rgb(var(--ink-rgb) / 0.06);    /* a small chip: a touch lighter than a full button */
-  --danger-btn: #f8e7e3;
-  --danger-hover: #f2d6cf;
-  --danger-press: #ecc5bc;
+  --danger-btn: #f9dcd6;    /* a gentle red that still stands off white and the page; --danger on it 5.6:1 */
+  --danger-hover: #f4ccc4;
+  --danger-press: #eebbb1;
   --hold-hover: #efdc9e;
   --hold-press: #e7d085;
   /* One motion set. Durations: quick (colour, hover), press (under the finger), base (fades, small moves), move (rows, chevrons),
@@ -176,9 +176,9 @@
   --btn-hover: rgb(var(--ink-rgb) / 0.13);
   --btn-press: rgb(var(--ink-rgb) / 0.18);
   --btn-sm: rgb(var(--ink-rgb) / 0.06);
-  --danger-btn: rgb(255 130 110 / 0.15);
-  --danger-hover: rgb(255 130 110 / 0.23);
-  --danger-press: rgb(255 130 110 / 0.31);
+  --danger-btn: rgb(255 130 110 / 0.2);
+  --danger-hover: rgb(255 130 110 / 0.28);
+  --danger-press: rgb(255 130 110 / 0.36);
   --hold-hover: rgb(240 190 70 / 0.24);
   --hold-press: rgb(240 190 70 / 0.32);
 }
@@ -485,7 +485,7 @@ body {
       2 btn-soft          the next most useful (Edit, New Guest, Confirm on a hold's row, Call): green tint, green words, semibold
       3 btn               a tool that changes what you see (arrows, View, Filter, steppers): warm grey tint, ink
       4 btn-quiet         leaving and extras (Cancel, Back, Close, Hide, pin, header icons): no fill; lone icons add text-muted
-      5 btn-danger        leaving for good (Delete, Cancel this hold): no fill at rest, brick words, always a thin brick outline, a brick tint when pointed at or pressed
+      5 btn-danger        leaving for good (Delete, Cancel this hold): a gentle red fill, brick words, always a thin brick outline; the red deepens when pointed at or pressed
         btn-danger-solid  only the last step of a confirm: solid brick, white words
     Not ranks
       btn-hold     put on hold, keep on hold: straw with a dashed edge, the hold's own look
@@ -539,12 +539,12 @@ body {
 
   .btn-danger {
     @apply font-semibold text-danger;
-    background-color: transparent;
+    background-color: var(--danger-btn);
     border-color: color-mix(in srgb, var(--danger) 60%, transparent);
   }
-  @media (hover: hover) { .btn-danger:hover { background-color: var(--danger-btn); } }
-  .btn-danger:active { background-color: var(--danger-hover); }
-  .btn-danger:disabled { background-color: transparent; }
+  @media (hover: hover) { .btn-danger:hover { background-color: var(--danger-hover); } }
+  .btn-danger:active { background-color: var(--danger-press); }
+  .btn-danger:disabled { background-color: var(--danger-btn); }
   /* Solid: the last step of a confirm, and any btn-danger on an ink bar, where brick words would not read. */
   .btn-danger-solid, .bg-bar .btn-danger {
     @apply font-semibold text-accent-ink;
