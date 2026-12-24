@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, ArrowsDownUp, Clock, Funnel, Sliders } from '@phosphor-icons/react';
+import Select from '../Select';
 import Switch from '../Switch';
 import FieldLabel from '../FieldLabel';
 import { FoldSection } from '../FilterParts';
@@ -80,18 +81,13 @@ export default function FilterSortPanel({
       <FoldSection id={`${foldId}-sort`} title="Sort" icon={ArrowsDownUp} defaultOpen badge={sort2 ? 1 : 0}>
         <div>
           <FieldLabel icon={ArrowsDownUp} htmlFor="sort-by">Sort by</FieldLabel>
-          <select id="sort-by" name="sort" className="field" value={sort} onChange={(e) => onSort(e.target.value)}>
-            {sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+          <Select id="sort-by" name="sort" value={sort} onChange={onSort} options={sorts} />
           <Direction value={direction} onChange={onDirection} label="Sort direction" />
         </div>
         {onSort2 && (
           <div>
             <FieldLabel icon={ArrowsDownUp} htmlFor="sort-then">Then by</FieldLabel>
-            <select id="sort-then" name="sort2" className="field" value={sort2} onChange={(e) => onSort2(e.target.value)}>
-              <option value="">Nothing else</option>
-              {sorts.filter(([v]) => v !== sort).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
+            <Select id="sort-then" name="sort2" value={sort2} onChange={onSort2} options={[['', 'Nothing else'], ...sorts.filter(([v]) => v !== sort)]} />
             {sort2 && <Direction value={direction2} onChange={onDirection2} label="Second sort direction" />}
           </div>
         )}

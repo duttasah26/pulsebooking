@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Select from '../Select';
 import { Baby, Megaphone, Note, Receipt, SlidersHorizontal, Tag, Users } from '@phosphor-icons/react';
 import FieldLabel from '../FieldLabel';
 import ColorPicker from './ColorPicker';
@@ -43,15 +44,11 @@ export default function MoreOptions({ f, defaultOpen = false, hideParty = false,
       <div className="grid gap-4">
         <div>
           <FieldLabel icon={Megaphone} htmlFor="b-channel">How did they book?</FieldLabel>
-          <select id="b-channel" name="channel" className="field" value={f.channel} onChange={(e) => f.setChannel(e.target.value)}>
-            {[...new Set([...CHANNELS, f.channel])].map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          <Select id="b-channel" name="channel" value={f.channel} onChange={f.setChannel} options={[...new Set([...CHANNELS, f.channel])].map((c) => [c, c])} />
         </div>
         <div>
           <FieldLabel icon={Receipt} htmlFor="b-rate">Meals included</FieldLabel>
-          <select id="b-rate" name="rate_plan" className="field" value={f.ratePlan} onChange={(e) => f.setRatePlan(e.target.value)}>
-            {RATE_PLANS.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
-          </select>
+          <Select id="b-rate" name="rate_plan" value={f.ratePlan} onChange={f.setRatePlan} options={RATE_PLANS} />
         </div>
       </div>
 

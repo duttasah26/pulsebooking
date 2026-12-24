@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import Select from '../Select';
 import { ArrowUUpLeft, ArrowUUpRight, CalendarBlank, CaretDown, CaretLeft, CaretRight, CheckSquare, Clock, Cursor, Hand, Plus } from '@phosphor-icons/react';
 import ToolButton from './ToolButton';
 import ViewTabs from './ViewTabs';
@@ -38,12 +39,19 @@ function RangeSelect({ span, monthAligned, onCustom, set, onResetView, className
   };
   return (
     // A pop-up button: grey like View and zoom, showing the current choice.
-    <select aria-label="Days shown" className={`btn pop-btn ${className}`} value={monthAligned ? 'month' : span} onChange={(e) => choose(e.target.value)}>
-      {SPANS.map((n) => <option key={n} value={n}>{n} days</option>)}
-      <option value="month">This month</option>
-      {!preset && !monthAligned && <option value={span}>{span} days (custom)</option>}
-      <option value="custom">Custom range…</option>
-    </select>
+    <Select
+      look="tool"
+      aria-label="Days shown"
+      className={className}
+      value={monthAligned ? 'month' : span}
+      onChange={choose}
+      options={[
+        ...SPANS.map((n) => [n, `${n} days`]),
+        ['month', 'This month'],
+        ...(!preset && !monthAligned ? [[span, `${span} days (custom)`]] : []),
+        ['custom', 'Custom range…'],
+      ]}
+    />
   );
 }
 
