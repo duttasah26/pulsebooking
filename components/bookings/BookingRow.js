@@ -94,17 +94,17 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
     const mark = own && own.key !== statusColor(b.status, settings).key ? own : null;
     const shade = roomShade({ number: rooms[0] }, settings);
     const chip = rooms.length > 1
-      ? <span className="flex h-11 w-[52px] flex-col items-center justify-center rounded-sm border border-line bg-surface-2 text-base font-semibold leading-5 text-ink"><span>{rooms.length}</span><span>rooms</span></span>
+      ? <span className="flex h-12 w-14 flex-col items-center justify-center rounded-md border border-line bg-surface-2 text-base font-semibold leading-5 text-ink"><span>{rooms.length}</span><span>rooms</span></span>
       : (
-        <span className="grid h-8 w-[52px] place-items-center rounded-sm font-mono text-base font-semibold text-ink" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>
+        <span className="grid h-12 w-14 place-items-center rounded-md font-mono text-[1.0625rem] font-semibold text-ink" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>
           <span><span className="sr-only">Room </span>{rooms[0]}</span>
         </span>
       );
-    const height = roomy ? 'min-h-16 py-2' : 'min-h-12 py-1';
+    const height = roomy ? 'min-h-[84px] py-4' : 'min-h-16 py-2';
     const guests = party.adults + party.children;
     const [arrives, leaves] = stayEnds(b.check_in, b.check_out);
     return (
-      <li style={{ '--i': index }} className={`row-in [content-visibility:auto] ${roomy ? '[contain-intrinsic-size:auto_4rem]' : '[contain-intrinsic-size:auto_3rem]'}`}>
+      <li style={{ '--i': index }} className={`row-in [content-visibility:auto] ${roomy ? '[contain-intrinsic-size:auto_84px]' : '[contain-intrinsic-size:auto_4rem]'}`}>
         <div data-open={current ? '' : undefined} style={{ '--row-soft': colour.soft }} className={`flex items-stretch ${sheetRow}`}>
           {members && !isDeleted && (
             <button type="button" className="flex shrink-0 items-center pl-4 pr-3 active:brightness-95" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} the ${members.length} rooms of ${b.name}`} onClick={() => setOpen((v) => !v)}>
@@ -115,19 +115,19 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
             {show('room') && !(members && !isDeleted) && <span className="shrink-0">{chip}</span>}
             <span className="min-w-0 flex-1">
               <span className="flex h-6 min-w-0 items-center gap-2">
-                <span className={`min-w-0 truncate text-[1.0625rem] font-semibold leading-6 ${isDeleted ? 'line-through' : ''}`}>{b.name}</span>
+                <span className={`min-w-0 truncate text-lg font-semibold leading-6 ${isDeleted ? 'line-through' : ''}`}>{b.name}</span>
                 {pinned && !isDeleted && <PushPin size={14} weight="fill" aria-label="Pinned" className="shrink-0 text-muted" />}
                 {mark && <span aria-hidden="true" className="size-[10px] shrink-0 rounded-[2px]" style={{ backgroundColor: mark.bg, boxShadow: `inset 0 0 0 1.5px ${mark.border}` }} />}
                 {show('status') && !isDeleted && <span className="ml-auto flex shrink-0"><StatusBadge status={b.status} tickOnly /></span>}
               </span>
-              <span className="flex min-w-0 flex-wrap items-center gap-x-3 text-[0.9375rem] leading-5 text-muted max-[359px]:gap-x-2">
+              <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 text-base leading-6 text-muted max-[359px]:gap-x-2">
                 {isDeleted ? (
                   <span>Deleted {deletedDay.format(new Date(b.deleted_at))}{b.deleted_by ? ` by ${b.deleted_by}` : ''}</span>
                 ) : (
                   <>
                     {show('dates') && <span className="whitespace-nowrap"><span className={IN}>{arrives}</span> to <span className={OUT}>{leaves}</span></span>}
-                    {show('dates') && <Count kind="nights" n={roomNights} iconStyle={deep} title={members ? `${roomNights} room-nights: ${members.length} rooms, ${b.nights} ${b.nights === 1 ? 'night' : 'nights'} each` : undefined} />}
-                    {b.adults != null && <Count kind="guests" n={guests} iconStyle={deep} />}
+                    {show('dates') && <Count kind="nights" n={roomNights} size={18} iconStyle={deep} title={members ? `${roomNights} room-nights: ${members.length} rooms, ${b.nights} ${b.nights === 1 ? 'night' : 'nights'} each` : undefined} />}
+                    {b.adults != null && <Count kind="guests" n={guests} size={18} iconStyle={deep} />}
                   </>
                 )}
               </span>

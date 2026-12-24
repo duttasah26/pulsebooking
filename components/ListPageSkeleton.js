@@ -11,10 +11,10 @@ function Block({ className = '', i = 0, style }) {
   return <div aria-hidden="true" className={`skeleton ${className}`} style={style} />;
 }
 
-// One row of the list: the same 77px as a booking or guest row, with the shapes of what is in it.
+// One row of the list: the same 76px (and its line) as a booking or guest row, with the shapes of what is in it.
 export function RowSkeleton({ i = 0, avatar = false }) {
   return (
-    <li aria-hidden="true" className="flex h-[77px] items-center gap-3 px-4">
+    <li aria-hidden="true" className="box-content flex h-[76px] items-center gap-3 px-4">
       {avatar ? <Block className="size-10 shrink-0 rounded-full" i={i} /> : <Block className="size-5 shrink-0 rounded-full" i={i} />}
       <div className="min-w-0 flex-1 space-y-2">
         <Block className="h-4 w-40 max-w-full rounded-md" i={i} />
@@ -51,14 +51,28 @@ function PhoneGuestRow({ i }) {
 // A phone's booking row: the room's chip, the name, then the dates and counts, and the status tick.
 function PhoneBookingRow({ i }) {
   return (
-    <li aria-hidden="true" className="flex h-[65px] items-center gap-3 px-4">
-      <Block className="h-8 w-[52px] shrink-0 rounded-sm" i={i} />
+    <li aria-hidden="true" className="box-content flex h-[84px] items-center gap-3 px-4">
+      <Block className="h-12 w-14 shrink-0 rounded-md" i={i} />
       <div className="min-w-0 flex-1 space-y-2">
         <Block className="h-4 w-40 max-w-full rounded-md" i={i} />
         <Block className="h-4 w-48 max-w-full rounded-md" i={i + 1} />
       </div>
       <Block className="size-6 shrink-0 rounded-sm" i={i} />
     </li>
+  );
+}
+
+// Groups of rows: a heading over a card, 24px apart, as the Bookings list draws them.
+function Groups({ groups, row }) {
+  return (
+    <div aria-hidden="true" className="space-y-6">
+      {groups.map((n, g) => (
+        <div key={g} className="space-y-2">
+          <div className="flex h-5 items-center px-4 md:px-6"><Block className="h-4 w-20 rounded-md" i={g} /></div>
+          <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{Array.from({ length: n }, (_, r) => row(g + r, r))}</ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -85,7 +99,7 @@ export function ListRowsSkeleton({ rows = 6, avatar = false, label }) {
 //   filterRow: the chips of the filters already on (the real ones, so they wrap as they will)    counted: the line that says how many matched
 //   headed: the phone's list has headings (letters for guests, date groups for bookings)
 // Below the desktop width a tablet also has the Filter & Sort card. A phone has two rows of controls: the title (the list switch) and
-// the search beside Filter, then rows 73px (guests) or 65px (bookings) high, border included.
+// the search beside Filter, then rows 73px (guests) or 84px and a line (bookings) high. Booking groups are cards of their own, 24px apart.
 export default function ListPageSkeleton({ title, phoneTitle = title, phoneButton, filterRow = null, headed = true, counted = false, label, tabs = false, action = 160, groups, rows = 6, avatar = false, gridClass = '', dock = false, dockHeight = 691, filterHeight = 48 }) {
   return (
     <div aria-busy="true" aria-label={label}>
@@ -101,19 +115,16 @@ export default function ListPageSkeleton({ title, phoneTitle = title, phoneButto
         <div className="flex gap-2 py-1"><Block className="h-12 min-w-0 flex-1 rounded-lg" /><Block className="h-12 w-[89px] rounded-lg" i={1} /></div>
         {filterRow}
         {counted && <div className="py-1"><Block className="h-5 w-32 rounded-md" i={1} /></div>}
+        {headed && !avatar ? <div className="mt-2"><Groups groups={groups ?? [rows]} row={(i, key) => <PhoneBookingRow key={key} i={i} />} /></div> : (
         <ul className={`divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface ${counted ? 'mt-2' : ''}`}>
           {!headed
             ? Array.from({ length: rows }, (_, r) => (avatar ? <PhoneGuestRow key={r} i={r} /> : <PhoneBookingRow key={r} i={r} />))
-            : avatar
-            ? [3, 2, 3].flatMap((n, g) => [
+            : [3, 2, 3].flatMap((n, g) => [
               <li key={`h${g}`} aria-hidden="true" className="flex h-8 items-end px-4 pb-1"><Block className="h-4 w-4 rounded-sm" i={g} /></li>,
               ...Array.from({ length: n }, (_, r) => <PhoneGuestRow key={`${g}-${r}`} i={g + r} />),
-            ])
-            : (groups ?? [rows]).flatMap((n, g) => [
-              <li key={`h${g}`} aria-hidden="true" className="flex h-[29px] items-center px-4"><Block className="h-4 w-20 rounded-sm" i={g} /></li>,
-              ...Array.from({ length: n }, (_, r) => <PhoneBookingRow key={`${g}-${r}`} i={g + r} />),
             ])}
         </ul>
+        )}
       </div>
 
       <div className={`max-md:hidden short:hidden lg:grid lg:items-start lg:gap-4 ${gridClass}`}>
@@ -132,16 +143,11 @@ export default function ListPageSkeleton({ title, phoneTitle = title, phoneButto
             </div>
           </div>
           <div className="min-h-0 overflow-hidden lg:flex-1 lg:overflow-y-auto">
-            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-              {groups
-                ? groups.map((n, g) => (
-                  <li key={g} aria-hidden="true" className="divide-y divide-line">
-                    <div className="flex h-[37px] items-center justify-between bg-surface-2 px-4 md:px-6"><Block className="h-4 w-20 rounded-md" i={g} /><Block className="h-4 w-4 rounded-md" i={g} /></div>
-                    <ul className="divide-y divide-line">{Array.from({ length: n }, (_, r) => <RowSkeleton key={r} i={g + r} avatar={avatar} />)}</ul>
-                  </li>
-                ))
-                : Array.from({ length: rows }, (_, r) => <RowSkeleton key={r} i={r} avatar={avatar} />)}
-            </ul>
+            {groups ? <Groups groups={groups} row={(i, key) => <RowSkeleton key={key} i={i} avatar={avatar} />} /> : (
+              <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+                {Array.from({ length: rows }, (_, r) => <RowSkeleton key={r} i={r} avatar={avatar} />)}
+              </ul>
+            )}
           </div>
         </div>
         {dock && <Block className="hidden rounded-lg lg:block" i={2} style={{ height: `min(${dockHeight}px, calc(100dvh - 100px))`, marginTop: 3 }} />}

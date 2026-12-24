@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NEW_BOOKING, restoreDraft } from '../lib/newBooking';
 import DateField from '../components/DateField';
 import { Bed, Buildings, CalendarBlank, Hourglass, Moon, Phone, PhoneSlash, Plus, Stack, Tag } from '@phosphor-icons/react';
@@ -181,17 +181,20 @@ export default function Bookings() {
 
   // One group of the list: its heading, then its rows. The Pinned group is drawn apart (see below), the others in the one list.
   const renderSection = (sec, si) => (
-          <Fragment key={`${si}-${sec.label}`}>
+          // A group is its heading over a card of its own, with clear space before the next one.
+          <section key={`${si}-${sec.label}`} className="space-y-2">
             {sec.label && (
-              <li className="flex items-baseline justify-between gap-3 bg-surface-2 px-4 py-2 md:px-6 max-md:py-1 short:py-1">
+              <div className="flex items-baseline justify-between gap-3 px-4 md:px-6">
                 <h3 className="t-group">{sec.label}</h3>
-                {groupMode !== 'arrival' && <span className="font-mono text-[0.9375rem] text-muted">{sec.items.length}</span>}
-              </li>
+                {groupMode !== 'arrival' && <span className="font-mono text-[0.9375rem] leading-5 text-muted">{sec.items.length}</span>}
+              </div>
             )}
+            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {sec.items.map((b) => (
               <BookingRow key={b.id} b={b} index={order.indexOf(b)} hidden={hidden} density={density} current={Boolean(sheet?.booking) && (sheet.booking.id === b.id || Boolean(b.members?.some((m) => m.id === sheet.booking.id)))} onOpen={(row, members) => setSheet({ mode: 'edit', booking: row, group: members?.length > 1 ? members : undefined })} onRestore={restore} onConfirm={confirmHold} onCancelHold={cancelHold} />
             ))}
-          </Fragment>
+            </ul>
+          </section>
   );
   const pinnedSec = sections[0]?.pinned ? sections[0] : null;
   const restSections = pinnedSec ? sections.slice(1) : sections;
@@ -436,14 +439,14 @@ export default function Bookings() {
         {pinnedSec && (
           // The pinned bookings stay at the top of the scrolling list while everything else scrolls under them (its own scroll if there are many).
           <div className={`bg-canvas ${phone ? `pb-1 ${counted ? '' : '!mt-0'}` : 'sticky top-0 z-10 pb-3'}`}>
-            <ul className={`divide-y divide-line overflow-y-auto rounded-lg border border-line bg-surface ${phone ? '' : 'max-h-72'} ${settled ? SETTLED : ''}`}>
+            <div className={`overflow-y-auto ${phone ? '' : 'max-h-72'} ${settled ? SETTLED : ''}`}>
               {renderSection(pinnedSec, -1)}
-            </ul>
+            </div>
           </div>
         )}
-        <ul className={`divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface transition-opacity ${list.loading ? 'opacity-70' : ''} ${settled ? SETTLED : ''} ${phone && !counted && !pinnedSec ? '!mt-0' : ''}`}>
+        <div className={`space-y-6 transition-opacity ${list.loading ? 'opacity-70' : ''} ${settled ? SETTLED : ''} ${phone && !counted && !pinnedSec && !headed ? '!mt-0' : ''}`}>
           {restSections.map(renderSection)}
-        </ul>
+        </div>
         </>
       )}
     </>
