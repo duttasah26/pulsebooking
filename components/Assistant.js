@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { ArrowCounterClockwise, Bed, CalendarBlank, ChatCircleDots, Moon, PaperPlaneTilt, Plus, Sparkle, X } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Bed, CalendarBlank, ChatCircleDots, Moon, Note, PaperPlaneTilt, Plus, Sparkle, X } from '@phosphor-icons/react';
 import { CheckInIcon } from './StayIcons';
 import { api, useApi } from '../lib/useApi';
 import { useSettings } from './SettingsProvider';
@@ -13,6 +13,7 @@ export const OPEN_ASSISTANT = 'pulse:assistant';
 
 const SUGGESTIONS = [
   { Icon: CheckInIcon, text: 'Who is arriving today?' },
+  { Icon: Note, text: 'Any notes for today?' },
   { Icon: Bed, text: 'Which rooms are free this weekend?' },
   { Icon: Moon, text: 'How many nights are booked this month?' },
   { Icon: CalendarBlank, text: 'Which days are quiet next month?' },
@@ -87,7 +88,7 @@ export default function Assistant() {
   // On the calendar (wide screens) the launcher is in the tool pane, so the panel opens beside it.
   const railLaunch = pathname === '/' && wide;
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState([]); // { role: 'user' | 'assistant', text, part?, shown?, error?, retry? } (part: lib/assistantParts.js; shown: the part in words, for the model)
+  const [messages, setMessages] = useState([]); // { role: 'user' | 'assistant', text, part?, shown?, choices?, error?, retry? } (part: lib/assistantParts.js; shown: the part in words, for the model)
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const scroller = useRef(null);
@@ -140,9 +141,9 @@ export default function Assistant() {
     if (text === draft) setDraft(''); // a tapped question leaves what was being typed
     setBusy(true);
     try {
-      const { reply, booked, part, shown } = await api('/api/assistant', { method: 'POST', body: { messages: next.map(({ role, text, shown }) => ({ role, text: shown ? `${text}\n${shown}` : text })) } });
+      const { reply, booked, part, shown, choices } = await api('/api/assistant', { method: 'POST', body: { messages: next.map(({ role, text, shown }) => ({ role, text: shown ? `${text}\n${shown}` : text })) } });
       if (booked) window.dispatchEvent(new Event('pulse:bookings-changed')); // the calendar reloads at once to show what was just booked
-      setMessages([...next, { role: 'assistant', text: reply, part, shown }]);
+      setMessages([...next, { role: 'assistant', text: reply, part, shown, choices }]);
     } catch (err) {
       setMessages([...next, { role: 'assistant', text: err.message, error: true }]);
     }
@@ -236,7 +237,12 @@ export default function Assistant() {
             {m.part && <AnswerPart part={m.part} live={i === messages.length - 1 && !busy} onOpen={goTo} onYes={() => accept(m.part)} onNo={refuse} />}
           </div>
         )))}
-        {asks && (
+        {!busy && last?.choices && (
+          <div role="group" aria-label="Answers" className="flex flex-wrap gap-2">
+            {last.choices.map((c) => <button key={c} type="button" className="btn min-h-tap max-w-full whitespace-normal text-left" onClick={() => send(c)}>{c}</button>)}
+          </div>
+        )}
+        {asks && !last.choices && (
           <div className="flex gap-2">
             <button type="button" className="btn btn-primary min-h-tap flex-1" onClick={() => send('Yes')}>Yes</button>
             <button type="button" className="btn min-h-tap flex-1" onClick={() => send('No')}>No</button>

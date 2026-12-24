@@ -14,7 +14,7 @@ It is not a channel manager or a multi-property suite. Product intent lives in `
 - **Overview tab** (after Guests, full screen width): a greeting with the signed-in name, a day picker, five figure cards (Arrivals, Departures, In the house, Upcoming, On hold), a week overview (arrivals as bars, departures as a line, occupancy tiles, past or next 7 days), and a full-height list panel on the right. A row opens the booking in a sheet on the same page; the diagonal arrow shows it on the calendar. The same arrow is in the Bookings tab's details.
 - **Search**: header search on the calendar (press `/` or Ctrl+K). Booking results use the same row design as the Bookings tab.
 - **Settings**: floor and status colours, default check-in and check-out times, automatic check-out, what the Overview shows, first calendar view, row density.
-- **Assistant**: an optional chat (Gemini) that answers questions about rooms, bookings, guests and settings, and can also change them: book, move, edit details, change status, delete and restore bookings, add, edit, delete, restore and merge guests (a merge can be undone), retire, renumber and colour rooms, company colours, saved views, change settings (everything the screens can do except passwords). It can search the whole change log of bookings by room, guest, person or day. Every change is shown first with a button to accept it, one change per answer, and reversible: nothing is removed, only marked deleted.
+- **Assistant**: an optional chat (Gemini) that answers questions about rooms, bookings, guests and settings, and can also change them: book, move, edit details, change status, delete and restore bookings, add, edit, delete, restore and merge guests (a merge can be undone), retire, renumber and colour rooms, company colours, saved views, change settings (everything the screens can do except passwords). It reads, searches and adds to the notes on bookings and guests. It can search the whole change log of bookings by room, guest, person or day. Every change is shown first with a button to accept it, one change per answer, and reversible: nothing is removed, only marked deleted.
 - **History and Undo**: every insert, update, delete and restore of a booking is recorded by a trigger with who and when. Bookings and guests are soft-deleted and can be restored. The only hard delete is a removed on-hold booking (a hold), which is meant to be disposable.
 
 ## Stack
@@ -29,7 +29,7 @@ It is not a channel manager or a multi-property suite. Product intent lives in `
 | Database | Postgres on Neon, driver `postgres` (postgres.js) |
 | Hosting | Vercel, functions pinned to `sin1` (`vercel.json`) |
 | Auth | Signed cookie sessions, scrypt password hashes, enforced by `middleware.js` |
-| Assistant | Google Gemini API: read-only lookup tools plus confirmed, reversible write tools (`lib/assistantTools.js`, `lib/assistantActions.js`); what answers show is in `lib/assistantParts.js` |
+| Assistant | Google Gemini API: read-only lookup tools plus confirmed, reversible write tools (`lib/assistantTools.js`, `lib/assistantActions.js`); what answers show is in `lib/assistantParts.js`; plain questions answered without the model are in `lib/assistantQuick.js` |
 
 Light and dark themes, chosen with the one button in the navbar (each press flips what you see; when the result matches the device it is saved as System, which follows the device; kept per device). The device's Increase Contrast setting is honoured. Times are India local time (IST).
 
