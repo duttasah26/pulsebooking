@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useHoldStep, useSlide } from './useDaySlide';
-import { CaretLeft, CaretRight, Clock } from '@phosphor-icons/react';
+import { Clock } from '@phosphor-icons/react';
 import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import { useSettings } from '../SettingsProvider';
 import NoteLine from '../NoteLine';
@@ -11,11 +11,10 @@ import { addDays, dayOfMonth, diffDays, fmtDayMonth, fmtLong, fmtWeekday, isWeek
 
 /*
   The Day tab: the front desk's view of one date, with a strip of days to move through.
-    The strip: three days before and three after, each with how many arrive and leave. Tap one to go there; the arrows or a
-    swipe sideways on the lists move one day. Today has a green ring.
+    The strip: three days before and three after, each with how many arrive and leave. Tap one to go there; a swipe
+    sideways on the lists moves one day, as the arrows in the bar above do. The chosen day is filled (green for today).
     The lists: Arriving, Leaving, Staying tonight, Free rooms. Every room is a chip in its floor colour (as on the calendar).
-    Every line says what is happening in plain words and its own colour: arriving green, leaving red (the check-out colour),
-    staying plain, on hold yellow with a dashed edge.
+    Every line wears its own colour: arriving teal, leaving red, staying plain, on hold yellow.
 */
 
 const TIME = (value, fallback) => {
@@ -33,46 +32,41 @@ function RoomChip({ number }) {
   );
 }
 
-// A booking line. `tone` tints the whole line (arriving green, leaving red, hold yellow); `what` is the plain-words state.
+// A booking line: the room, who and which nights, and at the right end the one thing to know (the time, or that they leave tomorrow).
+// Arriving lines are teal and leaving ones red all the way across, a hold yellow.
 function Row({ b, tone, what, detail, onOpen }) {
   const hold = b.status === 'on_hold';
-  const bg = { arriving: 'bg-ok-soft', leaving: 'bg-danger-soft', staying: 'bg-surface', hold: 'bg-hold' }[hold ? 'hold' : tone];
-  const whatTone = tone === 'leaving' && !hold ? 'text-danger' : tone === 'arriving' && !hold ? 'text-ok-text' : '';
-  // On a phone the state ("Leaves tomorrow", "at 1:00 PM") is a line under the details instead of a column at the right, so the
-  // name and the dates keep the width of the row and nothing is cut.
+  const bg = { arriving: 'bg-ok-soft', leaving: 'bg-danger-soft', hold: 'bg-hold' }[hold ? 'hold' : tone] ?? '';
+  const whatTone = { arriving: 'text-ok-text', leaving: 'text-danger' }[tone] ?? '';
   return (
     <li>
       <button data-bid={b.id}
         type="button"
         onClick={() => onOpen(b)}
-        className={`flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-[filter] duration-150 hover:brightness-95 sm:gap-4 ${bg} ${hold ? 'border-y border-dashed border-hold-edge' : ''}`}
+        className={`flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-[filter,background-color] duration-150 sm:gap-4 ${bg ? `${bg} hover:brightness-95 active:brightness-90` : 'hover:bg-surface-2 active:bg-tint'}`}
       >
         <RoomChip number={b.room_number} />
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold [overflow-wrap:break-word] sm:truncate">{b.name}</span>
           <span className="block text-[0.9375rem] text-muted">{detail}</span>
-          <span className={`block text-[0.9375rem] font-semibold sm:hidden ${whatTone}`}>
-            {what}
-            {hold && <span className="text-hold-ink">{what ? ', on hold' : 'On hold'}</span>}
-          </span>
-          <NoteLine tinted={bg !== 'bg-surface'} className="mt-1">{b.notes}</NoteLine>
+          <NoteLine tinted={Boolean(bg)} className="mt-1">{b.notes}</NoteLine>
         </span>
-        <span className={`hidden shrink-0 text-right text-base font-semibold sm:block ${whatTone}`}>
-          {what}
-          {hold && <span className="block text-sm font-semibold text-hold-ink">On hold</span>}
+        <span className="shrink-0 whitespace-nowrap text-right text-base font-semibold">
+          {what && <span className={`block ${hold ? '' : whatTone}`}>{what}</span>}
+          {hold && <span className="block text-[0.9375rem] text-hold-ink">On hold</span>}
         </span>
       </button>
     </li>
   );
 }
 
-function Section({ title, count, icon: Icon, tone = '', empty, children }) {
+function Section({ title, count, icon: Icon, tone = '', className = '', empty, children }) {
   return (
-    <section className="overflow-hidden rounded-lg border border-line bg-surface">
+    <section className={`overflow-hidden rounded-lg border border-line bg-surface ${className}`}>
       <h3 className="t-headline flex items-center gap-2 border-b border-line px-4 py-3">
-        {Icon && <Icon size={20} aria-hidden="true" className={tone} />} {title} <span className="ml-auto font-mono text-base text-muted"><RollNumber value={count} /></span>
+        {Icon && <Icon size={20} aria-hidden="true" className={tone} />} {title} <span className="ml-auto font-mono text-base"><RollNumber value={count} /></span>
       </h3>
-      {count === 0 ? <p className="px-4 py-4 text-base text-muted">{empty}</p> : <ul className="divide-y divide-line">{children}</ul>}
+      {count === 0 ? <p className="p-4 text-base text-muted">{empty}</p> : <ul className="divide-y divide-line">{children}</ul>}
     </section>
   );
 }
@@ -110,21 +104,19 @@ export default function DayView({ date, rooms, bookings, onOpen, onCreate, onDat
   const delta = (from, to) => diffDays(from, to);
   useSlide(stripRef, date, { delta, unit: (el) => el.firstElementChild.offsetWidth + 4, max: 7, duration: 320 });
   useSlide(bodyRef, date, { delta, distance: 28, fade: true, duration: 360 });
-  // Hold an arrow or a day card to keep moving that way.
+  // Hold a day card to keep moving that way.
   const hold = useHoldStep();
 
   return (
     <div className="space-y-4">
       {onDate && (
-        <nav aria-label="Days" className="flex items-stretch gap-2">
-          <button type="button" className="btn btn-quiet btn-icon h-auto shrink-0 self-stretch upright:hidden" aria-label="Day before" {...hold('prev', () => onDate(addDays(date, -1)))}>
-            <CaretLeft className="ico-left" size={22} aria-hidden="true" />
-          </button>
-          <div className="-m-1 min-w-0 flex-1 overflow-hidden p-1">
+        // The arrows for one day back or on are in the bar above, beside today.
+        <nav aria-label="Days" className="overflow-hidden rounded-lg border border-line bg-surface p-1">
           <ol ref={stripRef} className="grid grid-cols-7 gap-1 max-[399px]:gap-0">
             {days.map((d, i) => {
               const c = on(d);
               const sel = d === date;
+              const now = d === todayStr;
               return (
                 <li key={i}>
                   <button
@@ -132,77 +124,74 @@ export default function DayView({ date, rooms, bookings, onOpen, onCreate, onDat
                     {...hold(`day-${i}`, () => onDate(addDays(date, Math.sign(i - 3))), () => onDate(d))}
                     aria-current={sel ? 'date' : undefined}
                     aria-label={`${fmtLong(d)}: ${c.arriving.length} arriving, ${c.leaving.length} leaving`}
-                    className={`flex min-h-20 w-full flex-col items-center justify-center rounded-lg border-2 p-0.5 leading-tight select-none transition-[background-color,border-color] duration-150 ease-out ${
-                      sel ? 'border-ink bg-surface shadow-sm' : `border-transparent ${isWeekend(d) ? 'bg-surface-2' : 'bg-surface'} hover:bg-surface-2`
+                    data-today-stamp={now || undefined}
+                    className={`flex min-h-20 w-full select-none flex-col items-center justify-center rounded-md transition-colors duration-150 ${
+                      sel ? (now ? 'bg-accent text-accent-ink' : 'bg-bar text-on-ink') : `${isWeekend(d) ? 'bg-surface-2' : ''} hover:bg-tint`
                     }`}
                   >
-                    {/* Today is the solid green stamp; a chosen day that is not today is ink. */}
-                    <span data-today-stamp={d === todayStr || undefined} className={`flex w-full flex-col items-center py-1 ${d === todayStr ? 'today-stamp !rounded-sm' : sel ? 'rounded-sm bg-bar text-on-ink' : ''}`}>
-                      <span className={`text-sm ${d === todayStr || sel ? '' : 'text-muted'}`}>{fmtWeekday(d)}</span>
-                      <span className="font-mono text-lg font-bold leading-6">{dayOfMonth(d)}</span>
-                    </span>
-                    <span aria-hidden="true" className="flex gap-1 text-sm font-semibold sm:gap-2">
-                      <span className="text-ok-text">{c.arriving.length ? `+${c.arriving.length}` : ''}</span>
-                      <span className="text-danger">{c.leaving.length ? `-${c.leaving.length}` : ''}</span>
+                    {/* The chosen day is filled: green when it is today, dark otherwise. Today, when another day is chosen, keeps its green words. */}
+                    <span className={`text-sm leading-5 ${sel ? '' : now ? 'font-semibold text-accent-text' : 'text-muted'}`}>{fmtWeekday(d)}</span>
+                    <span className={`font-mono text-lg font-bold leading-6 ${!sel && now ? 'text-accent-text' : ''}`}>{dayOfMonth(d)}</span>
+                    <span aria-hidden="true" className="flex h-5 gap-1 text-sm font-semibold leading-5 sm:gap-2">
+                      {c.arriving.length > 0 && <span className={sel ? '' : 'text-ok-text'}>+{c.arriving.length}</span>}
+                      {c.leaving.length > 0 && <span className={sel ? '' : 'text-danger'}>-{c.leaving.length}</span>}
                     </span>
                   </button>
                 </li>
               );
             })}
           </ol>
-          </div>
-          <button type="button" className="btn btn-quiet btn-icon h-auto shrink-0 self-stretch upright:hidden" aria-label="Day after" {...hold('next', () => onDate(addDays(date, 1)))}>
-            <CaretRight className="ico-right" size={22} aria-hidden="true" />
-          </button>
         </nav>
       )}
 
       <div ref={bodyRef} className="space-y-4">
         <p className="sr-only" role="status" aria-live="polite">{fmtLong(date)}</p>
-      <div className="grid gap-4 lg:grid-cols-2" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: 'pan-y' }}>
-        <Section title="Arriving" count={day.arriving.length} icon={CheckInIcon} tone="text-ok-text" empty="Nobody arrives this day.">
-          {day.arriving.map((b) => (
-            <Row key={b.id} b={b} tone="arriving" onOpen={onOpen} what={TIME(b.check_in_time, settings.checkInTime) ? `at ${TIME(b.check_in_time, settings.checkInTime)}` : 'Arriving'} detail={`${nightsLabel(b.nights)}, leaves ${fmtDayMonth(b.check_out)}`} />
-          ))}
-        </Section>
-        <Section title="Leaving" count={day.leaving.length} icon={CheckOutIcon} tone="text-danger" empty="Nobody leaves this day.">
-          {day.leaving.map((b) => (
-            <Row key={b.id} b={b} tone="leaving" onOpen={onOpen} what={TIME(b.check_out_time, settings.checkOutTime) ? `by ${TIME(b.check_out_time, settings.checkOutTime)}` : 'Leaving'} detail={`Arrived ${fmtDayMonth(b.check_in)}, ${nightsLabel(b.nights)}`} />
-          ))}
-        </Section>
-        <Section title="Staying tonight" count={day.staying.length} empty="Nobody is staying tonight.">
-          {day.staying.map((b) => (
-            <Row key={b.id} b={b} tone="staying" onOpen={onOpen} what={b.check_out === addDays(date, 1) ? 'Leaves tomorrow' : `Until ${fmtDayMonth(b.check_out)}`} detail={`${fmtDayMonth(b.check_in)} to ${fmtDayMonth(b.check_out)}`} />
-          ))}
-        </Section>
-        <Section title="Free rooms" count={freeRooms.length} empty="Every room is taken.">
-          <li className="grid grid-cols-3 gap-2 p-3 sm:grid-cols-4">
-            {freeRooms.map((r) => {
-              const shade = roomShade(r, settings);
-              // No onCreate (a phone): free rooms are only shown. Bookings there are made in the form.
-              if (!onCreate) {
+      {/* Two columns that each stack their own cards, so a short list never leaves a hole beside a long one. One column below that, in the order of the day. */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: 'pan-y' }}>
+        <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-4">
+          <Section title="Arriving" count={day.arriving.length} icon={CheckInIcon} tone="text-ok-text" className="max-lg:order-1" empty="Nobody arrives this day.">
+            {day.arriving.map((b) => (
+              <Row key={b.id} b={b} tone="arriving" onOpen={onOpen} what={TIME(b.check_in_time, settings.checkInTime)} detail={`${nightsLabel(b.nights)}, leaves ${fmtDayMonth(b.check_out)}`} />
+            ))}
+          </Section>
+          <Section title="Staying tonight" count={day.staying.length} className="max-lg:order-3" empty="Nobody is staying tonight.">
+            {day.staying.map((b) => (
+              <Row key={b.id} b={b} onOpen={onOpen} what={b.check_out === addDays(date, 1) ? 'Leaves tomorrow' : ''} detail={<><span className="font-semibold text-ok-text">{fmtDayMonth(b.check_in)}</span> to <span className="font-semibold text-danger">{fmtDayMonth(b.check_out)}</span></>} />
+            ))}
+          </Section>
+        </div>
+        <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-4">
+          <Section title="Leaving" count={day.leaving.length} icon={CheckOutIcon} tone="text-danger" className="max-lg:order-2" empty="Nobody leaves this day.">
+            {day.leaving.map((b) => (
+              <Row key={b.id} b={b} tone="leaving" onOpen={onOpen} what={TIME(b.check_out_time, settings.checkOutTime)} detail={`${nightsLabel(b.nights)}, arrived ${fmtDayMonth(b.check_in)}`} />
+            ))}
+          </Section>
+          <Section title="Free rooms" count={freeRooms.length} className="max-lg:order-4" empty="Every room is taken.">
+            <li className="grid grid-cols-5 gap-2 p-4">
+              {freeRooms.map((r) => {
+                const shade = roomShade(r, settings);
+                const look = { backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` };
+                const cls = 'grid min-h-12 place-items-center rounded-md font-mono text-base font-semibold text-ink';
+                // No onCreate (a phone): free rooms are only shown. Bookings there are made in the form.
+                if (!onCreate) return <span key={r.id} className={cls} style={look}><span><span className="sr-only">Room </span>{r.number}</span></span>;
                 return (
-                  <div key={r.id} className="flex min-h-16 items-center justify-center rounded-lg border border-line bg-surface-2 px-1 py-2" aria-label={`Room ${r.number} is free`} role="img">
-                    <span className="rounded-md px-2 font-mono text-base font-semibold" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>{r.number}</span>
-                  </div>
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => onCreate({ roomIds: [r.id], checkIn: date, checkOut: addDays(date, 1) })}
+                    className={`${cls} group transition-[filter] duration-150 hover:brightness-95 active:brightness-90`}
+                    style={look}
+                    aria-label={`Room ${r.number} is free. Hold it for tonight`}
+                    title="Hold this room for tonight"
+                  >
+                    <span aria-hidden="true" className="col-start-1 row-start-1 group-hover:opacity-0 group-focus-visible:opacity-0">{r.number}</span>
+                    <span aria-hidden="true" className="col-start-1 row-start-1 flex items-center gap-1 font-sans text-[0.9375rem] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"><Clock size={16} weight="bold" /> Hold</span>
+                  </button>
                 );
-              }
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => onCreate({ roomIds: [r.id], checkIn: date, checkOut: addDays(date, 1) })}
-                  className="btn group relative h-auto min-h-16 flex-col justify-center px-1 py-2"
-                  aria-label={`Room ${r.number} is free. Hold it for tonight`}
-                  title="Hold this room for tonight"
-                >
-                  <span className="rounded-md px-2 font-mono text-base font-semibold" style={{ backgroundColor: shade.fill, boxShadow: `inset 0 0 0 1px ${shade.edge}` }}>{r.number}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-1 flex items-center justify-center gap-1 text-xs font-medium text-hold-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><Clock size={12} /> Hold</span>
-                </button>
-              );
-            })}
-          </li>
-        </Section>
+              })}
+            </li>
+          </Section>
+        </div>
       </div>
       </div>
     </div>
