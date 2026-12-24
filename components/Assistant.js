@@ -48,7 +48,7 @@ function Answer({ text, rooms }) {
     else if (line.trim()) blocks.push({ line: line.trim() });
   }
   return blocks.map((b, i) => (b.list ? (
-    <ul key={i} className="list-disc space-y-1 pl-5 marker:text-muted">{b.list.map((t, k) => <li key={k}><Words text={t} numbers={numbers} settings={settings} /></li>)}</ul>
+    <ul key={i} className="list-disc space-y-1 pl-6 marker:text-muted">{b.list.map((t, k) => <li key={k}><Words text={t} numbers={numbers} settings={settings} /></li>)}</ul>
   ) : <p key={i}><Words text={b.line} numbers={numbers} settings={settings} /></p>));
 }
 
@@ -228,7 +228,8 @@ export default function Assistant() {
           ref={input}
           name="question"
           rows={1}
-          className="field min-h-12! resize-none py-[11px]! leading-6"
+          className="field min-h-12! resize-none leading-6"
+          style={{ paddingBlock: 11 }} // one line is 48px, like the send button
           aria-label="Your question"
           placeholder="Ask, or say what to book…"
           value={draft}
