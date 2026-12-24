@@ -21,6 +21,7 @@ import BarHandles from './grid/BarHandles';
 import { SelectionSummary, TouchBar } from './grid/SelectionOverlay';
 import { useRubberBand } from '../../lib/useRubberBand';
 import { stampIn } from './todayMotion';
+import { keepPlace, placeOn } from './timelinePlace';
 
 // The height of an iPhone's home bar at the bottom of the screen (0 on phones without one, and in desktop browsers). The
 // calendar leaves this much room under it, so held sideways, above all when opened from the home screen, its last row is
@@ -163,7 +164,8 @@ export default function RoomGrid({
   // Home is the start date at the left edge; `back` days before it on a phone opened on today, so today is not glued to the room
   // labels and stays already running show some of their length.
   const home = Math.max(0, lead - back);
-  const firstRef = useRef(home);
+  const [resume] = useState(() => (rows ? placeOn(anchorDate, visibleDays) : null)); // the day it was left on, from an earlier look at the Timeline
+  const firstRef = useRef(resume === null ? home : Math.max(0, lead + resume));
   const prevLead = useRef(lead);
   // The docked booking panel lies over the right side of the timeline, so a day under it is not in view. When today would
   // not be clearly seen with `from` at the left edge, today goes to the second place instead.
@@ -245,11 +247,14 @@ export default function RoomGrid({
     });
   };
   useEffect(() => () => { cancelAnimationFrame(nameFrame.current); nameFrame.current = 0; }, []);
-  const goHome = () => {
+  const keep = () => rows && keepPlace({ date: anchorDate, span: visibleDays, day: firstRef.current - lead });
+  const goHome = (day = null) => {
     const el = scrollRef.current;
     if (!el) return;
     if (rows) {
-      rested.current = firstRef.current = restDay();
+      rested.current = restDay();
+      firstRef.current = day ?? rested.current;
+      keep();
       el.scrollLeft = firstRef.current * dayPx;
     } else {
       // the month sheet opens with yesterday at the top when the month shown holds today, so today is in view
@@ -294,7 +299,7 @@ export default function RoomGrid({
     anchor.current = null;
     firstRef.current = day;
     scrollRef.current.scrollLeft = day * dayPx;
-    if (topBar.current) topBar.current.scrollLeft = scrollRef.current.scrollLeft; // else its late scroll event puts the old place back
+    follow(scrollRef, topBar)();
   }, [dayPx]); // eslint-disable-line react-hooks/exhaustive-deps
   // More past days were loaded in front: keep looking at the same day.
   useLayoutEffect(() => {
@@ -462,6 +467,7 @@ export default function RoomGrid({
     scrollBus.current.emit({ left, top, cellW: live.current.cellW });
     topRowRef.current = top / rowPx;
     firstRef.current = left / (live.current.cellW * zoom);
+    keep();
     report(); // the heading and the Today button follow
     fitNames();
     if (onNeedBack && askedBack.current !== n && left < seen) {
@@ -473,9 +479,13 @@ export default function RoomGrid({
       onNeedMore();
     }
   };
-  // A new start date or length, the Today button, or picking a length: back to the start date at the left edge.
+  // A new start date or length, the Today button, or picking a length: back to the start date at the left edge. The first time, a
+  // Timeline that was left scrolled goes on from there.
+  const homeFor = [rows, anchorDate, visibleDays, homeKey, back].join();
+  const firstHome = useRef(homeFor);
   useEffect(() => {
-    goHome();
+    if (firstHome.current !== homeFor) firstHome.current = null;
+    goHome(firstHome.current !== null && resume !== null ? Math.max(0, lead + resume) : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, anchorDate, visibleDays, homeKey, back]);
   useEffect(() => {
@@ -486,8 +496,14 @@ export default function RoomGrid({
     report();
     fitNames();
   }); // after any redraw: the size, the zoom or the bars may have changed
+  // The bar above the grid follows it. Its own scroll event comes a frame later, so one that only echoes the grid is let go: put back on the
+  // grid it would stop a glide (the Today button) in its first frame.
+  const echoed = useRef(null);
   const follow = (from, to) => () => {
-    if (to.current && to.current.scrollLeft !== from.current.scrollLeft) to.current.scrollLeft = from.current.scrollLeft;
+    if (!to.current || to.current.scrollLeft === from.current.scrollLeft) return;
+    if (from === topBar && echoed.current !== null && Math.abs(from.current.scrollLeft - echoed.current) < 1) return;
+    to.current.scrollLeft = from.current.scrollLeft;
+    echoed.current = to === topBar ? to.current.scrollLeft : null;
   };
   // Two fingers on the grid zoom it (the browser's own page zoom is switched off there, see touch-action below).
   // The latest zoom and handler are read through refs, so the touch listeners are attached once and not on every zoom step.
