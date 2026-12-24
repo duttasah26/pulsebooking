@@ -32,13 +32,18 @@ const watchPhone = (changed) => {
 const usePhone = () => useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
 
 // The stay in as few words as tell it: "24 to 27 Dec", "28 Dec to 1 Jan". The year is said only when the stay does not start this year.
-function stayWords(from, to) {
+// Given as its two ends, so each can take its own colour.
+function stayEnds(from, to) {
   const year = from.slice(0, 4);
   const other = year !== today().slice(0, 4);
   const start = from.slice(0, 7) === to.slice(0, 7) ? String(Number(from.slice(8, 10))) : fmtDayMonth(from);
   const across = other && year !== to.slice(0, 4);
-  return `${start}${across ? ` ${year}` : ''} to ${fmtDayMonth(to)}${other ? ` ${to.slice(0, 4)}` : ''}`;
+  return [`${start}${across ? ` ${year}` : ''}`, `${fmtDayMonth(to)}${other ? ` ${to.slice(0, 4)}` : ''}`];
 }
+
+// Check-in and check-out in the colours of their arrows: teal in, brick out.
+const IN = 'font-semibold text-ok-text';
+const OUT = 'font-semibold text-danger';
 
 const deletedDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
 
@@ -97,6 +102,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
       );
     const height = roomy ? 'min-h-16 py-2' : 'min-h-12 py-1';
     const guests = party.adults + party.children;
+    const [arrives, leaves] = stayEnds(b.check_in, b.check_out);
     return (
       <li style={{ '--i': index }} className={`row-in [content-visibility:auto] ${roomy ? '[contain-intrinsic-size:auto_4rem]' : '[contain-intrinsic-size:auto_3rem]'}`}>
         <div data-open={current ? '' : undefined} style={{ '--row-soft': colour.soft }} className={`flex items-stretch ${sheetRow}`}>
@@ -119,7 +125,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
                   <span>Deleted {deletedDay.format(new Date(b.deleted_at))}{b.deleted_by ? ` by ${b.deleted_by}` : ''}</span>
                 ) : (
                   <>
-                    {show('dates') && <span className="whitespace-nowrap text-ink">{stayWords(b.check_in, b.check_out)}</span>}
+                    {show('dates') && <span className="whitespace-nowrap"><span className={IN}>{arrives}</span> to <span className={OUT}>{leaves}</span></span>}
                     {show('dates') && <Count kind="nights" n={roomNights} iconStyle={deep} title={members ? `${roomNights} room-nights: ${members.length} rooms, ${b.nights} ${b.nights === 1 ? 'night' : 'nights'} each` : undefined} />}
                     {b.adults != null && <Count kind="guests" n={guests} iconStyle={deep} />}
                   </>
@@ -182,7 +188,7 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
               <span className="flex items-center gap-1">
                 <CalendarBlank size={minimal ? 16 : 18} weight="fill" aria-hidden="true" className="shrink-0" style={deep} />
                 <span>
-                  <span className={minimal ? '' : 'font-semibold text-ink'}><Day d={b.check_in} /></span> to <span className={minimal ? '' : 'font-semibold text-ink'}><Day d={b.check_out} /></span>
+                  <span className={IN}><Day d={b.check_in} /></span> to <span className={OUT}><Day d={b.check_out} /></span>
                 </span>
               </span>
             )}

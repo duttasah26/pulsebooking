@@ -191,7 +191,7 @@ Scale: 4, 8, 12, 16, 24, 32, 48, 64 px (tokens `--space-*`). One screen edge mar
   No tiles.
 - **Lists** (bookings, guests): one white card of rows with hairline dividers. A booking row has two lines. The first:
   a small square in the booking's colour (no side stripe), the name in headline type and the status tag. The second: the
-  rooms, the dates (plain bold ink, no green or red), the nights with a moon and the guests with a person, then
+  rooms, the dates (bold, check-in teal and check-out brick), the nights with a moon and the guests with a person, then
   organization and contact when the view shows them. A chevron at the right edge says the row opens; a stay in several
   rooms has a caret in the same fixed slot instead, so the two line up. Rooms are floor coloured chips in figures, the
   same chip as in the booking forms (`components/RoomNumber.js`); a stay in several rooms says "N rooms" and then one
