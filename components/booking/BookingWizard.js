@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import CompanyPicker from '../CompanyPicker';
 import DateField from '../DateField';
-import { ArrowRight, CaretDown, WarningCircle, Baby, Bed, Buildings, CalendarBlank, Palette, Suitcase, Tag, User, Users, Plus, X, Megaphone, Note, Receipt, CheckCircle, Clock } from '@phosphor-icons/react';
+import { ArrowRight, CaretDown, WarningCircle, Baby, Bed, Buildings, CalendarBlank, Palette, Suitcase, Tag, User, Users, Plus, X, Megaphone, Note, Receipt } from '@phosphor-icons/react';
 import { CheckInIcon, CheckOutIcon } from '../StayIcons';
 import FieldLabel from '../FieldLabel';
 import GuestPicker from '../GuestPicker';
@@ -10,7 +10,7 @@ import { formatTime } from '../TimeSelect';
 import StatusBadge from '../StatusBadge';
 import Count from '../Count';
 import DrawCheck from '../DrawCheck';
-import TextMorph from '../TextMorph';
+import SaveButton from '../SaveButton';
 import RollNumber from '../RollNumber';
 import { useSettings } from '../SettingsProvider';
 import RoomPicker from './RoomPicker';
@@ -550,10 +550,14 @@ function Steps({ rooms, onCancel, onClear, onPreview, drawn, ...rest }) {
               Next: {STEPS[step + 1]} <ArrowRight className="ico-right" size={18} aria-hidden="true" />
             </button>
           ) : (
-            <button key="confirm" type="submit" className={`btn btn-lg ${f.isHold ? 'btn-hold-solid' : 'btn-primary'} min-h-13 flex-1 disabled:opacity-100`} disabled={f.busy} aria-busy={f.busy && !f.saved}>
-              {f.saved ? <DrawCheck size={22} /> : f.busy ? null : f.isHold ? <Clock size={22} weight="fill" aria-hidden="true" /> : <CheckCircle size={22} weight="fill" aria-hidden="true" />}
-              <TextMorph>{f.saved ? 'Saved' : f.busy ? 'Saving' : confirmLabel}</TextMorph>
-            </button>
+            <SaveButton
+              key="confirm"
+              type="submit"
+              colour={f.isHold ? 'btn-hold-solid' : 'btn-primary'}
+              className="btn-lg min-h-13 flex-1"
+              state={f.saved ? 'saved' : f.busy ? 'saving' : 'idle'}
+              words={{ idle: confirmLabel, saving: 'Saving', saved: 'Saved' }}
+            />
           )}
         </div>
       </div>

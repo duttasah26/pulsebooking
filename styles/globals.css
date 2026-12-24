@@ -528,8 +528,8 @@ body {
   }
   @media (hover: hover) { .btn:hover { background-color: var(--btn-hover); } }
   .btn:active { background-color: var(--btn-press); transform: scale(0.97); transition-duration: 100ms; }
-  /* Wide buttons only change colour, as does anything marked press-still. */
-  .btn-block:active, .btn.press-still:active { transform: none; }
+  /* Wide buttons (the ones that end a form, or fill a row) only change colour, as does anything marked press-still: 3% of a wide button is a jump. */
+  .btn-block:active, .btn-lg:active, .btn.w-full:active, .btn.press-still:active { transform: none; }
   .btn:disabled:active { transform: none; }
   .btn:disabled { @apply opacity-45; }
   .btn > svg { flex-shrink: 0; }
@@ -714,7 +714,7 @@ body {
   to { opacity: 1; transform: none; }
 }
 @keyframes chip-in {
-  from { opacity: 0; transform: scale(0.88); }
+  from { opacity: 0; transform: scale(0.95); }
   to { opacity: 1; transform: none; }
 }
 @keyframes tray-in {
@@ -722,9 +722,9 @@ body {
   to { opacity: 1; transform: none; }
 }
 .row-in { animation: row-in var(--dur-move) var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 5) * 50ms); } /* only the first six are offset */
-.chip-in { animation: chip-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 14) * 28ms + 80ms); }
+.chip-in { animation: chip-in var(--dur-base) var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 5) * 40ms); }
 .tray-in { animation: tray-in var(--dur-base) var(--ease-out); }
-.cell-in { animation: fade-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 14ms); }
+.cell-in { animation: fade-in var(--dur-base) var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 14) * 14ms); }
 /* A booking bar gives a very small sideways spring when it is clicked (width only, never height). */
 @keyframes boing {
   0% { transform: none; }
@@ -786,9 +786,9 @@ body {
 .animate-shake { animation: fade-in var(--dur-base) var(--ease-out); }
 /* Icons answer the pointer: the icon itself moves when its button, link or tab is pointed at. Each class says how (set where the icon is drawn):
    ico-pop lifts (navigation), ico-spin turns a cog, ico-turn turns a plus or cross a quarter, ico-right and ico-left nudge an arrow
-   or caret the way it points, ico-sun and ico-moon turn the theme icon. Any other icon in a .btn grows a touch. The motion is small, ease-out,
+   or caret the way it points, ico-sun and ico-moon turn the theme icon. Every other icon stays still. The motion is small, ease-out,
    and gone with "reduce motion". */
-.ico-pop, .ico-spin, .ico-turn, .ico-right, .ico-left, .ico-sun, .ico-moon, .btn > svg {
+.ico-pop, .ico-spin, .ico-turn, .ico-right, .ico-left, .ico-sun, .ico-moon {
   transition: transform 260ms var(--ease-out);
 }
 @media (hover: hover) {
@@ -799,13 +799,12 @@ body {
   :is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):not(:disabled, [aria-disabled="true"]):hover .ico-left { transform: translateX(-3px); }
   :is(a, button):not(:disabled):hover .ico-sun { transform: rotate(90deg) scale(1.1); }
   :is(a, button):not(:disabled):hover .ico-moon { transform: rotate(-24deg) scale(1.1); }
-  .btn:not(:disabled):hover > svg:not([class*="ico-"]) { transform: scale(1.1); }
 }
 /* The top navbar stays still on hover: only its colours change. */
 .nav-still svg { transform: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .ico-pop, .ico-spin, .ico-turn, .ico-right, .ico-left, .ico-sun, .ico-moon, .btn > svg { transition: none; }
-  :is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):hover :is(.ico-pop, .ico-spin, .ico-turn, .ico-right, .ico-left, .ico-sun, .ico-moon), .btn:hover > svg { transform: none !important; }
+  .ico-pop, .ico-spin, .ico-turn, .ico-right, .ico-left, .ico-sun, .ico-moon { transition: none; }
+  :is(a, button, summary, label, [role="tab"], [role="menuitemradio"]):hover :is(.ico-pop, .ico-spin, .ico-turn, .ico-right, .ico-left, .ico-sun, .ico-moon) { transform: none !important; }
 }
 
 /* Switching between light and dark is one slow cross-fade of the whole page (see lib/theme.js), not every part changing at its own speed. */
@@ -932,7 +931,7 @@ details[open] > .details-body { animation: step-in var(--dur-base) var(--ease-ou
 .press-row:active:not(:has(button:active, a:active)) { box-shadow: inset 0 0 0 100vmax var(--tint-press); }
 /* Stamped in once: today jumped to, or a booking saved. On an inline element it also needs inline-block. */
 @keyframes stamp-in {
-  from { opacity: 0; transform: scale(1.25); }
+  from { opacity: 0; transform: scale(1.06); }
   to { opacity: 1; transform: none; }
 }
 .stamp-in { animation: stamp-in 260ms var(--ease-out) backwards; }
