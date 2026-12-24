@@ -5,8 +5,8 @@ import { useSettings } from '../SettingsProvider';
 import { statusColor } from '../../lib/colors';
 import { STATUS_OPTIONS } from '../../lib/status';
 
-// The booking status as coloured buttons: each wears the colour that status has on the calendar (confirmed green,
-// on hold yellow with a dashed edge, finished or cancelled grey). The chosen one is its colour at full strength, no ring.
+// The booking status as buttons. The chosen one wears exactly the colour that status has on the calendar (confirmed green, on hold
+// yellow, finished or cancelled grey), never a brighter one; the others are plain.
 // hideLabel: no visible "Status" (it stays for screen readers, as `name`). only: just these two choices, side by side and 48px tall.
 export default function StatusPicker({ value, onChange, hideLabel = false, only, name = 'Status' }) {
   const { settings } = useSettings();
@@ -24,8 +24,8 @@ export default function StatusPicker({ value, onChange, hideLabel = false, only,
               type="button"
               aria-pressed={on}
               onClick={() => onChange(key)}
-              className={`btn gap-2 px-2 transition-colors duration-150 ease-[ease] ${only ? 'min-h-12 justify-center' : 'justify-start'} ${key === 'on_hold' && !on ? 'border-dashed' : ''} ${on ? 'font-semibold' : ''}`}
-              style={on ? c.chosen : { backgroundColor: c.bg, borderColor: c.border }}
+              className={`btn gap-2 px-2 transition-colors duration-150 ease-[ease] ${only ? 'min-h-12 justify-center' : 'justify-start'} ${on ? 'font-semibold' : ''}`}
+              style={on ? { backgroundColor: c.bg, borderColor: c.border } : undefined}
             >
               <Icon size={18} aria-hidden="true" className="shrink-0" />
               {only && key === 'on_hold' ? 'On Hold' : label}
