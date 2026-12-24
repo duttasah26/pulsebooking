@@ -115,10 +115,10 @@ export default function Layout({ title, wide = false, at, children }) {
                 aria-current={here === href ? 'page' : undefined}
                 title={label}
                 className={`inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-[0.9375rem] transition-colors duration-150 short:px-3 ${
-                  here === href ? 'bg-tint font-semibold text-ink' : 'font-medium text-muted hover:bg-tint hover:text-ink'
+                  here === href ? 'bg-accent-soft font-semibold text-accent-text' : 'font-medium text-muted hover:bg-tint hover:text-ink'
                 }`}
               >
-                <Icon size={20} weight={here === href ? 'fill' : 'bold'} className="hidden lg:block short:block" />
+                <Icon size={20} weight="fill" className="hidden lg:block short:block" />
                 <span className="short:sr-only">{label}</span>
               </Link>
             ))}
@@ -149,16 +149,16 @@ export default function Layout({ title, wide = false, at, children }) {
                 aria-label={label}
                 title={label}
                 aria-current={here === href ? 'page' : undefined}
-                className={`btn btn-quiet btn-icon hidden md:inline-flex ${href.includes('account') ? 'short:hidden!' : 'short:inline-flex'} ${here === href ? 'text-ink' : 'text-muted'}`}
+                className={`btn btn-quiet btn-icon hidden md:inline-flex ${href.includes('account') ? 'short:hidden!' : 'short:inline-flex'} ${here === href ? 'bg-accent-soft! text-accent-text!' : 'text-muted'}`}
               >
-                <Icon size={20} weight={here === href ? 'fill' : 'bold'} />
+                <Icon size={20} weight="fill" />
               </Link>
               </Fragment>
             ))}
             {/* The assistant opens from here, never from a button floating over the page; the calendar on a computer has it in its tool pane. An upright phone
                 with the header search has it inside the search box instead (GlobalSearch), so the bell ends the bar. */}
             <button type="button" className={`btn btn-quiet btn-icon text-muted ${pathname === '/' ? 'lg:hidden' : ''} ${searched ? 'upright:hidden' : ''}`} onClick={() => window.dispatchEvent(new Event(OPEN_ASSISTANT))} aria-label="Ask the assistant" title="Ask about rooms and bookings">
-              <ChatCircleDots size={20} weight="bold" />
+              <ChatCircleDots size={20} weight="fill" />
             </button>
             </div>
           </div>

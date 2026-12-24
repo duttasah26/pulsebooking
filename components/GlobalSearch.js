@@ -198,7 +198,7 @@ export default function GlobalSearch() {
       {/* An upright phone: the assistant opens from the right end of the search box. While something is typed, clear takes its place. */}
       {!q && (
         <button type="button" aria-label="Ask the assistant" title="Ask about rooms and bookings" className="absolute right-1 top-1/2 hidden size-tap -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-tint hover:text-ink upright:grid" onClick={() => { setOpen(false); window.dispatchEvent(new Event(OPEN_ASSISTANT)); }}>
-          <ChatCircleDots size={24} weight="bold" aria-hidden="true" />
+          <ChatCircleDots size={24} weight="fill" aria-hidden="true" />
         </button>
       )}
       {!q && <kbd aria-hidden="true" className="pointer-events-none absolute hidden md:block right-3 top-1/2 -translate-y-1/2 rounded border border-line px-1 font-mono text-sm leading-5 text-muted">/</kbd>}
