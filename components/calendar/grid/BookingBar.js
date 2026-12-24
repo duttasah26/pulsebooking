@@ -100,6 +100,7 @@ export default function BookingBar({ b, g, rows, style: placement, active, selec
   const style = {
     ...placement,
     ...g.margin,
+    contain: 'size layout', // its size comes from its nights, so moving the name inside it never lays the whole grid out again
     ...(g.tight ? { lineHeight: `${g.inner}px` } : {}), // the line is exactly as tall as the bar's inside, so g, y and p stay whole
     // A finished stay is clearly faded: its colour washed toward the page, less saturated, its text at 75% (still above 5:1).
     backgroundColor: finished ? `color-mix(in srgb, ${c.bg} 35%, var(--surface))` : c.bg,

@@ -1,3 +1,5 @@
+import { dragFrames } from './dragFrames';
+
 // A navigator bar under the timeline, in the style of an editing timeline's scroll and zoom bar, drawn like an ordinary
 // scrollbar. The track stands for every loaded day; the thumb is the part you are looking at.
 //   drag the block:        scrolls along the days
@@ -6,10 +8,10 @@
 //   click the track:       jumps there
 // Wider days means fewer days in view, so the block shrinks as you widen them.
 // Dragging the block scrolls at half the pace of the pointer, so a small slip of the hand does not throw the calendar days away. The
-// two ends (which change the day width) still follow the pointer one to one.
+// two ends (which change the day width) still follow the pointer one to one: onScale on every frame, onScaleEnd on release.
 const DRAG_PACE = 0.5;
 
-export default function TimelineNavigator({ scrollRef, n, dayPx, first, inView, span, minScale, maxScale, onScale }) {
+export default function TimelineNavigator({ scrollRef, n, dayPx, first, inView, span, minScale, maxScale, onScale, onScaleEnd }) {
   const pct = (days) => `${Math.max(0, Math.min(100, (days / n) * 100))}%`;
   // inView days at this scale: span / scale, so the limits in days are span / maxScale and span / minScale.
   const clampView = (v) => Math.max(span / maxScale, Math.min(span / minScale, v));
@@ -33,16 +35,7 @@ export default function TimelineNavigator({ scrollRef, n, dayPx, first, inView, 
         onScale(span / v, Math.max(0, start.right - v));
       }
     };
-    const end = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-      window.removeEventListener('blur', end);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    window.addEventListener('blur', end);
+    dragFrames(move, mode === 'move' ? undefined : onScaleEnd);
   };
 
   const jump = (e) => {

@@ -49,6 +49,9 @@ const MIN_ROW_PX = 20;
 const PHONE_MIN_ROW_PX = 16; // a phone has the least height, so its rows go a little lower before the rooms scroll // every room fits in the window: rows shrink to this before the room bar has to scroll (text shrinks with them)
 const MAX_ROW_PX = 240;
 
+// The Timeline's columns for days this wide.
+const dayColumns = (n, w) => ({ gridTemplateColumns: `${LABEL}px repeat(${n}, minmax(${w}px, 1fr))`, minWidth: `${LABEL + n * w}px` });
+
 export default function RoomGrid({
   rooms, days, bookings, orientation, onCreate, onOpen, onDelete, onToggleRoom, activeIds, activeRoomIds, zoom = 1,
   holdEnabled = true, picked, onPick, onView, preview, visibleDays, onNeedMore, onShift, isBusy, pending, onPending, linkedFor, widthScale = 1, onWidthScale, homeKey, lead = 0, anchorDate, onNeedBack, onOpenGroup, tapToPick = false, touchUi = false, onZoom, pan = false, drawing = false, onRemoveDraft, extraReserve = 0, onBlank, spot = null, hideDone = false,
@@ -132,9 +135,27 @@ export default function RoomGrid({
   const scrollBus = useRef(null);
   if (!scrollBus.current) scrollBus.current = createScrollBus(); // the navigator bars follow the scroll through this, not through state here
   const anchor = useRef(null);
-  const changeScale = (scale, anchorDay) => {
-    anchor.current = anchorDay;
-    onWidthScale?.(Math.min(MAX_WIDTH_SCALE, Math.max(MIN_WIDTH_SCALE, Math.round(scale * 100) / 100)));
+  // While an end is dragged the new width goes straight to the grid's columns, and the choice is saved on release, so the
+  // calendar is not drawn again on every frame. `live` is the width on screen now.
+  const live = useRef({ cellW, scale: null, day: 0 });
+  if (live.current.scale === null) live.current.cellW = cellW;
+  const changeScale = (scale, day) => {
+    const el = scrollRef.current;
+    if (!el || !gridRef.current) return;
+    const s = Math.min(MAX_WIDTH_SCALE, Math.max(MIN_WIDTH_SCALE, Math.round(scale * 100) / 100));
+    const w = Math.max(24, fitW * s);
+    live.current = { cellW: w, scale: s, day };
+    Object.assign(gridRef.current.style, dayColumns(n, w)); // not a CSS variable: every cell would inherit it and be styled again
+    if (topInner.current) topInner.current.style.width = `${(LABEL + n * w) * zoom}px`; // before the scroll, or it would be cut short and pull the grid back
+    el.scrollLeft = day * w * zoom;
+    scrollBus.current.emit({ left: el.scrollLeft, top: el.scrollTop, cellW: w });
+  };
+  const saveScale = () => {
+    const { scale, day } = live.current;
+    live.current.scale = null;
+    if (scale === null || scale === widthScale) return;
+    anchor.current = day;
+    onWidthScale?.(scale);
   };
   // Timeline position, kept as "which day (counted from the first loaded day) is at the left edge". `lead` days before the
   // chosen start date are loaded too, so the past can be scrolled to; the start date itself is where the view opens.
@@ -164,8 +185,8 @@ export default function RoomGrid({
     if (!el || !viewStore) return;
     const at = diffDays(start, todayStr);
     if (rows) {
-      const first = el.scrollLeft / dayPx; // read only: firstRef is the day to hold on to, set by going home and by scrolling
-      const shown = (el.clientWidth / zoom - LABEL) / cellW;
+      const first = el.scrollLeft / (live.current.cellW * zoom); // read only: firstRef is the day to hold on to, set by going home and by scrolling
+      const shown = (el.clientWidth / zoom - LABEL) / live.current.cellW;
       viewStore.set({
         // (resting a little past the 1st so today clears the booking panel is still "This month", title and all)
         shift: peek && Math.abs(first - rested.current) < 0.5 ? 0 : Math.floor(first + 0.05) - lead,
@@ -180,7 +201,9 @@ export default function RoomGrid({
   // A bar cut by the left edge (in Month, by the top) keeps its name readable: it starts at the visible edge in what is
   // left and ends in "…", and when hardly anything is left there is no text at all, never a tail. A sticky name cannot do
   // this: one as wide as its bar has nowhere to slide. Direct style writes, once per frame, after all the reads.
+  // Where every bar is gets measured once and kept until something is redrawn or resized (`places`), and only a name that changes is written.
   const nameFrame = useRef(0);
+  const places = useRef(null);
   const fitNames = () => {
     if (nameFrame.current) return;
     nameFrame.current = requestAnimationFrame(() => {
@@ -189,16 +212,24 @@ export default function RoomGrid({
       if (!el || !gridRef.current) return;
       const edge = rows ? el.scrollLeft / zoom + LABEL + 4 : el.scrollTop / zoom + MONTH_HEAD + 4;
       const writes = [];
-      for (const bar of gridRef.current.querySelectorAll('[data-bid]')) {
+      places.current ??= [...gridRef.current.querySelectorAll('[data-bid]')].map((bar) => {
         const name = bar.querySelector('[data-name]');
+        return { bar, name, start: rows ? bar.offsetLeft : bar.offsetTop, size: rows ? bar.offsetWidth : bar.offsetHeight, line: rows || !name ? 16 : parseFloat(getComputedStyle(name).lineHeight) || 16, was: '' };
+      });
+      for (const place of places.current) {
+        const { bar, start, size, line } = place;
+        if (!place.name?.isConnected) { place.name = bar.querySelector('[data-name]'); place.was = ''; } // a bar that changed size may have drawn its name anew
+        const name = place.name;
         if (!name) continue;
-        const start = rows ? bar.offsetLeft : bar.offsetTop;
         const cut = edge - 4 > start;
-        const left = start + (rows ? bar.offsetWidth : bar.offsetHeight) - edge; // how much of the bar is in view
+        const left = start + size - edge; // how much of the bar is in view
         // Cut: the icons and room chip before the name go (they would show as halves); in a short rest the remove button goes too.
         const margin = cut ? Math.max(0, Math.round(edge - start - (rows ? 8 : 4))) : 0;
         // Month: only as many lines as fit what is in view, so the last one ends in "…" instead of being sliced.
-        const lines = rows ? 0 : Math.min(6, Math.max(1, Math.floor((bar.offsetHeight - margin - 8) / (parseFloat(getComputedStyle(name).lineHeight) || 16))));
+        const lines = rows ? 0 : Math.min(6, Math.max(1, Math.floor((size - margin - 8) / line)));
+        const now = left < 0 ? 'out' : `${margin} ${cut} ${left < 28} ${left < 72} ${lines}`; // a bar gone past the edge needs no more writing
+        if (place.was === now) continue;
+        place.was = now;
         writes.push([bar, name, margin, cut, cut && left < 28, cut && left < 72, lines]);
       }
       for (const [bar, name, margin, cut, gone, tight, lines] of writes) {
@@ -398,16 +429,23 @@ export default function RoomGrid({
   }, [rows]);
   const selection = useGridSelection({ rooms, days, occupancy, onCreate });
   const { sel, summary, isFree, selected, cornerR, cornerI, roomCount, nightCount } = selection;
+  const cellAct = useRef(null); // what pressing a cell does now (GridCell reads it when pressed, so new functions never redraw the cells)
+  cellAct.current = { down: selection.onPointerDown, click: selection.onClick, blank: onBlank };
   // Past either end the grid gives a little and springs back (both directions), for a finger only.
   useRubberBand(scrollRef, { axis: touchUi ? 'both' : null, target: gridRef });
   // Timeline: every room is always shown (the page scrolls down), and only the dates scroll sideways. Its scrollbar sits
   // above the date header, kept in step with the grid, so it is always in reach.
   const topBar = useRef(null);
-  const [scrollW, setScrollW] = useState(0);
+  const topInner = useRef(null);
   useEffect(() => {
     if (!rows) return;
     const el = scrollRef.current;
-    const measure = () => setScrollW(el.scrollWidth);
+    const measure = () => {
+      if (topInner.current) topInner.current.style.width = `${el.scrollWidth}px`;
+      follow(scrollRef, topBar)();
+      places.current = null; // the days changed width, so every bar moved
+      fitNames();
+    };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     ro.observe(el.firstElementChild);
@@ -418,18 +456,19 @@ export default function RoomGrid({
   const asked = useRef(0);
   const askedBack = useRef(0);
   const onTimelineScroll = (e) => {
-    follow(scrollRef, topBar)();
     const el = e.currentTarget;
-    scrollBus.current.emit({ left: el.scrollLeft, top: el.scrollTop });
-    topRowRef.current = el.scrollTop / rowPx;
-    firstRef.current = el.scrollLeft / dayPx;
+    const { scrollLeft: left, scrollTop: top, clientWidth: seen, scrollWidth: all } = el; // everything read first, then written
+    follow(scrollRef, topBar)();
+    scrollBus.current.emit({ left, top, cellW: live.current.cellW });
+    topRowRef.current = top / rowPx;
+    firstRef.current = left / (live.current.cellW * zoom);
     report(); // the heading and the Today button follow
     fitNames();
-    if (onNeedBack && askedBack.current !== n && el.scrollLeft < el.clientWidth) {
+    if (onNeedBack && askedBack.current !== n && left < seen) {
       askedBack.current = n;
       onNeedBack();
     }
-    if (onNeedMore && asked.current !== n && el.scrollLeft + el.clientWidth > el.scrollWidth - el.clientWidth) {
+    if (onNeedMore && asked.current !== n && left + seen > all - seen) {
       asked.current = n;
       onNeedMore();
     }
@@ -440,6 +479,10 @@ export default function RoomGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, anchorDate, visibleDays, homeKey, back]);
   useEffect(() => {
+    scrollBus.current.emit({ left: scrollRef.current?.scrollLeft ?? 0, top: scrollRef.current?.scrollTop ?? 0, cellW });
+  }, [cellW, zoom, boxW]);
+  useEffect(() => {
+    places.current = null;
     report();
     fitNames();
   }); // after any redraw: the size, the zoom or the bars may have changed
@@ -692,7 +735,7 @@ export default function RoomGrid({
           className="scroll-area mb-1 overflow-x-auto overflow-y-hidden rounded-lg border border-line bg-surface-2"
           style={navW ? { marginRight: navW + 8 } : undefined} // stays the width of the grid, not of the room bar beside it
         >
-          <div style={{ width: scrollW, height: 1 }} />
+          <div ref={topInner} style={{ height: 1 }} />
         </div>
       )}
       {rows && (
@@ -721,7 +764,7 @@ export default function RoomGrid({
           ref={gridRef}
           role="grid"
           aria-label="Room availability"
-          style={{ ...gridTemplate({ rows, n, rooms, cellW, cellH, fill: fillRows, head }), minWidth: gridMinWidth({ rows, n, rooms, cellW }), minHeight: rows && avail ? Math.max(0, (winH - 2) / zoom) : undefined, zoom }}
+          style={{ ...gridTemplate({ rows, n, rooms, cellW, cellH, fill: fillRows, head }), ...(rows ? dayColumns(n, cellW) : { minWidth: gridMinWidth({ rows, n, rooms, cellW }) }), minHeight: rows && avail ? Math.max(0, (winH - 2) / zoom) : undefined, zoom }}
         >
           <GridCorner />
           {rows ? days.map((d, i) => <DayHeader key={d} d={d} i={i} isToday={d === todayStr} narrow={cellW * zoom < 36} phone={phone} spot={spot?.d === d} onPick={canPick ? () => onBlank({ d }) : undefined} />) : heads}
@@ -739,10 +782,9 @@ export default function RoomGrid({
                 chip={sel && r === cornerR && i === cornerI ? `${roomCount > 1 ? `${roomCount}x` : ''}${nightCount}n` : null}
                 r={r}
                 i={i}
-                style={place(r, i)}
-                onPointerDown={placing ? (e) => selection.onPointerDown(e, r, i) : undefined}
-                onClick={placing ? (e) => selection.onClick(e, r, i) : undefined}
-                onBlank={!placing && !pan ? onBlank : undefined}
+                rows={rows}
+                act={cellAct}
+                blank={!placing && !pan && Boolean(onBlank)}
                 spot={spot?.roomId === room.id && (spot.d == null || spot.d === d)} // a picked day marks its header only, never a band down the grid
               />
             )),
@@ -835,15 +877,17 @@ export default function RoomGrid({
               bus={scrollBus.current}
               scrollRef={scrollRef}
               n={n}
-              dayPx={cellW * zoom}
-              inView={inViewF}
+              cellW={cellW}
+              zoom={zoom}
+              boxW={boxW}
               span={visibleDays}
               minScale={MIN_WIDTH_SCALE}
               maxScale={MAX_WIDTH_SCALE}
               onScale={changeScale}
+              onScaleEnd={saveScale}
             />
           </div>
-          <span className="w-16 shrink-0 text-right tabular-nums"><span className="font-mono">{inView}</span> days</span>
+          <LiveDays bus={scrollBus.current} scrollRef={scrollRef} cellW={cellW} zoom={zoom} boxW={boxW} />
           <button type="button" className="btn btn-sm btn-icon shrink-0" title={`Default view: ${visibleDays} days fill the screen, from the first day`} aria-label="Reset to the default view" onClick={resetNav}>
             <ArrowCounterClockwise size={15} aria-hidden="true" />
           </button>
@@ -860,7 +904,11 @@ function LiveRoomNavigator({ bus, scrollRef, rowPx, ...rest }) {
   const { top } = useScrollPos(bus, scrollRef);
   return <RoomNavigator scrollRef={scrollRef} rowPx={rowPx} first={top / rowPx} {...rest} />;
 }
-function LiveTimelineNavigator({ bus, scrollRef, dayPx, ...rest }) {
-  const { left } = useScrollPos(bus, scrollRef);
-  return <TimelineNavigator scrollRef={scrollRef} dayPx={dayPx} first={left / dayPx} {...rest} />;
+function LiveTimelineNavigator({ bus, scrollRef, cellW, zoom, boxW, ...rest }) {
+  const { left, cellW: w = cellW } = useScrollPos(bus, scrollRef);
+  return <TimelineNavigator scrollRef={scrollRef} dayPx={w * zoom} first={left / (w * zoom)} inView={(boxW / zoom - LABEL) / w} {...rest} />;
+}
+function LiveDays({ bus, scrollRef, cellW, zoom, boxW }) {
+  const { cellW: w = cellW } = useScrollPos(bus, scrollRef);
+  return <span className="w-16 shrink-0 text-right tabular-nums"><span className="font-mono">{Math.max(1, Math.round((boxW / zoom - LABEL) / w))}</span> days</span>;
 }

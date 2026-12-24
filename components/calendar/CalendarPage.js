@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, Trash, X } from '@phosphor-icons/react';
 import BookingSheet from '../booking/BookingSheet';
 import HoldButton from '../HoldButton';
@@ -749,7 +749,7 @@ export default function CalendarPage() {
                   phone={phone}
                   back={back}
                   peek={!linked && monthAligned && date === monthStart(today())}
-                  onNeedMore={view === 'timeline' && timelineDays < 366 ? () => setWindows((w) => w + 1) : undefined}
+                  onNeedMore={view === 'timeline' && timelineDays < 366 ? () => startTransition(() => setWindows((w) => w + 1)) : undefined}
                   bookings={bookingList}
                   onCreate={(range, opts) => { if (phone) return; if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone never creates on the grid: bookings and holds only through the form
                   onOpen={openEdit}
