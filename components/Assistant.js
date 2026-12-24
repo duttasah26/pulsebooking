@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { ArrowCounterClockwise, Bed, CalendarBlank, ChatCircleDots, Moon, PaperPlaneTilt, Plus, Sparkle, X } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Bed, CalendarBlank, ChatCircleDots, Moon, Note, PaperPlaneTilt, Plus, Sparkle, X } from '@phosphor-icons/react';
 import { CheckInIcon } from './StayIcons';
 import { api, useApi } from '../lib/useApi';
 import { useSettings } from './SettingsProvider';
 import { roomShade } from '../lib/colors';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import AnswerPart from './assistant/AnswerPart';
 
 // Whatever opens it (the top bar, the header search on a phone, the calendar's tool pane) sends this event.
 export const OPEN_ASSISTANT = 'pulse:assistant';
 
 const SUGGESTIONS = [
   { Icon: CheckInIcon, text: 'Who is arriving today?' },
+  { Icon: Note, text: 'Any notes for today?' },
   { Icon: Bed, text: 'Which rooms are free this weekend?' },
   { Icon: Moon, text: 'How many nights are booked this month?' },
   { Icon: CalendarBlank, text: 'Which days are quiet next month?' },
@@ -79,23 +81,31 @@ function useFreeScreen(on) {
   It answers questions about rooms and bookings from the database (see pages/api/assistant.js); it can read everything and, after you say yes to a summary, change it (book, move, edit, delete, merge); every change can be undone. The conversation is kept while you move between pages, and the Reset button clears it.
 */
 export default function Assistant() {
-  const { pathname } = useRouter();
+  const router = useRouter();
+  const { pathname } = router;
   const wide = useMediaQuery('(min-width: 1024px)');
   const upright = useMediaQuery('(max-width: 767px) and (min-height: 501px)');
   // On the calendar (wide screens) the launcher is in the tool pane, so the panel opens beside it.
   const railLaunch = pathname === '/' && wide;
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState([]); // { role: 'user' | 'assistant', text, error? }
+  const [messages, setMessages] = useState([]); // { role: 'user' | 'assistant', text, part?, shown?, choices?, error?, retry? } (part: lib/assistantParts.js; shown: the part in words, for the model)
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  const end = useRef(null);
+  const scroller = useRef(null);
+  const asked = useRef(null); // the last question
   const input = useRef(null);
   const panel = useRef(null);
   const free = useFreeScreen(open && upright);
   const rooms = useApi(open ? '/api/rooms?all=1' : null); // to know which numbers are rooms
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' });
+    // A list can be taller than the panel: then its question goes to the top, so it is read from the start.
+    // A change goes to the bottom, where its buttons are. Only the list itself scrolls (scrollIntoView would push the header away too).
+    const list = scroller.current;
+    if (!list) return;
+    const part = messages.at(-1)?.part;
+    const top = part && part.type !== 'confirm' && asked.current;
+    list.scrollTop = top ? list.scrollTop + top.getBoundingClientRect().top - list.getBoundingClientRect().top - 16 : list.scrollHeight;
   }, [messages, busy, open, free]);
   // The box grows with what is typed, up to four lines.
   useEffect(() => {
@@ -131,24 +141,46 @@ export default function Assistant() {
     if (text === draft) setDraft(''); // a tapped question leaves what was being typed
     setBusy(true);
     try {
-      const { reply, booked } = await api('/api/assistant', { method: 'POST', body: { messages: next.map(({ role, text }) => ({ role, text })) } });
+      const { reply, booked, part, shown, choices } = await api('/api/assistant', { method: 'POST', body: { messages: next.map(({ role, text, shown }) => ({ role, text: shown ? `${text}\n${shown}` : text })) } });
       if (booked) window.dispatchEvent(new Event('pulse:bookings-changed')); // the calendar reloads at once to show what was just booked
-      setMessages([...next, { role: 'assistant', text: reply }]);
+      setMessages([...next, { role: 'assistant', text: reply, part, shown, choices }]);
     } catch (err) {
       setMessages([...next, { role: 'assistant', text: err.message, error: true }]);
     }
     setBusy(false);
   };
 
+  // The button of a change that waits for a yes: the server runs exactly what the card shows.
+  const accept = async (part, before = messages) => {
+    if (busy) return;
+    const next = [...before.filter((m) => !m.error), { role: 'user', text: part.yes }];
+    setMessages(next);
+    setBusy(true);
+    try {
+      const { reply, booked, shown } = await api('/api/assistant', { method: 'POST', body: { confirm: part.action } });
+      if (booked) window.dispatchEvent(new Event('pulse:bookings-changed'));
+      setMessages([...next, { role: 'assistant', text: reply, shown }]);
+    } catch (err) {
+      setMessages([...next, { role: 'assistant', text: err.message, error: true, retry: () => accept(part, before) }]);
+    }
+    setBusy(false);
+  };
+  const refuse = () => setMessages([...messages, { role: 'user', text: 'No' }, { role: 'assistant', text: 'Nothing was changed.' }]);
+  // A booking opens on the calendar and a guest in the guest book; on a phone the assistant fills the screen, so it steps aside.
+  const goTo = (path) => {
+    if (!wide) setOpen(false);
+    router.push(path);
+  };
+
   if (!open) return null;
 
   const last = messages.at(-1);
-  const asks = !busy && last?.role === 'assistant' && !last.error && ASKS.test(last.text);
+  const asks = !busy && last?.role === 'assistant' && !last.error && !last.part && ASKS.test(last.text);
   // Send the last question again (its failed answer is dropped by send).
   const again = () => {
-    const asked = messages.findLast((m) => m.role === 'user');
-    setMessages((all) => all.slice(0, all.lastIndexOf(asked)));
-    send(asked.text, messages.slice(0, messages.lastIndexOf(asked)));
+    const question = messages.findLast((m) => m.role === 'user');
+    setMessages((all) => all.slice(0, all.lastIndexOf(question)));
+    send(question.text, messages.slice(0, messages.lastIndexOf(question)));
   };
   const place = upright
     ? 'inset-x-0 top-0 h-dvh pt-[var(--app-top)] animate-step'
@@ -178,7 +210,7 @@ export default function Assistant() {
         </button>
       </header>
 
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 text-base leading-6" aria-live="polite">
+      <div ref={scroller} className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 text-base leading-6" aria-live="polite">
         {messages.length === 0 && (
           <ul aria-label="Questions to try" className="divide-y divide-line overflow-hidden rounded-lg border border-line">
             {SUGGESTIONS.map(({ Icon, text }) => (
@@ -193,16 +225,24 @@ export default function Assistant() {
         )}
         {/* What you asked sits in a tinted bubble at the right; an answer is plain text across the panel, easy to read. */}
         {messages.map((m, i) => (m.role === 'user' ? (
-          <p key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-lg bg-accent-soft px-4 py-2 [overflow-wrap:anywhere]">{m.text}</p>
+          <p key={i} ref={i >= messages.length - 2 ? asked : undefined} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-lg bg-accent-soft px-4 py-2 [overflow-wrap:anywhere]">{m.text}</p>
         ) : m.error ? (
           <div key={i} role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-danger-soft py-2 pl-4 pr-2">
             <p className="min-w-0 text-danger [overflow-wrap:anywhere]">{m.text}</p>
-            <button type="button" className="btn min-h-tap shrink-0" onClick={again}>Try Again</button>
+            <button type="button" className="btn min-h-tap shrink-0" onClick={m.retry ?? again}>Try Again</button>
           </div>
         ) : (
-          <div key={i} className="space-y-2 [overflow-wrap:anywhere]"><Answer text={m.text} rooms={rooms.data} /></div>
+          <div key={i} className="space-y-2 [overflow-wrap:anywhere]">
+            <Answer text={m.text} rooms={rooms.data} />
+            {m.part && <AnswerPart part={m.part} live={i === messages.length - 1 && !busy} onOpen={goTo} onYes={() => accept(m.part)} onNo={refuse} />}
+          </div>
         )))}
-        {asks && (
+        {!busy && last?.choices && (
+          <div role="group" aria-label="Answers" className="flex flex-wrap gap-2">
+            {last.choices.map((c) => <button key={c} type="button" className="btn min-h-tap max-w-full whitespace-normal text-left" onClick={() => send(c)}>{c}</button>)}
+          </div>
+        )}
+        {asks && !last.choices && (
           <div className="flex gap-2">
             <button type="button" className="btn btn-primary min-h-tap flex-1" onClick={() => send('Yes')}>Yes</button>
             <button type="button" className="btn min-h-tap flex-1" onClick={() => send('No')}>No</button>
@@ -214,7 +254,6 @@ export default function Assistant() {
             <span className="thinking">Thinking…</span>
           </p>
         )}
-        <div ref={end} />
       </div>
 
       <form

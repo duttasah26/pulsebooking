@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { CalendarDots, GridFour, Rows, Sun } from '@phosphor-icons/react';
 import { daysInMonth, isDate, monthStart, today } from '../../lib/dates';
 import { useFirstView } from '../../lib/devicePrefs';
+import { forgetPlace, timelinePlace } from './timelinePlace';
 
 // 'timeline' is the default and comes first: rooms down, dates across, showing the current month. 'month' flips it: rooms across, dates down.
 export const VIEWS = [
@@ -26,9 +27,11 @@ const readStore = () => {
   }
 };
 
-// A phone, upright or sideways, is for looking at what is happening now, so its Timeline always opens on today: when the app is
-// opened or reloaded, on coming back from another page, and on coming from another view. Only moving through the days there, or a
-// link to one booking or date inside the app, shows another day.
+// A phone, upright or sideways, is for looking at what is happening now, so its Timeline opens on today when the app is opened or
+// reloaded. After that the Timeline stays wherever it was scrolled to, on any screen, through other views and other pages
+// (timelinePlace.js); only the Today button, or moving through the days, changes it.
+// The Day view is always about today when it is come to: by its tab, from another page or on a reload. Only moving through the days
+// there, or a day tapped in Occupancy, shows another.
 const onPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 500px) and (max-width: 1023px)').matches;
 // Was this address loaded by the browser (opened or reloaded), rather than reached from inside the app? Answered once.
 let landed = null;
@@ -42,12 +45,22 @@ const bareDefaults = () => {
   const saved = readStore();
   const next = {};
   if (VIEWS.some((v) => v.key === saved.view)) next.view = saved.view;
-  if (isDate(saved.date) && !onPhone()) next.date = saved.date;
   if (Number.isInteger(saved.span) && saved.span >= 1 && saved.span <= MAX_SPAN) next.span = saved.span;
   if (typeof saved.floors === 'string' && saved.floors) next.floors = saved.floors;
-  if (onPhone()) next.date = today();
+  const date = dateFor(next.view, saved.date);
+  if (date) next.date = date;
+  if (next.view === 'timeline' && timelinePlace()) next.span = timelinePlace().span;
   return next;
 };
+
+// The day a view opens on when the address does not say: the Timeline where it was left, Day on today, the others on the date kept
+// from this visit (a phone: today).
+function dateFor(view, saved) {
+  if (view === 'day') return today();
+  if (view === 'timeline' && timelinePlace()) return timelinePlace().date;
+  if (onPhone()) return today();
+  return isDate(saved) ? saved : null;
+}
 
 // The view, date, span and floors live in the URL, so a view can be bookmarked or shared.
 // floors is null for "every floor", otherwise a list of floor digits like ['1', '3'].
@@ -60,10 +73,13 @@ export function useCalendarParams() {
   // (The server has no device to ask; the page draws only its loading outline there.)
   // An address that names a view but no date (the menu's links) means the date kept from this visit, or today.
   const dateless = !bare && asked.view && !asked.date && typeof window !== 'undefined';
-  const kept = dateless && !onPhone() ? readStore().date : null;
-  const q = bare && typeof window !== 'undefined' ? { ...asked, ...bareDefaults() } : dateless ? { ...asked, date: isDate(kept) ? kept : today() } : asked;
-  // An old address opened or reloaded on a phone (the browser brings its tabs back as they were) moves on to today.
-  const [stale, setStale] = useState(() => onPhone() && justLanded() && !asked.open && asked.view !== 'month' && asked.view !== 'calendar' && Boolean(asked.date) && asked.date !== today());
+  const kept = dateless ? dateFor(asked.view, readStore().date) : null;
+  const q = bare && typeof window !== 'undefined' ? { ...asked, ...bareDefaults() } : dateless ? { ...(asked.view === 'timeline' && timelinePlace() ? { span: timelinePlace().span } : {}), ...asked, date: kept ?? today() } : asked;
+  // An old address opened or reloaded on a phone (the browser brings its tabs back as they were), or in Day, moves on to today.
+  const [stale, setStale] = useState(() => {
+    if (asked.open) forgetPlace(); // a link to one booking shows that booking, not the place left behind
+    return (onPhone() || asked.view === 'day') && justLanded() && !asked.open && asked.view !== 'month' && asked.view !== 'calendar' && Boolean(asked.date) && asked.date !== today();
+  });
   useEffect(() => {
     landed = false;
   }, []);
@@ -92,8 +108,15 @@ export function useCalendarParams() {
     (patch) => {
       const next = { view, date, span, ...(floorsParam ? { floors: floorsParam } : {}), ...patch };
       if (!next.floors) delete next.floors;
-      // Into the Timeline on a phone, by its tab or by "This month": today, not the 1st.
-      if (next.view === 'timeline' && onPhone() && ((view !== 'timeline' && !patch.date) || patch.date === monthStart(today()))) next.date = today();
+      if (!patch.date && patch.view === 'day') next.date = today();
+      if (next.view === 'timeline' && view !== 'timeline' && !patch.date) {
+        const place = timelinePlace();
+        if (place) Object.assign(next, { date: place.date, span: place.span });
+        else if (onPhone()) next.date = today();
+        else if (view === 'day') next.date = monthStart(today());
+      }
+      // "This month" on a phone: today, not the 1st.
+      if (next.view === 'timeline' && onPhone() && patch.date === monthStart(today())) next.date = today();
       try {
         sessionStorage.setItem(STORE, JSON.stringify({ view: next.view, date: next.date, span: next.span, floors: next.floors ?? '' }));
       } catch {}

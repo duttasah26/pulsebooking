@@ -39,6 +39,7 @@ import { createViewStore, useViewState } from './viewStore';
 import { stampToday } from './todayMotion';
 import { useSavedStamp } from './useSavedStamp';
 import { slideIn } from '../Motion';
+import { placeOn } from './timelinePlace';
 import { VIEWS } from './useCalendarParams';
 import { deriveFloors } from './floors';
 import { addDays, diffDays, daysInMonth, monthStart, range, today, addMonths, fmtMonth, fmtShort } from '../../lib/dates';
@@ -92,13 +93,15 @@ export default function CalendarPage() {
 
   // Timeline: `span` days fill the screen and the days after them are already loaded behind the scrollbar; scrolling
   // near the end loads another screen's worth (up to a year).
-  const [windows, setWindows] = useState(3);
+  // Coming back to a Timeline that was scrolled far, as many as reach that place are loaded from the start.
+  const stretch = `${view} ${date} ${span}`;
+  const [grown, setGrown] = useState({ stretch, windows: 0 });
+  const [opening, setOpening] = useState(null);
+  if (opening?.stretch !== stretch) setOpening({ stretch, windows: Math.max(3, Math.ceil(((view === 'timeline' && placeOn(date, span)) || 0) / span) + 2) });
+  const windows = Math.max(opening?.stretch === stretch ? opening.windows : 3, grown.stretch === stretch ? grown.windows : 0);
   const [homeKey, setHomeKey] = useState(0); // bumping it scrolls the timeline back to its first day
   // Days the timeline has been scrolled and where today is: a store, not state, so scrolling never re-renders the grid.
   const [viewStore] = useState(createViewStore);
-  useEffect(() => {
-    setWindows(3);
-  }, [view, date, span]);
   // The page itself reads the scroll position only while a room is picked (the Today tile counts that room over the days on screen).
   const shift = useViewState(viewStore, (s) => (spot?.roomId != null && !spot.d ? s.shift : 0));
   const shownDate = view === 'timeline' ? addDays(date, shift) : date;
@@ -749,7 +752,7 @@ export default function CalendarPage() {
                   phone={phone}
                   back={back}
                   peek={!linked && monthAligned && date === monthStart(today())}
-                  onNeedMore={view === 'timeline' && timelineDays < 366 ? () => startTransition(() => setWindows((w) => w + 1)) : undefined}
+                  onNeedMore={view === 'timeline' && timelineDays < 366 ? () => startTransition(() => setGrown({ stretch, windows: windows + 1 })) : undefined}
                   bookings={bookingList}
                   onCreate={(range, opts) => { if (phone) return; if (drawing) return drawStay(range); placeHold(range, opts); if (!wide) setQuickHold(false); }} // a phone never creates on the grid: bookings and holds only through the form
                   onOpen={openEdit}
