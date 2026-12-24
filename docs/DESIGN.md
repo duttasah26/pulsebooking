@@ -199,7 +199,7 @@ Scale: 4, 8, 12, 16, 24, 32, 48, 64 px (tokens `--space-*`). One screen edge mar
   starts with the guest's initials in a tinted square. The search results show bookings the same way.
   **On a phone** a booking row keeps every fact with less noise: the room chip in a fixed 52px column at the left (or "3 rooms",
   which opens them), the name with the status badge at the right edge (Confirmed is only its tick), then one line with the
-  dates, nights and guests. No icons, arrow or colour square; a booking's or guest's own colour is a 10px square after the
+  dates, and nights and guests as a moon and a person with a number (`Count`). No calendar icon, arrow or colour square; a booking's or guest's own colour is a 10px square after the
   name. A table was tried on PC and turned down.
   The quiet form (`minimal`, used in the Overview panel): name, then the room, dates, nights and guests in small plain
   text, no status tag.

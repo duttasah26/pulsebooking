@@ -46,7 +46,7 @@ const deletedDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', 
 // (room, dates, nights, guests, organization, contact; each can be switched off in a view). A chevron at the end says the row opens.
 // minimal: the quiet form for a narrow list (the Overview): the name, then room, dates, nights and guests in small plain text, no badge or chip.
 // A phone's row is quieter and always the same shape: the room's chip in a column of its own (several rooms: a chip that opens them), the name
-// with its status at the right end, then dates, nights and guests in words. The organization, the contact and a hold's Confirm and Cancel are in
+// with its status at the right end, then the dates, and nights and guests as an icon and a number. The organization, the contact and a hold's Confirm and Cancel are in
 // the booking itself, one tap away. A square beside the name shows only a colour of the booking's or guest's own.
 // A deleted booking offers Restore; elsewhere a hold offers Confirm and Cancel in one click. Checked-out and cancelled stays are faded.
 export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm, onCancelHold, hidden = [], density = 'roomy', minimal = false, current = false }) {
@@ -120,8 +120,8 @@ export default function BookingRow({ b, index = 0, onOpen, onRestore, onConfirm,
                 ) : (
                   <>
                     {show('dates') && <span className="whitespace-nowrap text-ink">{stayWords(b.check_in, b.check_out)}</span>}
-                    {show('dates') && <span className="whitespace-nowrap" title={members ? `${roomNights} room-nights: ${members.length} rooms, ${b.nights} ${b.nights === 1 ? 'night' : 'nights'} each` : undefined}>{roomNights} {roomNights === 1 ? 'night' : 'nights'}</span>}
-                    {b.adults != null && <span className="whitespace-nowrap">{guests} {guests === 1 ? 'guest' : 'guests'}</span>}
+                    {show('dates') && <Count kind="nights" n={roomNights} iconStyle={deep} title={members ? `${roomNights} room-nights: ${members.length} rooms, ${b.nights} ${b.nights === 1 ? 'night' : 'nights'} each` : undefined} />}
+                    {b.adults != null && <Count kind="guests" n={guests} iconStyle={deep} />}
                   </>
                 )}
               </span>
